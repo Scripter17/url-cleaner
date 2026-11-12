@@ -126,9 +126,9 @@ pub(crate) fn suitability_derive(mut input: DeriveInput) -> TokenStream {
                     };
 
                     match fields {
-                        Fields::Named  (_) => quote!{Self::#variant {#(#members),*} => #body,},
-                        Fields::Unnamed(_) => quote!{Self::#variant (#(#members),*) => #body,},
-                        Fields::Unit       => quote!{Self::#variant                 => #body,},
+                        Fields::Named  (_) => quote!{#[allow(unused_variables)] Self::#variant {#(#members),*} => #body,},
+                        Fields::Unnamed(_) => quote!{#[allow(unused_variables)] Self::#variant (#(#members),*) => #body,},
+                        Fields::Unit       => quote!{                           Self::#variant                 => #body,},
                     }
                 });
 

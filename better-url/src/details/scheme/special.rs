@@ -12,6 +12,108 @@ pub enum SpecialSchemeDetails {
 }
 
 impl SpecialSchemeDetails {
+    /// Parse a special [`Scheme`] literal.
+    /// # Errors
+    /// If `value` is not a valid special schme literal, returns the error [`InvalidSpecialScheme`].
+    pub const fn parse(value: &str) -> Result<Self, InvalidSpecialScheme> {
+        // All special schemes are <= 5 bytes.
+        if value.len() > 5 {
+            return Err(InvalidSpecialScheme);
+        }
+
+        // Invalid ASCII.
+        let mut temp = 0xFFFFFFFFFFFFFFFFu64;
+
+        // Left shift `value` into `temp`.
+        let mut i = 0;
+        while i < value.len() {
+            temp = (temp << 8) | value.as_bytes()[i] as u64;
+            i += 1;
+        }
+
+        // The values of `temp` for valid inputs.
+        // 1. If `value` is longer than 8 bytes, it's rejected above.
+        // 1. If `value` contains a 0xFF byte, it's already UB.
+        // 2. If `value` contains a non-ASCII byte, it won't become ASCII when bitwise OR'd with 0x20.
+        const THING_FILE : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'f', b'i', b'l', b'e']);
+        const THING_HTTP : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p']);
+        const THING_HTTPS: u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p', b's']);
+        const THING_WS   : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's']);
+        const THING_WSS  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's', b's']);
+        const THING_FTP  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'f', b't', b'p']);
+
+        // Get really good codegen.
+        match temp {
+            THING_FILE  => Ok(Self::FILE ),
+            THING_HTTP  => Ok(Self::HTTP ),
+            THING_HTTPS => Ok(Self::HTTPS),
+            THING_WS    => Ok(Self::WS   ),
+            THING_WSS   => Ok(Self::WSS  ),
+            THING_FTP   => Ok(Self::FTP  ),
+            _ => Err(InvalidSpecialScheme),
+        }
+    }
+
+    /// Parse a special [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid special schme input, returns the error [`InvalidSpecialScheme`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// assert_eq!(SpecialSchemeDetails::parse_input("file" ).unwrap(), (false, SpecialSchemeDetails::FILE ));
+    /// assert_eq!(SpecialSchemeDetails::parse_input("FILE" ).unwrap(), (true , SpecialSchemeDetails::FILE ));
+    ///
+    /// assert_eq!(SpecialSchemeDetails::parse_input("https").unwrap(), (false, SpecialSchemeDetails::HTTPS));
+    /// assert_eq!(SpecialSchemeDetails::parse_input("HTTPS").unwrap(), (true , SpecialSchemeDetails::HTTPS));
+    ///
+    /// SpecialSchemeDetails::parse_input("non-special").unwrap_err();
+    /// SpecialSchemeDetails::parse_input("NON-SPECIAL").unwrap_err();
+    /// ```
+    pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidSpecialScheme> {
+        // All special schemes are <= 5 bytes.
+        if value.len() > 5 {
+            return Err(InvalidSpecialScheme);
+        }
+
+        // Invalid ASCII.
+        let mut temp = 0xFFFFFFFFFFFFFFFFu64;
+
+        // Left shift `value` into `temp`.
+        let mut i = 0;
+        while i < value.len() {
+            temp = (temp << 8) | value.as_bytes()[i] as u64;
+            i += 1;
+        }
+
+        let has_upper = temp & 0x2020202020202020 != 0x2020202020202020;
+
+        // Make all ASCII bytes lowercase.
+        temp |= 0x2020202020202020;
+
+        // The values of `temp` for valid inputs.
+        // 1. If `value` is longer than 8 bytes, it's rejected above.
+        // 1. If `value` contains a 0xFF byte, it's already UB.
+        // 2. If `value` contains a non-ASCII byte, it won't become ASCII when bitwise OR'd with 0x20.
+        const THING_FILE : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'f', b'i', b'l', b'e']);
+        const THING_HTTP : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p']);
+        const THING_HTTPS: u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p', b's']);
+        const THING_WS   : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's']);
+        const THING_WSS  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's', b's']);
+        const THING_FTP  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'f', b't', b'p']);
+
+        // Get really good codegen.
+        match temp {
+            THING_FILE  => Ok((has_upper, Self::FILE )),
+            THING_HTTP  => Ok((has_upper, Self::HTTP )),
+            THING_HTTPS => Ok((has_upper, Self::HTTPS)),
+            THING_WS    => Ok((has_upper, Self::WS   )),
+            THING_WSS   => Ok((has_upper, Self::WSS  )),
+            THING_FTP   => Ok((has_upper, Self::FTP  )),
+            _ => Err(InvalidSpecialScheme),
+        }
+    }
+
     /** [`FileSchemeDetails`].                  */ pub const FILE : Self = Self::File          (FileSchemeDetails                 );
     /** [`SpecialNotFileSchemeDetails::Http`].  */ pub const HTTP : Self = Self::SpecialNotFile(SpecialNotFileSchemeDetails::Http );
     /** [`SpecialNotFileSchemeDetails::Https`]. */ pub const HTTPS: Self = Self::SpecialNotFile(SpecialNotFileSchemeDetails::Https);
@@ -35,21 +137,23 @@ impl SpecialSchemeDetails {
         }
     }
 
-    /** If it's [`Self::SpecialNotFile`]. */ pub const fn is_special_not_file(self) -> bool {matches!(self, Self::SpecialNotFile(_))}
 
-    /** If it's [`Self::FILE`].                    */ pub const fn is_file         (self) -> bool {matches!(self, Self::FILE               )}
-    /** If it's [`Self::HTTP`].                    */ pub const fn is_http         (self) -> bool {matches!(self, Self::HTTP               )}
-    /** If it's [`Self::HTTPS`].                   */ pub const fn is_https        (self) -> bool {matches!(self, Self::HTTPS              )}
-    /** If it's [`Self::HTTP`] or [`Self::HTTPS`]. */ pub const fn is_http_or_https(self) -> bool {matches!(self, Self::HTTP  | Self::HTTPS)}
-    /** If it's [`Self::WS`].                      */ pub const fn is_ws           (self) -> bool {matches!(self, Self::WS                 )}
-    /** If it's [`Self::WSS`].                     */ pub const fn is_wss          (self) -> bool {matches!(self, Self::WSS                )}
-    /** If it's [`Self::WS`] or [`Self::WSS`].     */ pub const fn is_ws_or_wss    (self) -> bool {matches!(self, Self::WS    | Self::WSS  )}
-    /** If it's [`Self::FTP`].                     */ pub const fn is_ftp          (self) -> bool {matches!(self, Self::FTP                )}
+
+    /** If it's [`Self::SpecialNotFile`].          */ pub const fn is_special_not_file(self) -> bool {matches!(self, Self::SpecialNotFile(_))}
+
+    /** If it's [`Self::FILE`].                    */ pub const fn is_file            (self) -> bool {matches!(self, Self::FILE               )}
+    /** If it's [`Self::HTTP`].                    */ pub const fn is_http            (self) -> bool {matches!(self, Self::HTTP               )}
+    /** If it's [`Self::HTTPS`].                   */ pub const fn is_https           (self) -> bool {matches!(self, Self::HTTPS              )}
+    /** If it's [`Self::HTTP`] or [`Self::HTTPS`]. */ pub const fn is_http_or_https   (self) -> bool {matches!(self, Self::HTTP  | Self::HTTPS)}
+    /** If it's [`Self::WS`].                      */ pub const fn is_ws              (self) -> bool {matches!(self, Self::WS                 )}
+    /** If it's [`Self::WSS`].                     */ pub const fn is_wss             (self) -> bool {matches!(self, Self::WSS                )}
+    /** If it's [`Self::WS`] or [`Self::WSS`].     */ pub const fn is_ws_or_wss       (self) -> bool {matches!(self, Self::WS    | Self::WSS  )}
+    /** If it's [`Self::FTP`].                     */ pub const fn is_ftp             (self) -> bool {matches!(self, Self::FTP                )}
 
 
 
     /// [`SpecialNotFileSchemeDetails::default_port`].
-    pub fn default_port(self) -> Option<Port<'static>> {
+    pub const fn default_port(self) -> Option<Port> {
         match self {
             Self::File          (_) => None,
             Self::SpecialNotFile(x) => Some(x.default_port()),
@@ -75,3 +179,21 @@ impl SpecialSchemeDetails {
 
 impl From<FileSchemeDetails          > for SpecialSchemeDetails {fn from(value: FileSchemeDetails          ) -> Self {Self::File          (value)}}
 impl From<SpecialNotFileSchemeDetails> for SpecialSchemeDetails {fn from(value: SpecialNotFileSchemeDetails) -> Self {Self::SpecialNotFile(value)}}
+
+
+
+impl FromStr for SpecialSchemeDetails {
+    type Err = InvalidSpecialScheme;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::parse(s)
+    }
+}
+
+impl TryFrom<&str> for SpecialSchemeDetails {
+    type Error = InvalidSpecialScheme;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::parse(value)
+    }
+}

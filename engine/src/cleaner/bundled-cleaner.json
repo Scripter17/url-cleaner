@@ -33,11 +33,6 @@
 					}
 				},
 
-				"bypass_vip_api_key": {
-					"desc": "The API key used for [bypass.vip](https://bypass.vip). Overrides the `bypass_vip_api_key` Secret Var.",
-					"required": false
-				},
-
 				"bluesky_mode": {
 					"desc": "Decides what host to replace Bluesky/Bluesky embed hosts with.",
 					"required": false,
@@ -242,7 +237,7 @@
 		"secrets": {
 			"vars": {
 				"bypass_vip_api_key": {
-					"desc": "The API key used for [bypass.vip](https://bypass.vip). Can be overridden with the `bypass_vip_api_key` Params Var.",
+					"desc": "The API key used for [bypass.vip](https://bypass.vip).",
 					"required": false
 				}
 			}
@@ -395,71 +390,72 @@
 					"animaapp.com", "animenewsnetwork.com", "anrdoezrs.net", "answers.com", "ap.org", "apa.org", "apkmirror.com", "apple.com", "arcgames.com", "archives.gov",
 					"arduino.cc", "artofmanliness.com", "artstation.com", "asus.com", "atlasobscura.com", "att.com", "autistichoya.com", "avclub.com", "axios.com", "azcentral.com",
 					"baltimoresun.com", "bankrate.com", "barnesandnoble.com", "baseball-reference.com", "basketball-reference.com", "battleforthenet.com", "bbb.org", "bbc.com",
-					"bedbathandbeyond.com", "behance.net", "bell.ca", "berkeley.edu", "bgr.com", "biblegateway.com", "bigcommerce.com", "billboard.com", "bitchute.com",
-					"bitcoin.com", "bizjournals.com", "bizrate.com", "bloomberg.org", "bmj.com", "boot.dev", "boston.com", "bostonglobe.com", "boxofficemojo.com", "boycat.io",
-					"breitbart.com", "brookings.edu", "browserstack.com", "budgetbytes.com", "businessinsider.com", "buzzfeednews.com", "cafe24.com", "camwhores.tv", "cancer.org",
-					"capitalone.com", "caranddriver.com", "cbc.ca", "cbpp.org", "cbsnews.com", "cbssports.com", "census.gov", "change.org", "changetip.com", "channel4.com",
-					"charitynavigator.org", "charitywatch.org", "chase.com", "chess.com", "chewy.com", "chicagotribune.com", "chron.com", "cia.gov", "cinemablend.com",
-					"city-data.com", "clarin.com", "cmu.edu", "cnbc.com", "cnet.com", "cnn.com", "codecademy.com", "collegeboard.org", "colorado.edu", "commondreams.org",
-					"commonsensemedia.org", "costco.com", "counterpunch.org", "coursera.org", "credo360.com", "crisistextline.org", "crunchyroll.com", "csmonitor.com", "curbed.com",
-					"curseforge.com", "d20srd.org", "dafont.com", "dailykos.com", "dailymotion.com", "dallasnews.com", "damninteresting.com", "datpiff.com", "debian.org",
-					"democracynow.org", "denverpost.com", "dermstore.com", "destructoid.com", "deviantart.com", "dhs.gov", "dictionary.com", "digikey.com", "digitaljournal.com",
-					"disney.com", "disposerx.com", "doctorofcredit.com", "doi.org", "donorschoose.org", "dotabuff.com", "dreamstime.com", "duke.edu", "dw.com",
-					"e-cigarette-forum.com", "ea.com", "earthday.org", "eater.com", "eeoc.gov", "eff.org", "ehow.com", "elsevier.com", "emjcd.com", "engadget.com", "entripy.com",
-					"epa.gov", "epicurious.com", "eporner.com", "erome.com", "esa.int", "escapistmagazine.com", "eskalera.com", "espn.com", "esquire.com", "esrb.org",
-					"estadao.com.br", "etsy.com", "etymonline.com", "eurekalert.org", "eurogamer.net", "euronews.com", "eveonline.com", "evga.com", "express.co.uk",
-					"extremetech.com", "facebook.com", "factcheck.org", "fandom.com", "fanfiction.net", "fangraphs.com", "fantasypros.com", "fbi.gov", "feedingamerica.org",
-					"fifa.com", "findlaw.com", "firefox.com", "fiserv.com", "fiverr.com", "food.com", "fool.com", "forbes.com", "format.com", "foxnews.com", "foxsports.com",
-					"fragrantica.com", "frameiteasy.com", "france24.com", "free.fr", "freep.com", "ft.com", "ftc.gov", "furaffinity.net", "futbin.com", "gamespot.com", "gap.com",
-					"geekwire.com", "geoguessr.com", "giantitp.com", "gimp.org", "globalresearch.ca", "globo.com", "gnome.org", "gnu.org", "go.com", "go2cloud.org", "gocomics.com",
-					"gofundme.com", "goodreads.com", "google.com", "govtrack.us", "grailed.com", "greenmangaming.com", "gsmarena.com", "gsu.edu", "gutenberg.org", "guttmacher.org",
-					"haaretz.com", "habedieeh.re", "halopedia.org", "harborfreight.com", "harvard.edu", "haskell.org", "healthline.com", "hearthpwn.com", "hearthstonetopdecks.com",
-					"heatware.com", "hentai-foundry.com", "heritage.org", "hillaryclinton.com", "hindustantimes.com", "hirezstudios.com", "hiringourheroes.org", "hltv.org",
-					"hockey-reference.com", "hollywoodreporter.com", "honestbleeps.com", "howl.link", "howtogeek.com", "hp.com", "hrw.org", "huffingtonpost.co.uk", "huffpost.com",
-					"hupu.com", "iafd.com", "iana.org", "ibtimes.com", "icloud.com", "icy-veins.com", "ieee.org", "ietf.org", "ifixit.com", "ikea.com", "imdb.com", "imgix.net",
-					"imo.org", "imperial-library.info", "in.gov", "independent.co.uk", "independent.ie", "indiatimes.com", "indiedb.com", "indiegala.com", "indiewire.com",
-					"infoplease.com", "instagram.com", "instructables.com", "investopedia.com", "iop.org", "ipsnews.net", "irishtimes.com", "irs.gov", "ishtar-collective.net",
-					"itcosmetics.com", "jacksonville.com", "jalopnik.com", "jezebel.com", "jsonline.com", "jstor.org", "justice.gov", "kansascitypbs.org", "kaporcapital.com",
-					"kauffman.org", "kff.org", "khanacademy.org", "kickstarter.com", "kitsu.io", "lanacion.com.ar", "last.fm", "latinospro.org", "leaffilter.ca", "leafly.com",
-					"lego.com", "lemonde.fr", "lenovo.com", "lettercount.com", "lewrockwell.com", "linkr.it", "livejournal.com", "livescience.com", "livslinien.dk", "loblaws.ca",
-					"logicalincrements.com", "louroe.com", "lovense", "lowes.com", "macrumors.com", "makeuseof.com", "manyvids.com", "mariowiki.com", "marvel.com", "marxists.org",
-					"maryland.gov", "mba.ac.uk", "mccormickfoundation.org", "mediafire.com", "mediaite.com", "mediamatters.org", "medicalnewstoday.com", "medseaalliance.org",
-					"meetup.com", "mentalfloss.com", "mercurynews.com", "metacritic.com", "microcenter.com", "microsoft.com", "military.com", "minderoo.org", "minds.com",
-					"minecraftforum.net", "mirror.co.uk", "mixcloud.com", "mlb.com", "mlssoccer.com", "mobilize.us", "moddb.com", "monoprice.com", "motherjones.com", "mozilla.org",
-					"mtggoldfish.com", "musiciansfriend.com", "muthead.com", "mydealz.de", "myfitnesspal.com", "myfonts.com", "nasa.gov", "nasaspaceflight.com",
-					"nationalgeographic.com", "nationalreview.com", "nationmaster.com", "nature.com", "naver.com", "nba.com", "nbc.com", "nbcsports.com", "nber.org", "ndw.jp",
-					"nerdwallet.com", "newadvent.org", "newegg.ca", "newegg.com", "newscientist.com", "newsweek.com", "newyorker.com", "nexusmods.com", "nfl.com", "nhl.com",
-					"nicovideo.jp", "ning.com", "nist.gov", "nola.com", "nolo.com", "nordstrom.com", "notebookcheck.net", "npafc.org", "npmjs.com", "npr.org", "ny.gov",
-					"nybooks.com", "nyc.gov", "nydailynews.com", "nytimes.com", "nyu.edu", "nzherald.co.nz", "obo.de", "oecd.org", "oglaf.com", "ojrq.net", "omfgdogs.com",
-					"onet.pl", "ontario.ca", "opendota.com", "opensecrets.org", "openstreetmap.org", "opera.com", "orlandosentinel.com", "osu.edu", "ox.ac.uk", "packard.org",
-					"pahilopost.com", "paps.jp", "parts-express.com", "patheos.com", "pathofexile.com", "patreon.com", "payscale.com", "pbs.org", "pcbway.com", "pcgamer.com",
-					"pcoptimum.ca", "penny-arcade.com", "perfil.com", "periscope.tv", "peta.org", "pewresearch.org", "phoronix.com", "php.net", "pinterest.com", "pixiv.net",
-					"playstation.com", "pmc.com", "podbean.com", "polygon.com", "popsci.com", "popularmechanics.com", "pornhub.com", "presidencia.go.cr",
-					"privateinternetaccess.com", "prnewswire.com", "providencejournal.com", "pugetsystems.com", "pxf.io", "python.org", "qualtrics.com", "random.org",
-					"raspberrypi.org", "ratopati.com", "rawstory.com", "razer.com", "rcfp.org", "reactiongifs.com", "reactiongifs.us", "readability.com", "redbubble.com",
-					"reddit.com", "redtube.com", "reference.com", "reuters.com", "roblox.com", "rockpapershotgun.com", "rockstargames.com", "rollingstone.com", "rottentomatoes.com",
-					"rt.com", "rtings.com", "rutgers.edu", "sageadvice.eu", "sagepub.com", "salon.com", "samaritans.org", "samsclub.com", "sandiegouniontribune.com",
-					"sankakucomplex.com", "saurik.com", "sbnation.com", "scan-safety.com", "scarleteen.com", "sciencealert.com", "scientificamerican.com", "scmp.com", "scribd.com",
-					"seattlefoundation.org", "seattletimes.com", "self.com", "semanticscholar.org", "sendspace.com", "sesamestreet.org", "setlist.fm", "setopati.com",
-					"sfchronicle.com", "sfgate.com", "shapeways.com", "shopify.com", "shopyourlikes.com", "si.com", "sky.com", "slashfilm.com", "slideshare.net", "smartytags.com",
-					"smash.org", "smh.com.au", "smogon.com", "smugmug.com", "snapchat.com", "sng.link", "snopes.com", "space.com", "sparkfun.com", "spiegel.de", "sportsnet.ca",
-					"squarespace.com", "ssbwiki.com", "standard.co.uk", "stanford.edu", "statcan.gc.ca", "statista.com", "stimson.org", "stltoday.com", "strava.com", "stuff.co.nz",
-					"styleforum.net", "sub2get.com", "sun-sentinel.com", "supremecourt.gov", "surveymonkey.com", "swagbucks.com", "switchboardta.org", "swtor.com", "tampabay.com",
-					"taobao.com", "target.com", "tcgplayer.com", "teamfortress.com", "techdirt.com", "techpowerup.com", "techradar.com", "techspot.com", "ted.com", "teepublic.com",
-					"temu.com", "texastribune.org", "thahakhabar.com", "theage.com.au", "theatlantic.com", "theblaze.com", "thegatewaypundit.com", "theglobeandmail.com",
-					"theguardian.com", "thehindu.com", "themarysue.com", "thenation.com", "therabody.com", "theroot.com", "therosienetwork.org", "thestar.com", "thesun.co.uk",
-					"theverge.com", "thingiverse.com", "thisamericanlife.org", "thqlhce.com", "threads.com", "tiekoetter.com", "tiktok.com", "timeout.com", "tirerack.com",
-					"tm-tracking.org", "tmz.com", "tomshardware.com", "torproject.org", "tradingview.com", "tribler.org", "tube8.com", "tufts.edu", "tumblr.com", "twitch.tv",
-					"ucdavis.edu", "uchicago.edu", "ucsb.edu", "ufl.edu", "ujyaaloonline.com", "ulta.com", "ultimate-guitar.com", "un.org", "undercurrentnews.com", "undp.org",
-					"universalscammerlist.com", "unlock.com", "uol.com.br", "upenn.edu", "uptogether.org", "upwardlyglobal.org", "urbandictionary.com", "usa.gov", "usatoday.com",
-					"uscis.gov", "uscourts.gov", "ushcc.com", "usmagazine.com", "uso.org", "usps.com", "uspto.gov", "utexas.edu", "utoronto.ca", "va.gov", "vanityfair.com",
-					"vera.org", "vg247.com", "vice.com", "virginia.edu", "virginia.gov", "vmware.com", "voanews.com", "vogue.com", "vote.org", "votesmart.org", "votetexas.gov",
-					"votinginfoproject.org", "vox.com", "vrddit.com", "vulture.com", "w3.org", "wadhwaniai.org", "waittfoundation.org", "walgreens.com", "walmart.com",
-					"walmart.org", "waltonfamilyfoundation.org", "washington.edu", "washingtonexaminer.com", "wayfair.com", "webmd.com", "whatsapp.com", "whitehouse.gov", "who.int",
-					"wikibooks.org", "wikimedia.org", "wikipedia.org", "wikiquote.org", "wiktionary.org", "windowscentral.com", "winsipedia.com", "wired.com", "wisc.edu", "wnd.com",
-					"wolframalpha.com", "woot.com", "wowhead.com", "wsj.com", "wwe.com", "xda-developers.com", "xiaohongshu.com", "xnxx.com", "xp-pen.com", "xumo.com",
-					"xvideos.com", "yahoo.com", "yale.edu", "ycombinator.com", "yearup.org", "youjizz.com", "youporn.com", "yourbrainonporn.com", "youtube.com", "ywca.org",
-					"zappos.com", "zazzle.com", "zdnet.com", "zendesk.com", "zerochan.net", "zillow.com", "zimbio.com"
+					"bedbathandbeyond.com", "behance.net", "bell.ca", "berkeley.edu", "bestbuy.com", "bgr.com", "biblegateway.com", "bigcommerce.com", "billboard.com",
+					"bitchute.com", "bitcoin.com", "bizjournals.com", "bizrate.com", "bloomberg.org", "bmj.com", "boot.dev", "boston.com", "bostonglobe.com", "boxofficemojo.com",
+					"boycat.io", "breitbart.com", "brookings.edu", "browserstack.com", "budgetbytes.com", "businessinsider.com", "buzzfeednews.com", "cafe24.com", "camwhores.tv",
+					"cancer.org", "capitalone.com", "caranddriver.com", "cbc.ca", "cbpp.org", "cbsnews.com", "cbssports.com", "census.gov", "change.org", "changetip.com",
+					"channel4.com", "charitynavigator.org", "charitywatch.org", "chase.com", "chess.com", "chewy.com", "chicagotribune.com", "chron.com", "cia.gov",
+					"cinemablend.com", "city-data.com", "clarin.com", "cmu.edu", "cnbc.com", "cnet.com", "cnn.com", "codecademy.com", "collegeboard.org", "colorado.edu",
+					"commondreams.org", "commonsensemedia.org", "costco.com", "counterpunch.org", "coursera.org", "credo360.com", "crisistextline.org", "crunchyroll.com",
+					"csmonitor.com", "curbed.com", "curseforge.com", "d20srd.org", "dafont.com", "dailykos.com", "dailymotion.com", "dallasnews.com", "damninteresting.com",
+					"datpiff.com", "debian.org", "democracynow.org", "denverpost.com", "dermstore.com", "destructoid.com", "deviantart.com", "dhs.gov", "dictionary.com",
+					"digikey.com", "digitaljournal.com", "disney.com", "disposerx.com", "doctorofcredit.com", "doi.org", "donorschoose.org", "dotabuff.com", "dreamstime.com",
+					"duke.edu", "dw.com", "e-cigarette-forum.com", "ea.com", "earthday.org", "eater.com", "eeoc.gov", "eff.org", "ehow.com", "elsevier.com", "emjcd.com",
+					"engadget.com", "entripy.com", "epa.gov", "epicurious.com", "eporner.com", "erome.com", "esa.int", "escapistmagazine.com", "eskalera.com", "espn.com",
+					"esquire.com", "esrb.org", "estadao.com.br", "etsy.com", "etymonline.com", "eurekalert.org", "eurogamer.net", "euronews.com", "eveonline.com", "evga.com",
+					"express.co.uk", "extremetech.com", "facebook.com", "factcheck.org", "fandom.com", "fanfiction.net", "fangraphs.com", "fantasypros.com", "fbi.gov",
+					"feedingamerica.org", "fifa.com", "findlaw.com", "firefox.com", "fiserv.com", "fiverr.com", "food.com", "fool.com", "forbes.com", "format.com", "foxnews.com",
+					"foxsports.com", "fragrantica.com", "frameiteasy.com", "france24.com", "free.fr", "freep.com", "ft.com", "ftc.gov", "furaffinity.net", "futbin.com",
+					"gamespot.com", "gap.com", "geekwire.com", "geoguessr.com", "giantitp.com", "gimp.org", "globalresearch.ca", "globo.com", "gnome.org", "gnu.org", "go.com",
+					"go2cloud.org", "gocomics.com", "gofundme.com", "goodreads.com", "google.com", "govtrack.us", "grailed.com", "greenmangaming.com", "gsmarena.com", "gsu.edu",
+					"gutenberg.org", "guttmacher.org", "haaretz.com", "habedieeh.re", "halopedia.org", "harborfreight.com", "harvard.edu", "haskell.org", "healthline.com",
+					"hearthpwn.com", "hearthstonetopdecks.com", "heatware.com", "hentai-foundry.com", "heritage.org", "hillaryclinton.com", "hindustantimes.com", "hirezstudios.com",
+					"hiringourheroes.org", "hltv.org", "hockey-reference.com", "hollywoodreporter.com", "honestbleeps.com", "howl.link", "howtogeek.com", "hp.com", "hrw.org",
+					"huffingtonpost.co.uk", "huffpost.com", "hupu.com", "iafd.com", "iana.org", "ibtimes.com", "icloud.com", "icy-veins.com", "ieee.org", "ietf.org", "ifixit.com",
+					"ikea.com", "imdb.com", "imgix.net", "imo.org", "imperial-library.info", "in.gov", "independent.co.uk", "independent.ie", "indiatimes.com", "indiedb.com",
+					"indiegala.com", "indiewire.com", "infoplease.com", "instagram.com", "instructables.com", "investopedia.com", "iop.org", "ipsnews.net", "irishtimes.com",
+					"irs.gov", "ishtar-collective.net", "itcosmetics.com", "jacksonville.com", "jalopnik.com", "jezebel.com", "jsonline.com", "jstor.org", "justice.gov",
+					"kansascitypbs.org", "kaporcapital.com", "kauffman.org", "kff.org", "khanacademy.org", "kickstarter.com", "kitsu.io", "lanacion.com.ar", "last.fm",
+					"latinospro.org", "leaffilter.ca", "leafly.com", "lego.com", "lemonde.fr", "lenovo.com", "lettercount.com", "lewrockwell.com", "linkr.it", "livejournal.com",
+					"livescience.com", "livslinien.dk", "loblaws.ca", "logicalincrements.com", "louroe.com", "lovense", "lowes.com", "macrumors.com", "makeuseof.com",
+					"manyvids.com", "mariowiki.com", "marvel.com", "marxists.org", "maryland.gov", "mba.ac.uk", "mccormickfoundation.org", "mediafire.com", "mediaite.com",
+					"mediamatters.org", "medicalnewstoday.com", "medseaalliance.org", "meetup.com", "mentalfloss.com", "mercurynews.com", "metacritic.com", "microcenter.com",
+					"microsoft.com", "military.com", "minderoo.org", "minds.com", "minecraftforum.net", "mirror.co.uk", "mixcloud.com", "mlb.com", "mlssoccer.com", "mobilize.us",
+					"moddb.com", "monoprice.com", "motherjones.com", "mozilla.org", "mtggoldfish.com", "musiciansfriend.com", "muthead.com", "mydealz.de", "myfitnesspal.com",
+					"myfonts.com", "nasa.gov", "nasaspaceflight.com", "nationalgeographic.com", "nationalreview.com", "nationmaster.com", "nature.com", "naver.com", "nba.com",
+					"nbc.com", "nbcsports.com", "nber.org", "ndw.jp", "nerdwallet.com", "newadvent.org", "newegg.ca", "newegg.com", "newscientist.com", "newsweek.com",
+					"newyorker.com", "nexusmods.com", "nfl.com", "nhl.com", "nicovideo.jp", "ning.com", "nist.gov", "nola.com", "nolo.com", "nordstrom.com", "notebookcheck.net",
+					"npafc.org", "npmjs.com", "npr.org", "ny.gov", "nybooks.com", "nyc.gov", "nydailynews.com", "nytimes.com", "nyu.edu", "nzherald.co.nz", "obo.de", "oecd.org",
+					"oglaf.com", "ojrq.net", "omfgdogs.com", "onet.pl", "ontario.ca", "opendota.com", "opensecrets.org", "openstreetmap.org", "opera.com", "orlandosentinel.com",
+					"osu.edu", "ox.ac.uk", "packard.org", "pahilopost.com", "paps.jp", "parts-express.com", "patheos.com", "pathofexile.com", "patreon.com", "payscale.com",
+					"pbs.org", "pcbway.com", "pcgamer.com", "pcoptimum.ca", "penny-arcade.com", "perfil.com", "periscope.tv", "peta.org", "pewresearch.org", "phoronix.com",
+					"php.net", "pinterest.com", "pixiv.net", "playstation.com", "pmc.com", "podbean.com", "polygon.com", "popsci.com", "popularmechanics.com", "pornhub.com",
+					"presidencia.go.cr", "privateinternetaccess.com", "prnewswire.com", "providencejournal.com", "pugetsystems.com", "pxf.io", "python.org", "qualtrics.com",
+					"random.org", "raspberrypi.org", "ratopati.com", "rawstory.com", "razer.com", "rcfp.org", "reactiongifs.com", "reactiongifs.us", "readability.com",
+					"redbubble.com", "reddit.com", "redtube.com", "reference.com", "reuters.com", "roblox.com", "rockpapershotgun.com", "rockstargames.com", "rollingstone.com",
+					"rottentomatoes.com", "rt.com", "rtings.com", "rutgers.edu", "sageadvice.eu", "sagepub.com", "salon.com", "samaritans.org", "samsclub.com",
+					"sandiegouniontribune.com", "sankakucomplex.com", "saurik.com", "sbnation.com", "scan-safety.com", "scarleteen.com", "sciencealert.com",
+					"scientificamerican.com", "scmp.com", "scribd.com", "seattlefoundation.org", "seattletimes.com", "self.com", "semanticscholar.org", "sendspace.com",
+					"sesamestreet.org", "setlist.fm", "setopati.com", "sfchronicle.com", "sfgate.com", "shapeways.com", "shopify.com", "shopyourlikes.com", "si.com", "sky.com",
+					"slashfilm.com", "slideshare.net", "smartytags.com", "smash.org", "smh.com.au", "smogon.com", "smugmug.com", "snapchat.com", "sng.link", "snopes.com",
+					"space.com", "sparkfun.com", "spiegel.de", "sportsnet.ca", "squarespace.com", "ssbwiki.com", "standard.co.uk", "stanford.edu", "statcan.gc.ca", "statista.com",
+					"stimson.org", "stltoday.com", "strava.com", "stuff.co.nz", "styleforum.net", "sub2get.com", "sun-sentinel.com", "supremecourt.gov", "surveymonkey.com",
+					"swagbucks.com", "switchboardta.org", "swtor.com", "tampabay.com", "taobao.com", "target.com", "tcgplayer.com", "teamfortress.com", "techdirt.com",
+					"techpowerup.com", "techradar.com", "techspot.com", "ted.com", "teepublic.com", "temu.com", "texastribune.org", "thahakhabar.com", "theage.com.au",
+					"theatlantic.com", "theblaze.com", "thegatewaypundit.com", "theglobeandmail.com", "theguardian.com", "thehindu.com", "themarysue.com", "thenation.com",
+					"therabody.com", "theroot.com", "therosienetwork.org", "thestar.com", "thesun.co.uk", "theverge.com", "thingiverse.com", "thisamericanlife.org", "thqlhce.com",
+					"threads.com", "tiekoetter.com", "tiktok.com", "timeout.com", "tirerack.com", "tm-tracking.org", "tmz.com", "tomshardware.com", "torproject.org",
+					"tradingview.com", "tribler.org", "tube8.com", "tufts.edu", "tumblr.com", "twitch.tv", "ucdavis.edu", "uchicago.edu", "ucsb.edu", "ufl.edu", "ujyaaloonline.com",
+					"ulta.com", "ultimate-guitar.com", "un.org", "undercurrentnews.com", "undp.org", "universalscammerlist.com", "unlock.com", "uol.com.br", "upenn.edu",
+					"uptogether.org", "upwardlyglobal.org", "urbandictionary.com", "usa.gov", "usatoday.com", "uscis.gov", "uscourts.gov", "ushcc.com", "usmagazine.com", "uso.org",
+					"usps.com", "uspto.gov", "utexas.edu", "utoronto.ca", "va.gov", "vanityfair.com", "vera.org", "vg247.com", "vice.com", "virginia.edu", "virginia.gov",
+					"vmware.com", "voanews.com", "vogue.com", "vote.org", "votesmart.org", "votetexas.gov", "votinginfoproject.org", "vox.com", "vrddit.com", "vulture.com",
+					"w3.org", "wadhwaniai.org", "waittfoundation.org", "walgreens.com", "walmart.com", "walmart.org", "waltonfamilyfoundation.org", "washington.edu",
+					"washingtonexaminer.com", "wayfair.com", "webmd.com", "whatsapp.com", "whitehouse.gov", "who.int", "wikibooks.org", "wikimedia.org", "wikipedia.org",
+					"wikiquote.org", "wiktionary.org", "windowscentral.com", "winsipedia.com", "wired.com", "wisc.edu", "wnd.com", "wolframalpha.com", "woot.com", "wowhead.com",
+					"wsj.com", "wwe.com", "xda-developers.com", "xiaohongshu.com", "xnxx.com", "xp-pen.com", "xumo.com", "xvideos.com", "yahoo.com", "yale.edu", "ycombinator.com",
+					"yearup.org", "youjizz.com", "youporn.com", "yourbrainonporn.com", "youtube.com", "ywca.org", "zappos.com", "zazzle.com", "zdnet.com", "zendesk.com",
+					"zerochan.net", "zillow.com", "zimbio.com"
 				],
 				"remove": [
 					"247sports.com", "2kgam.es", "500px.com", "ab.co", "abc7news.com", "abcnews.link", "abimon.org", "acceptbitcoin.cash", "accesstoinsight.org", "acer.com",
@@ -572,7 +568,7 @@
 				],
 				"special": [
 					"1link.club", "adguardteam.github.io", "affiliate.xp-pen.com", "allegro.pl", "api.linkr.bio", "api.linkr.com", "app.adjust.com", "apple.news", "aryion.com",
-					"aryion.net", "awin1.com", "bfy.tw", "bugzil.la", "buymeacoff.ee", "click.notification.elsevier.com", "cnn.it", "coff.ee", "cos.lv", "costco.ms",
+					"aryion.net", "awin1.com", "bby.us", "bfy.tw", "bugzil.la", "buymeacoff.ee", "click.notification.elsevier.com", "cnn.it", "coff.ee", "cos.lv", "costco.ms",
 					"deviantart.com", "drinkctrl.com", "duckduckgo.com", "duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion", "e.emailalerts.cnn.com",
 					"e.newsletters.cnn.com", "fans.ly", "fansly.com", "fb.com", "fiverr.com", "furaffinity.net", "get-qr.com", "getpaint.net", "global.temu.com", "go.bsky.app",
 					"go.shopyourlikes.com", "go.skimresources.com", "goodreads.com", "goto.walmart.com", "gprivate.com", "gznmedia.go2cloud.org", "href.li", "instagr.am", "is.gd",
@@ -1232,7 +1228,7 @@
 													"subject": "redirect",
 													"action": {"SetWhole": {"HttpRequest": {
 														"response": {"TryElse": {
-															"try" : {"Require2xx": "Url"},
+															"try" : {"Require2xx": {"Part": "Whole"}},
 															"else": {"Require3xx": {"Header": "Location"}}
 														}}
 													}}}
@@ -1354,14 +1350,11 @@
 													{"Modified": {"value": {"Part": "Whole"}, "modification": "EncodeQueryPart"}}
 												]},
 												"dynamic_headers": {
-													"x-api-key": {"NoneTo": {
-														"value": {"Var": "bypass_vip_api_key"},
-														"if_none": {"Var": {"Secret": "bypass_vip_api_key"}}
-													}}
+													"x-api-key": {"Var": {"Secret": "bypass_vip_api_key"}}
 												}
 											},
 											"response": {"Modified": {
-												"handler": "Body",
+												"handler": {"Body": {}},
 												"modification": {"JsonPointer": "/result"}
 											}}
 										}}}
@@ -1499,6 +1492,19 @@
 												}
 											}}
 										}}
+									}},
+									"bby.us": {"If": {
+										"if": {"All": [
+											{"PathIs": "/"},
+											{"QueryHasParam": "c"}
+										]},
+										"then": {"SetWhole": {"Join": [
+											"https://www.bestbuy.com/product/",
+											{"AssertMatches": {
+												"value": {"QueryParam": "c"},
+												"matcher": "AllAsciiAlphanumeric"
+											}}
+										]}}
 									}},
 									"bfy.tw": {"Function": {
 										"name": "extract_from_body",
@@ -1999,7 +2005,7 @@
 												"action": {"Join": {"HttpRequest": {
 													"response": {"NoneTo": {
 														"handler": {"Header": "Location"},
-														"if_none": {"Require2xx": "Url"}
+														"if_none": {"Require2xx": {"Part": "Whole"}}
 													}}
 												}}}
 											}}
@@ -2225,7 +2231,7 @@
 											"maps": {
 												"headers": {
 													"map": {
-														"user-agent": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
+														"user-agent": "Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0",
 														"accept-encoding": "gzip, deflate, br, zstd",
 														"sec-fetch-dest": "document"
 													}
@@ -2849,8 +2855,7 @@
 							"if": {"PathIs": "/safe-mode"},
 							"then": {"SetWhole": {"AssertMatches": {
 								"value": {"QueryParam": "url"},
-								"matcher": {"Regex": "^https?://([^/]+\\.tumblr\\.com\\.?/?|(www\\.)?tumblr\\.com\\.?/[^/]+/?)$"},
-								"message": "Tumblr safe-mode redirect with non-tumblr destination."
+								"matcher": {"Regex": "^https?://([^/]+\\.tumblr\\.com\\.?/?|(www\\.)?tumblr\\.com\\.?/[^/]+/?)$"}
 							}}}
 						}},
 						{"If": {

@@ -99,15 +99,12 @@ pub fn make_non_special_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (boo
         }
     }
 
-    let value = match to_encode != 0 || prepend_slash {
+    let mut value = match to_encode != 0 || prepend_slash {
         false => unsafe {cow_bytes_to_str_unchecked(value)},
         true => outline(value, to_encode, prepend_slash),
     };
 
-    let (needed_resolve, value) = match class & 4 {
-        0 => (false, value),
-        _ => resolve_non_special_path(value)
-    };
+    let needed_resolve = class & 4 != 0 && resolve_non_special_path(&mut value);
 
     (prepend_slash || to_encode != 0 || needed_resolve, value)
 }
@@ -115,15 +112,14 @@ pub fn make_non_special_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (boo
 
 
 /// [`resolve_non_special_path_range`] with the full range.
-pub fn resolve_non_special_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+pub fn resolve_non_special_path(value: &mut Cow<'_, str>) -> bool {
     resolve_non_special_path_range(value, ..)
 }
 
 /// Resolve an encoded non-special path using only the segments in the range of bytes.
 /// # Panics
 /// May or may not panic if the range does not begin with a `/` and/or does not end after the end of a segment.
-pub fn resolve_non_special_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBounds<usize>>(value: T, range: B) -> (bool, Cow<'a, str>) {
-    let value = value.into();
+pub fn resolve_non_special_path_range<B: RangeBounds<usize>>(value: &mut Cow<'_, str>, range: B) -> bool {
     let mut changed = false;
 
     let start = match range.start_bound() {
@@ -143,29 +139,33 @@ pub fn resolve_non_special_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBounds<
     debug_assert!(start == value.len() || value.as_bytes()[start] == b'/');
     debug_assert!(after == value.len() || value.as_bytes()[after] == b'/');
 
-    let mut value = cow_str_to_bytes(value);
+    let mut temp = Cow::Borrowed("You shouldn't be seeing this.");
+
+    std::mem::swap(&mut temp, value);
+
+    let mut temp = cow_str_to_bytes(temp);
 
     let mut i = start;
 
     while i < after {
-        let left = unsafe {value.get_unchecked(..i)};
-        let rest = unsafe {value.get_unchecked(i + 1..)};
+        let left = unsafe {temp.get_unchecked(..i)};
+        let rest = unsafe {temp.get_unchecked(i + 1..)};
 
-        debug_assert_eq!(value[i], b'/');
-        debug_assert!(after == value.len() || value[after] == b'/');
+        debug_assert_eq!(temp[i], b'/');
+        debug_assert!(after == temp.len() || temp[after] == b'/');
 
         if let Some(x) = munch_single_dot_segment(rest) {
             changed = true;
 
             if x.is_empty() {
                 unsafe {
-                    value.truncate_unchecked(i + 1);
+                    temp.truncate_unchecked(i + 1);
                 }
                 break;
             } else {
                 let l = rest.len() + 1 - x.len();
 
-                value.to_mut().drain(i .. i + l);
+                temp.to_mut().drain(i .. i + l);
 
                 after -= l;
             }
@@ -176,26 +176,30 @@ pub fn resolve_non_special_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBounds<
 
             if x.is_empty() {
                 unsafe {
-                    value.truncate_unchecked(j + 1);
+                    temp.truncate_unchecked(j + 1);
                 }
                 break;
             } else {
                 let l = rest.len() + 1 - x.len();
 
-                value.to_mut().drain(j .. i + l);
+                temp.to_mut().drain(j .. i + l);
 
                 after -= i + l - j;
             }
 
             i = j;
-        } else if let Some(j) = unsafe {value.get_unchecked(i + 1 .. after)}.memchr(b'/') {
+        } else if let Some(j) = unsafe {temp.get_unchecked(i + 1 .. after)}.memchr(b'/') {
             i += j + 1;
         } else {
             break;
         }
     }
 
-    (changed, unsafe {cow_bytes_to_str_unchecked(value)})
+    let mut temp = unsafe {cow_bytes_to_str_unchecked(temp)};
+
+    std::mem::swap(&mut temp, value);
+
+    changed
 }
 
 
@@ -210,7 +214,7 @@ pub fn opaque_path_to_non_special_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (
 
     value = value.with_insert_str(0, "/");
 
-    let (_, value) = resolve_non_special_path_range(value, ..);
+    resolve_non_special_path_range(&mut value, ..);
 
     (true, value)
 }

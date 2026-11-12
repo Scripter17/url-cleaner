@@ -2,24 +2,27 @@
 
 use crate::prelude::*;
 
-/// Allows getting and setting specific instances of a query parameter.
+/// A selector for the [`Self::index`]th query parameter named [`Self::name`].
 ///
-/// For example, it allows getting and setting the second `a` in `https://example.com?a=1&a=2`.
+/// When [`Self::index`] is `0`, [`Serialize`]s and [`Deserialize`]s as just [`Self::name`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Suitability)]
 #[serde(remote = "Self")]
 pub struct QueryParamSelector {
     /// The name of the query parameter to get.
-    pub name: String,
+    pub name: Box<str>,
     /// The index of matching query parameters to get.
     ///
-    /// Defaults to `0`.
+    /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub index: isize,
+    pub index: i32,
 }
 
 impl Serialize for QueryParamSelector {
     fn serialize<S: serde::ser::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        <QueryParamSelector>::serialize(self, serializer)
+        match self.index {
+            0 => self.name.serialize(serializer),
+            _ => QueryParamSelector::serialize(self, serializer),
+        }
     }
 }
 
@@ -57,16 +60,27 @@ impl FromStr for QueryParamSelector {
 
 impl From<&str> for QueryParamSelector {
     fn from(value: &str) -> Self {
-        value.to_string().into()
+        Self {
+            name: value.into(),
+            index: 0,
+        }
     }
 }
 
 impl From<String> for QueryParamSelector {
     fn from(value: String) -> Self {
         Self {
-            name: value,
-            index: Default::default()
+            name: value.into(),
+            index: 0,
         }
     }
 }
 
+impl From<Box<str>> for QueryParamSelector {
+    fn from(value: Box<str>) -> Self {
+        Self {
+            name: value,
+            index: 0,
+        }
+    }
+}

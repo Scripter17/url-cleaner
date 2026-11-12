@@ -15,6 +15,39 @@ pub enum SpecialNotFileSchemeDetails {
 }
 
 impl SpecialNotFileSchemeDetails {
+    /// Parse a special not file [`Scheme`] literal.
+    /// # Errors
+    /// If `value` is not a valid special not file scheme literal, returns the error [`InvalidSpecialNotFileScheme`].
+    pub const fn parse(value: &str) -> Result<Self, InvalidSpecialNotFileScheme> {
+        match Self::parse_input(value) {
+            Ok((false, x)) => Ok(x),
+            _ => Err(InvalidSpecialNotFileScheme),
+        }
+    }
+
+    /// Parse a special not file [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid special not file scheme input, returns the error [`InvalidSpecialNotFileScheme`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// SpecialNotFileSchemeDetails::parse_input("file").unwrap_err();
+    /// SpecialNotFileSchemeDetails::parse_input("FILE").unwrap_err();
+    ///
+    /// assert_eq!(SpecialNotFileSchemeDetails::parse_input("https").unwrap(), (false, SpecialNotFileSchemeDetails::Https));
+    /// assert_eq!(SpecialNotFileSchemeDetails::parse_input("HTTPS").unwrap(), (true , SpecialNotFileSchemeDetails::Https));
+    ///
+    /// SpecialNotFileSchemeDetails::parse_input("non-special").unwrap_err();
+    /// SpecialNotFileSchemeDetails::parse_input("NON-SPECIAL").unwrap_err();
+    /// ```
+    pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidSpecialNotFileScheme> {
+        match SpecialSchemeDetails::parse_input(value) {
+            Ok((c, SpecialSchemeDetails::SpecialNotFile(d))) => Ok((c, d)),
+            _                                                => Err(InvalidSpecialNotFileScheme),
+        }
+    }
+
     /// The scheme as a [`str`].
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -44,8 +77,14 @@ impl SpecialNotFileSchemeDetails {
 
 
     /// The default [`Port`].
-    pub fn default_port(self) -> Port<'static> {
-        unsafe {Port::new_unchecked(self.default_port_str(), self.default_port_num())}
+    pub const fn default_port(self) -> Port {
+        match self {
+            Self::Http  => Port::DEFAULT_HTTP ,
+            Self::Https => Port::DEFAULT_HTTPS,
+            Self::Ws    => Port::DEFAULT_WS   ,
+            Self::Wss   => Port::DEFAULT_WSS  ,
+            Self::Ftp   => Port::DEFAULT_FTP  ,
+        }
     }
 
     /// The default port as a [`u16`].
@@ -64,5 +103,23 @@ impl SpecialNotFileSchemeDetails {
             Self::Https | Self::Wss => "443",
             Self::Ftp               =>  "21",
         }
+    }
+}
+
+
+
+impl FromStr for SpecialNotFileSchemeDetails {
+    type Err = InvalidSpecialNotFileScheme;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::parse(s)
+    }
+}
+
+impl TryFrom<&str> for SpecialNotFileSchemeDetails {
+    type Error = InvalidSpecialNotFileScheme;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::parse(value)
     }
 }

@@ -7,8 +7,6 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use indexmap::{IndexMap, IndexSet};
-
 use crate::prelude::*;
 
 /// A trait for things that may or may not be suitable for use in the bundled cleaner.
@@ -46,7 +44,7 @@ always_suitable!(
     BetterUrl,
 );
 
-#[cfg(feature = "http")] always_suitable!(reqwest::header::HeaderMap, reqwest::header::HeaderValue, reqwest::Method);
+// #[cfg(feature = "http")] always_suitable!(reqwest::header::HeaderMap, reqwest::header::HeaderValue, reqwest::Method);
 
 /// Macro for generating Suitability impls for tuples.
 macro_rules! suitable_tuple {
@@ -77,7 +75,7 @@ suitable_tuple!(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, );
 /// Suitability for [`FlagSource::Params`].
 pub(crate) fn flag_source_params(name: &StringSource, cleaner: &Cleaner) {
     match name {
-        StringSource::String(name) => assert!(cleaner.docs.params.flags.contains_key(name), "Undocumented FlagSource::Params: {name}"),
+        StringSource::String(name) => assert!(cleaner.docs.params.flags.contains_key(&**name), "Undocumented FlagSource::Params: {name}"),
         name => name.assert_suitability(cleaner),
     }
 }
@@ -85,7 +83,7 @@ pub(crate) fn flag_source_params(name: &StringSource, cleaner: &Cleaner) {
 /// Suitability for [`FlagSource::TaskContext`].
 pub(crate) fn flag_source_task_context(name: &StringSource, cleaner: &Cleaner) {
     match name {
-        StringSource::String(name) => assert!(cleaner.docs.task_context.flags.contains_key(name), "Undocumented FlagSource::TaskContext: {name}"),
+        StringSource::String(name) => assert!(cleaner.docs.task_context.flags.contains_key(&**name), "Undocumented FlagSource::TaskContext: {name}"),
         name => name.assert_suitability(cleaner),
     }
 }
@@ -93,7 +91,7 @@ pub(crate) fn flag_source_task_context(name: &StringSource, cleaner: &Cleaner) {
 /// Suitability for [`FlagSource::JobContext`].
 pub(crate) fn flag_source_job_context(name: &StringSource, cleaner: &Cleaner) {
     match name {
-        StringSource::String(name) => assert!(cleaner.docs.job_context.flags.contains_key(name), "Undocumented FlagSource::JobContext: {name}"),
+        StringSource::String(name) => assert!(cleaner.docs.job_context.flags.contains_key(&**name), "Undocumented FlagSource::JobContext: {name}"),
         name => name.assert_suitability(cleaner),
     }
 }
@@ -103,7 +101,7 @@ pub(crate) fn flag_source_job_context(name: &StringSource, cleaner: &Cleaner) {
 /// Suitability for [`VarSource::Params`].
 pub(crate) fn var_source_params(name: &StringSource, cleaner: &Cleaner) {
     match name {
-        StringSource::String(name) => assert!(cleaner.docs.params.vars.contains_key(name), "Undocumented VarSource::Params: {name}"),
+        StringSource::String(name) => assert!(cleaner.docs.params.vars.contains_key(&**name), "Undocumented VarSource::Params: {name}"),
         name => name.assert_suitability(cleaner),
     }
 }
@@ -111,7 +109,7 @@ pub(crate) fn var_source_params(name: &StringSource, cleaner: &Cleaner) {
 /// Suitability for [`VarSource::TaskContext`].
 pub(crate) fn var_source_task_context(name: &StringSource, cleaner: &Cleaner) {
     match name {
-        StringSource::String(name) => assert!(cleaner.docs.task_context.vars.contains_key(name), "Undocumented VarSource::TaskContext: {name}"),
+        StringSource::String(name) => assert!(cleaner.docs.task_context.vars.contains_key(&**name), "Undocumented VarSource::TaskContext: {name}"),
         name => name.assert_suitability(cleaner),
     }
 }
@@ -119,7 +117,7 @@ pub(crate) fn var_source_task_context(name: &StringSource, cleaner: &Cleaner) {
 /// Suitability for [`VarSource::JobContext`].
 pub(crate) fn var_source_job_context(name: &StringSource, cleaner: &Cleaner) {
     match name {
-        StringSource::String(name) => assert!(cleaner.docs.job_context.vars.contains_key(name), "Undocumented VarSource::JobContext: {name}"),
+        StringSource::String(name) => assert!(cleaner.docs.job_context.vars.contains_key(&**name), "Undocumented VarSource::JobContext: {name}"),
         name => name.assert_suitability(cleaner),
     }
 }
@@ -127,7 +125,7 @@ pub(crate) fn var_source_job_context(name: &StringSource, cleaner: &Cleaner) {
 /// Suitability for [`VarSource::Secret`].
 pub(crate) fn var_source_secret(name: &StringSource, cleaner: &Cleaner) {
     match name {
-        StringSource::String(name) => assert!(cleaner.docs.secrets.vars.contains_key(name), "Undocumented VarSource::Secret: {name}"),
+        StringSource::String(name) => assert!(cleaner.docs.secrets.vars.contains_key(&**name), "Undocumented VarSource::Secret: {name}"),
         name => name.assert_suitability(cleaner),
     }
 }
@@ -138,8 +136,8 @@ pub(crate) fn var_source_secret(name: &StringSource, cleaner: &Cleaner) {
 pub(crate) fn list_source_params(name: &StringSource, cleaner: &Cleaner) {
     match name {
         StringSource::String(name) => {
-            assert!(cleaner.     params.lists.contains_key(name), "Unset ListSource::Params: {name}");
-            assert!(cleaner.docs.params.lists.contains_key(name), "Undocumented ListSource::Params: {name}");
+            assert!(cleaner.     params.lists.contains_key(&**name), "Unset ListSource::Params: {name}");
+            assert!(cleaner.docs.params.lists.contains_key(&**name), "Undocumented ListSource::Params: {name}");
         },
         name => name.assert_suitability(cleaner),
     }
@@ -149,8 +147,8 @@ pub(crate) fn list_source_params(name: &StringSource, cleaner: &Cleaner) {
 pub(crate) fn set_source_params(name: &StringSource, cleaner: &Cleaner) {
     match name {
         StringSource::String(name) => {
-            assert!(cleaner.     params.sets.contains_key(name), "Unset SetSource::Params: {name}");
-            assert!(cleaner.docs.params.sets.contains_key(name), "Undocumented SetSource::Params: {name}");
+            assert!(cleaner.     params.sets.contains_key(&**name), "Unset SetSource::Params: {name}");
+            assert!(cleaner.docs.params.sets.contains_key(&**name), "Undocumented SetSource::Params: {name}");
         },
         name => name.assert_suitability(cleaner),
     }
@@ -160,8 +158,8 @@ pub(crate) fn set_source_params(name: &StringSource, cleaner: &Cleaner) {
 pub(crate) fn map_source_params(name: &StringSource, cleaner: &Cleaner) {
     match name {
         StringSource::String(name) => {
-            assert!(cleaner.     params.maps.contains_key(name), "Unset MapSource::Params: {name}");
-            assert!(cleaner.docs.params.maps.contains_key(name), "Undocumented MapSource::Params: {name}");
+            assert!(cleaner.     params.maps.contains_key(&**name), "Unset MapSource::Params: {name}");
+            assert!(cleaner.docs.params.maps.contains_key(&**name), "Undocumented MapSource::Params: {name}");
         },
         name => name.assert_suitability(cleaner),
     }
@@ -171,8 +169,8 @@ pub(crate) fn map_source_params(name: &StringSource, cleaner: &Cleaner) {
 pub(crate) fn partitioning_source_params(name: &StringSource, cleaner: &Cleaner) {
     match name {
         StringSource::String(name) => {
-            assert!(cleaner.     params.partitionings.contains_key(name), "Unset PartitioningSource::Params: {name}");
-            assert!(cleaner.docs.params.partitionings.contains_key(name), "Undocumented PartitioningSource::Params: {name}");
+            assert!(cleaner.     params.partitionings.contains_key(&**name), "Unset PartitioningSource::Params: {name}");
+            assert!(cleaner.docs.params.partitionings.contains_key(&**name), "Undocumented PartitioningSource::Params: {name}");
         },
         name => name.assert_suitability(cleaner),
     }
@@ -185,12 +183,10 @@ impl<T: Suitability + ?Sized> Suitability for Box<T> {fn assert_suitability(&sel
 impl<T: Suitability + ?Sized> Suitability for Rc <T> {fn assert_suitability(&self, cleaner: &Cleaner) {T::assert_suitability(self, cleaner);}}
 impl<T: Suitability + ?Sized> Suitability for Arc<T> {fn assert_suitability(&self, cleaner: &Cleaner) {T::assert_suitability(self, cleaner);}}
 
-impl<K: Suitability, V: Suitability, S> Suitability for HashMap <K, V, S> {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
-impl<T: Suitability, S                > Suitability for HashSet <T,    S> {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
-impl<K: Suitability, V: Suitability, S> Suitability for IndexMap<K, V, S> {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
-impl<T: Suitability, S                > Suitability for IndexSet<T,    S> {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
-impl<T: Suitability                   > Suitability for Vec<T>            {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
-impl<T: Suitability                   > Suitability for [T]               {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
+impl<K: Suitability, V: Suitability, S> Suitability for HashMap<K, V, S> {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
+impl<T: Suitability, S                > Suitability for HashSet<T,    S> {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
+impl<T: Suitability                   > Suitability for Vec<T>           {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
+impl<T: Suitability                   > Suitability for [T]              {fn assert_suitability(&self, cleaner: &Cleaner) {for x in self.iter() {x.assert_suitability(cleaner);}}}
 
 
 

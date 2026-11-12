@@ -95,20 +95,13 @@ pub fn make_special_not_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) ->
         }
     }
 
-    let value = match to_encode != 0 || prepend_slash {
+    let mut value = match to_encode != 0 || prepend_slash {
         false => unsafe {cow_bytes_to_str_unchecked(value)},
         true => outline(value, to_encode, prepend_slash),
     };
 
-    let (forwarded_slashes, value) = match class & 2 {
-        0 => (false, value),
-        _ => forward_slashes(value),
-    };
-
-    let (needed_resolve, value) = match class & 4 {
-        0 => (false, value),
-        _ => resolve_special_not_file_path(value),
-    };
+    let forwarded_slashes = class & 2 != 0 && forward_slashes              (&mut value);
+    let needed_resolve    = class & 4 != 0 && resolve_special_not_file_path(&mut value);
 
     (prepend_slash || to_encode != 0 || forwarded_slashes || needed_resolve, value)
 }
@@ -127,23 +120,27 @@ pub fn make_special_not_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) ->
 /// assert_eq!(non_special_path_to_special_not_file_path("/c:\\..\\def" ), (true , "/def"    .into()));
 /// ```
 pub fn non_special_path_to_special_not_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    match forward_slashes(value) {
-        (true , value) => (true , resolve_special_not_file_path(value).1),
-        (false, value) => (false, value),
+    let mut value = value.into();
+
+    if forward_slashes(&mut value) {
+        resolve_special_not_file_path(&mut value);
+        (true, value)
+    } else {
+        (false, value)
     }
 }
 
 
 
 /// [`resolve_non_special_path_range`] with the full range.
-pub fn resolve_special_not_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+pub fn resolve_special_not_file_path(value: &mut Cow<'_, str>) -> bool {
     resolve_special_not_file_path_range(value, ..)
 }
 
 /// Resolve an encoded special not file path using only the segments in the range of bytes.
 /// # Panics
 /// May or may not panic if the range does not begin with a `/` and/or does not end after the end of a segment.
-pub fn resolve_special_not_file_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBounds<usize>>(value: T, range: B) -> (bool, Cow<'a, str>) {
+pub fn resolve_special_not_file_path_range<B: RangeBounds<usize>>(value: &mut Cow<'_, str>, range: B) -> bool {
     resolve_non_special_path_range(value, range)
 }
 
@@ -151,11 +148,11 @@ pub fn resolve_special_not_file_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBo
 
 /// Convert an [`OpaquePath`] into a [`SpecialNotFilePath`].
 pub fn opaque_path_to_special_not_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let value = value.into().with_insert_str(0, "/");
+    let mut value = value.into().with_insert_str(0, "/");
 
-    let (_, value) = forward_slashes(value);
+    forward_slashes(&mut value);
 
-    let (_, value) = resolve_special_not_file_path(value);
+    resolve_special_not_file_path(&mut value);
 
     (true, value)
 }

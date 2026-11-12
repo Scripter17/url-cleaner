@@ -3,7 +3,7 @@
 use clap::Parser;
 use psl::Psl;
 
-use crate::util::BasicBenchThing;
+use crate::util::*;
 
 /// PSL.
 ///
@@ -41,9 +41,9 @@ impl Args {
     pub fn r#do(self) {
         let dyn_list = publicsuffix::List::from_bytes(PSL_DATA.as_bytes()).unwrap();
 
-        let mut burl_total          = std::time::Duration::default();
-        let mut psl_total           = std::time::Duration::default();
-        let mut public_suffix_total = std::time::Duration::default();
+        let mut burl_total          = MyDuration::default();
+        let mut psl_total           = MyDuration::default();
+        let mut public_suffix_total = MyDuration::default();
 
         for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
             print!("{i}");
@@ -53,27 +53,27 @@ impl Args {
             let burl = self.basic_bench_thing.bench(|| better_url::util::get_domain_suffix(&line));
             burl_total += burl;
 
-            print!("\t{burl:.2?}");
+            print!("\t{burl:.2}");
 
 
 
             let psl = self.basic_bench_thing.bench(|| psl::suffix(line.as_bytes()));
             psl_total += psl;
 
-            let factor       = psl      .as_secs_f64() / burl      .as_secs_f64();
-            let factor_total = psl_total.as_secs_f64() / burl_total.as_secs_f64();
+            let factor       = psl       / burl      ;
+            let factor_total = psl_total / burl_total;
 
-            print!("\t{psl:.2?}\t{factor:.2?}\t{factor_total:.2?}");
+            print!("\t{psl:.2}\t{factor:.2}\t{factor_total:.2}");
 
 
 
             let public_suffix = self.basic_bench_thing.bench(|| dyn_list.suffix(line.as_bytes()));
             public_suffix_total += public_suffix;
 
-            let factor       = public_suffix      .as_secs_f64() / burl      .as_secs_f64();
-            let factor_total = public_suffix_total.as_secs_f64() / burl_total.as_secs_f64();
+            let factor       = public_suffix       / burl      ;
+            let factor_total = public_suffix_total / burl_total;
 
-            print!("\t{public_suffix:.2?}\t{factor:.2?}\t{factor_total:.2?}");
+            print!("\t{public_suffix:.2}\t{factor:.2}\t{factor_total:.2}");
 
 
 

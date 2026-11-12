@@ -7,6 +7,7 @@ mod params      ; pub use params      ::*;
 mod job_context ; pub use job_context ::*;
 mod task_context; pub use task_context::*;
 mod secrets     ; pub use secrets     ::*;
+mod vec_map     ; pub use vec_map     ::*;
 
 /// Documentation for a [`Cleaner`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Suitability)]

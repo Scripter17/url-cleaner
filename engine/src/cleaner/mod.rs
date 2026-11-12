@@ -164,11 +164,11 @@ impl<'a> Cleaner<'a> {
     }
 }
 
-impl<'j> Cleaner<'j> {
+impl<'a> Cleaner<'a> {
     /// [`Action::apply`].
     /// # Errors
     /// If [`Action::apply`] returns an error, that error is returned.
-    pub fn apply(&'j self, task_state: &mut TaskState<'j>) -> Result<bool, ApplyCleanerError> {
+    pub fn apply<'job: 'long, 'long>(&'job self, task_state: &mut TaskState<'job, 'long>) -> Result<bool, ApplyCleanerError> {
         Ok(self.action.apply(task_state, None)?)
     }
 }

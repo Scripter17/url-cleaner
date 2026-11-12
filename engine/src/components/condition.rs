@@ -3,6 +3,8 @@
 use crate::prelude::*;
 
 /// When to do an [`Action`].
+///
+/// Defaults to [`Self::Never`].
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, Suitability)]
 #[serde(deny_unknown_fields)]
 pub enum Condition {
@@ -16,11 +18,11 @@ pub enum Condition {
     #[default]
     Never,
     /// [`ExplicitError`].
-    Error(String),
+    Error(Box<str>),
 
     // Logic
 
-    /// If [`Self::If::if`] then [`Self::If::then`], otherwise [`Self::If::else`].
+    /// If [`Self::If::if`] then [`Self::If::then`], else [`Self::If::else`].
     If {
         /// The if.
         r#if: Box<Self>,
@@ -32,29 +34,22 @@ pub enum Condition {
         #[serde(default, skip_serializing_if = "is_default")]
         r#else: Box<Self>
     },
-    /// Invert.
-    Not(Box<Self>),
-    /// All.
-    All(Vec<Self>),
-    /// Any.
-    Any(Vec<Self>),
+
+    /** Not. */ Not(Box<Self>),
+    /** All. */ All(Vec<Self>),
+    /** Any. */ Any(Vec<Self>),
 
     // Error handling
 
-    /// Map [`Err`] to [`true`].
-    ErrorToSatisfied(Box<Self>),
-    /// Map [`Err`] to [`false`].
-    ErrorToUnsatisfied(Box<Self>),
-    /// [`Self::TryElse::try`], or [`Self::TryElse::else`] if it's [`Err`].
+    /** Map [`Err`] to [`true`].  */ ErrorToSatisfied  (Box<Self>),
+    /** Map [`Err`] to [`false`]. */ ErrorToUnsatisfied(Box<Self>),
+
+    /// [`Self::TryElse::try`] or [`Self::TryElse::else`] if it returns an error.
     TryElse {
-        /// The try.
-        r#try: Box<Self>,
-        /// The else.
-        r#else: Box<Self>,
+        /** The try.  */ r#try : Box<Self>,
+        /** The else. */ r#else: Box<Self>,
     },
     /// The first contained [`Self`] to return [`Ok`].
-    /// # Errors
-    /// If no contained [`Self`] returns [`Ok`], returns the error [`FirstNotErrorErrors`] containing every error.
     FirstNotError(Vec<Self>),
 
     // Maps
@@ -74,7 +69,7 @@ pub enum Condition {
         #[serde(default, skip_serializing_if = "is_default")]
         r#else: Box<Self>,
     },
-    /// [`StringSource::get`] + [`Map::get`].
+    /// [`StringSource::get_temp`] + [`Map::get`].
     StringMap {
         /// The [`StringSource`].
         value: StringSource,
@@ -106,7 +101,7 @@ pub enum Condition {
         #[serde(default, skip_serializing_if = "is_default")]
         r#else: Box<Self>,
     },
-    /// [`PartitioningSource::get`] + [`Partitioning::get`] + [`StringSource::get`] + [`Map::get`].
+    /// [`PartitioningSource::get`] + [`Partitioning::get`] + [`StringSource::get_temp`] + [`Map::get`].
     StringPartitioning {
         /// The [`Partitioning`].
         partitioning: PartitioningSource,
@@ -138,31 +133,23 @@ pub enum Condition {
 
     /// If [`Self::StringIs::left`] is [`Self::StringIs::right`].
     StringIs {
-        /// The left side.
-        left: StringSource,
-        /// The right side.
-        right: StringSource,
+        /** The left side.  */ left : StringSource,
+        /** The right side. */ right: StringSource,
     },
     /// If [`Self::StringIsInSet::value`] is in [`Self::StringIsInSet::set`].
     StringIsInSet {
-        /// The [`StringSource`].
-        value: StringSource,
-        /// The [`SetSource`].
-        set: SetSource,
+        /** The [`StringSource`]. */ value: StringSource,
+        /** The [`SetSource`].    */ set  : SetSource,
     },
     /// If [`Self::StringStartsWith::value`] starts with [`Self::StringStartsWith::prefix`].
     StringStartsWith {
-        /// The [`StringSource`] to search in.
-        value: StringSource,
-        /// The [`StringSource`] to search for.
-        prefix: StringSource,
+        /** The [`StringSource`] to search in.  */ value : StringSource,
+        /** The [`StringSource`] to search for. */ prefix: StringSource,
     },
     /// If [`Self::StringEndsWith::value`] starts with [`Self::StringEndsWith::suffix`].
     StringEndsWith {
-        /// The [`StringSource`] to search in.
-        value: StringSource,
-        /// The [`StringSource`] to search for.
-        suffix: StringSource,
+        /** The [`StringSource`] to search in.  */ value : StringSource,
+        /** The [`StringSource`] to search for. */ suffix: StringSource,
     },
     /// [`StringLocation::check`].
     StringContains {
@@ -176,12 +163,10 @@ pub enum Condition {
         #[serde(default, skip_serializing_if = "is_default")]
         at: StringLocation,
     },
-    /// [`StringMatcher::check`].
+    /// [`StringSource::get_temp`] + [`StringMatcher::check`].
     StringMatches {
-        /// The value to check.
-        value: StringSource,
-        /// The [`StringMatcher`].
-        matcher: StringMatcher,
+        /** The [`StringSource`].  */ value  : StringSource,
+        /** The [`StringMatcher`]. */ matcher: Box<StringMatcher>,
     },
 
     // Whole
@@ -193,90 +178,77 @@ pub enum Condition {
 
     // Scheme
 
-    /** [`BetterUrl::scheme_str`] + [`PartialEq::eq`].      */ SchemeIs(StringSource),
-    /** [`BetterUrl::scheme_str`] + [`Set::contains_some`]. */ SchemeIsInSet(SetSource),
-    /** [`SchemeDetails::is_http`].                         */ SchemeIsHttp,
-    /** [`SchemeDetails::is_https`].                        */ SchemeIsHttps,
-    /** [`SchemeDetails::is_http_or_https`].                */ SchemeIsHttpOrHttps,
+    /// [`BetterUrl::scheme_str`] + [`StringSource::get_temp`] + [`PartialEq::eq`].
+    SchemeIs(StringSource),
+    /// [`BetterUrl::scheme_str`] + [`SetSource::get_some`] + [`Set::contains_some`].
+    SchemeIsInSet(SetSource),
+
+    /** [`SchemeDetails::is_http`].          */ SchemeIsHttp,
+    /** [`SchemeDetails::is_https`].         */ SchemeIsHttps,
+    /** [`SchemeDetails::is_http_or_https`]. */ SchemeIsHttpOrHttps,
 
     // Host is
 
-    /** [`BetterUrl::host_str`]          + [`PartialEq::eq`]. */ HostIs        (StringSource),
-    /** [`BetterUrl::domain_normal_str`] + [`PartialEq::eq`]. */ DomainNormalIs(StringSource),
-    /** [`BetterUrl::domain_origin_str`] + [`PartialEq::eq`]. */ DomainOriginIs(StringSource),
-    /** [`BetterUrl::domain_prefix_str`] + [`PartialEq::eq`]. */ DomainPrefixIs(StringSource),
-    /** [`BetterUrl::domain_middle_str`] + [`PartialEq::eq`]. */ DomainMiddleIs(StringSource),
-    /** [`BetterUrl::domain_suffix_str`] + [`PartialEq::eq`]. */ DomainSuffixIs(StringSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::host_str`]          + [`PartialEq::eq`]. */ HostIs        (StringSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_normal_str`] + [`PartialEq::eq`]. */ DomainNormalIs(StringSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_origin_str`] + [`PartialEq::eq`]. */ DomainOriginIs(StringSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_prefix_str`] + [`PartialEq::eq`]. */ DomainPrefixIs(StringSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_middle_str`] + [`PartialEq::eq`]. */ DomainMiddleIs(StringSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_suffix_str`] + [`PartialEq::eq`]. */ DomainSuffixIs(StringSource),
 
 
 
-    /// If the [`BetterUrl::domain_segment`] is the specified value.
+    /// [`BetterUrl::domain_segment`] + [`StringSource::get_temp`] + [`PartialEq::eq`].
     DomainSegmentIs {
-        /// The segment to check.
-        index: isize,
-        /// The value to check for.
-        value: StringSource,
+        /** The segment to check. */ index: isize,
+        /** [`StringSource`].     */ value: StringSource,
     },
-    /// If the [`BetterUrl::domain_prefix_segment`] is the specified value.
+    /// [`BetterUrl::domain_prefix_segment`] + [`StringSource::get_temp`] + [`PartialEq::eq`].
     DomainPrefixSegmentIs {
-        /// The segment to check.
-        index: isize,
-        /// The value to check for.
-        value: StringSource,
+        /** The segment to check. */ index: isize,
+        /** [`StringSource`].     */ value: StringSource,
     },
-    /// If the [`BetterUrl::domain_suffix_segment`] is the specified value.
+    /// [`BetterUrl::domain_suffix_segment`] + [`StringSource::get_temp`] + [`PartialEq::eq`].
     DomainSuffixSegmentIs {
-        /// The segment to check.
-        index: isize,
-        /// The value to check for.
-        value: StringSource,
+        /** The segment to check. */ index: isize,
+        /** [`StringSource`].     */ value: StringSource,
     },
-    /// If the [`BetterUrl::domain_origin_segment`] is the specified value.
+    /// [`BetterUrl::domain_origin_segment`] + [`StringSource::get_temp`] + [`PartialEq::eq`].
     DomainOriginSegmentIs {
-        /// The segment to check.
-        index: isize,
-        /// The value to check for.
-        value: StringSource,
+        /** The segment to check. */ index: isize,
+        /** [`StringSource`].     */ value: StringSource,
     },
 
     // Host is in set
 
-    /** [`BetterUrl::host_str`]          + [`Set::contains`]. */ HostIsInSet        (SetSource),
-    /** [`BetterUrl::domain_normal_str`] + [`Set::contains`]. */ DomainNormalIsInSet(SetSource),
-    /** [`BetterUrl::domain_prefix_str`] + [`Set::contains`]. */ DomainPrefixIsInSet(SetSource),
-    /** [`BetterUrl::domain_origin_str`] + [`Set::contains`]. */ DomainOriginIsInSet(SetSource),
-    /** [`BetterUrl::domain_middle_str`] + [`Set::contains`]. */ DomainMiddleIsInSet(SetSource),
-    /** [`BetterUrl::domain_suffix_str`] + [`Set::contains`]. */ DomainSuffixIsInSet(SetSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::host_str`]          + [`Set::contains`]. */ HostIsInSet        (SetSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_normal_str`] + [`Set::contains`]. */ DomainNormalIsInSet(SetSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_prefix_str`] + [`Set::contains`]. */ DomainPrefixIsInSet(SetSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_origin_str`] + [`Set::contains`]. */ DomainOriginIsInSet(SetSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_middle_str`] + [`Set::contains`]. */ DomainMiddleIsInSet(SetSource),
+    /** [`StringSource::get_temp`] + [`BetterUrl::domain_suffix_str`] + [`Set::contains`]. */ DomainSuffixIsInSet(SetSource),
 
 
 
-    /// If the [`BetterUrl::domain_segment`] is in the specified [`Set`].
+    /// [`BetterUrl::domain_segment`] + [`SetSource::get_some`] + [`Set::contains`].
     DomainSegmentIsInSet {
-        /// The segment to check.
-        index: isize,
-        /// The [`Set`] to check in.
-        set: SetSource,
+        /** The segment to check. */ index: isize,
+        /** The [`SetSource`].    */ set: SetSource,
     },
-    /// If the [`BetterUrl::domain_origin_segment`] is in the specified [`Set`].
+    /// [`BetterUrl::domain_origin_segment`] + [`SetSource::get_some`] + [`Set::contains`].
     DomainOriginSegmentIsInSet {
-        /// The segment to check.
-        index: isize,
-        /// The [`Set`] to check in.
-        set: SetSource,
+        /** The segment to check. */ index: isize,
+        /** The [`SetSource`].    */ set: SetSource,
     },
-    /// If the [`BetterUrl::domain_prefix_segment`] is in the specified [`Set`].
+    /// [`BetterUrl::domain_prefix_segment`] + [`SetSource::get_some`] + [`Set::contains`].
     DomainPrefixSegmentIsInSet {
-        /// The segment to check.
-        index: isize,
-        /// The [`Set`] to check in.
-        set: SetSource,
+        /** The segment to check. */ index: isize,
+        /** The [`SetSource`].    */ set: SetSource,
     },
-    /// If the [`BetterUrl::domain_suffix_segment`] is in the specified [`Set`].
+    /// [`BetterUrl::domain_suffix_segment`] + [`SetSource::get_some`] + [`Set::contains`].
     DomainSuffixSegmentIsInSet {
-        /// The segment to check.
-        index: isize,
-        /// The [`Set`] to check in.
-        set: SetSource,
+        /** The segment to check. */ index: isize,
+        /** The [`SetSource`].    */ set: SetSource,
     },
 
     // Misc. host
@@ -315,10 +287,11 @@ pub enum Condition {
     /** [`BetterUrl::path_is_opaque`].    */ PathIsOpaque,
     /** [`BetterUrl::has_path_segment`].  */ PathHasSegment(isize),
 
-    /** If [`BetterUrl::path_str`] + [`PartialEq::eq`].      */ PathIs        (StringSource),
-    /** If [`BetterUrl::path_str`] + [`Set::contains_some`]. */ PathIsInSet   (SetSource),
-    /** If [`BetterUrl::path_str`] + [`str::starts_with`].   */ PathStartsWith(StringSource),
-    /** If [`BetterUrl::path_str`] + [`str::ends_with`].     */ PathEndsWith  (StringSource),
+    /** [`StringSource::get_temp`]   + [`BetterUrl::path_str`] + [`PartialEq::eq`].      */ PathIs        (StringSource),
+    /** [`SetSource::get_some`] + [`BetterUrl::path_str`] + [`Set::contains_some`]. */ PathIsInSet   (SetSource   ),
+    /** [`StringSource::get_temp`]   + [`BetterUrl::path_str`] + [`str::starts_with`].   */ PathStartsWith(StringSource),
+    /** [`StringSource::get_temp`]   + [`BetterUrl::path_str`] + [`str::ends_with`].     */ PathEndsWith  (StringSource),
+
     /// If [`BetterUrl::path_str`] + [`StringLocation::check`].
     PathContains {
         /// The value to check for.
@@ -334,58 +307,42 @@ pub enum Condition {
 
     // Path segment
 
-    /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`PartialEq::eq`].
+    /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`StringSource::get_temp`] + [`PartialEq::eq`].
     PathSegmentIs {
-        /// The segment to check.
-        index: isize,
-        /// The value to check for.
-        value: StringSource,
+        /** The segment to check. */ index: isize,
+        /** The [`StringSource`]. */ value: StringSource,
     },
-    /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`Set::contains`].
+    /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`SetSource::get_some`] + [`Set::contains`].
     PathSegmentIsInSet {
-        /// The segment to check.
-        index: isize,
-        /// The [`Set`] to check in.
-        set: SetSource,
+        /** The segment to check. */ index: isize,
+        /** The [`SetSource`].    */ set: SetSource,
     },
     /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`str::starts_with`].
-    /// # Errors
-    /// If [`BetterUrl::path_segment`] returns [`None`], returns the error [`PathSegmentNotFound`].
     PathSegmentStartsWith {
-        /// The segment to check.
-        index: isize,
-        /// The value to check for.
-        prefix: StringSource,
+        /** The segment to check. */ index : isize,
+        /** The [`StringSource`]. */ prefix: StringSource,
     },
     /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`str::ends_with`].
-    /// # Errors
-    /// If [`BetterUrl::path_segment`] returns [`None`], returns the error [`PathSegmentNotFound`].
     PathSegmentEndsWith {
-        /// The segment to check.
-        index: isize,
-        /// The value to check for.
-        suffix: StringSource,
+        /** The segment to check. */ index : isize,
+        /** The [`StringSource`]. */ suffix: StringSource,
     },
     /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`StringLocation::check`].
-    /// # Errors
-    /// If [`BetterUrl::path_segment`] returns [`None`], returns the error [`PathSegmentNotFound`].
     PathSegmentContains {
         /// The path segment to get.
         index: isize,
-        /// The value to check for.
+        /// The [`StringSource`].
         substr: StringSource,
-        /// The location to check at.
+        /// The [`StringLocation`].
         ///
         /// Defaulted.
         #[serde(default, skip_serializing_if = "is_default")]
         at: StringLocation,
     },
-    /// If the [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] satisfies the [`StringMatcher`].
+    /// If the [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`StringMatcher::check`].
     PathSegmentMatches {
-        /// The segment to check.
-        index: isize,
-        /// The [`StringMatcher`].
-        matcher: StringMatcher,
+        /** The segment to check.  */ index  : isize,
+        /** The [`StringMatcher`]. */ matcher: StringMatcher,
     },
 
     // Query
@@ -397,45 +354,25 @@ pub enum Condition {
 
     /// [`BetterUrl::query_param`] + [`QuerySegment::into_value`] ([`Option::flatten`]ed) + [`MaybeQueryValue::lossy_decode`] + [`PartialEq::eq`].
     QueryParamIs {
-        /// The [`QueryParamSelector`].
-        param: QueryParamSelector,
-        /// The value to check for.
-        value: StringSource,
+        /** The [`QueryParamSelector`]. */ param: QueryParamSelector,
+        /** The [`StringSource`].       */ value: StringSource,
     },
     /// [`BetterUrl::query_param`] + [`QuerySegment::into_value`] ([`Option::flatten`]ed) + [`MaybeQueryValue::lossy_decode`] + [`Set::contains`].
     QueryParamIsInSet {
-        /// The [`QueryParamSelector`].
-        param: QueryParamSelector,
-        /// The [`Set`].
-        set: SetSource,
+        /** The [`QueryParamSelector`]. */ param: QueryParamSelector,
+        /** The [`SetSource`].          */ set  : SetSource,
     },
-    /// If the [`BetterUrl::path_segment`] + [`QuerySegment::into_value`] ([`Option::flatten`]ed) + [`MaybeQueryValue::lossy_decode`] starts with the specified value.
-    /// # Errors
-    /// If [`BetterUrl::path_segment`] returns [`None`], returns the error [`QueryParamNotFound`].
-    ///
-    /// If [`QuerySegment::into_value`] returns [`None`], returns the error [`QueryParamNotFound`].
+    /// If the [`BetterUrl::query_param`] + [`QuerySegment::into_value`] ([`Option::flatten`]ed) + [`MaybeQueryValue::lossy_decode`] starts with the specified value.
     QueryParamStartsWith {
-        /// The [`QueryParamSelector`].
-        param: QueryParamSelector,
-        /// The value to check for.
-        prefix: StringSource,
+        /** The [`QueryParamSelector`]. */ param : QueryParamSelector,
+        /** The [`StringSource`].       */ prefix: StringSource,
     },
     /// If the [`BetterUrl::path_segment`] + [`QuerySegment::into_value`] ([`Option::flatten`]ed) + [`MaybeQueryValue::lossy_decode`] ends with the specified value.
-    /// # Errors
-    /// If [`BetterUrl::path_segment`] returns [`None`], returns the error [`QueryParamNotFound`].
-    ///
-    /// If [`QuerySegment::into_value`] returns [`None`], returns the error [`QueryParamNotFound`].
     QueryParamEndsWith {
-        /// The [`QueryParamSelector`].
-        param: QueryParamSelector,
-        /// The value to check for.
-        suffix: StringSource,
+        /** The [`QueryParamSelector`]. */ param : QueryParamSelector,
+        /** The [`StringSource`].       */ suffix: StringSource,
     },
     /// If the [`BetterUrl::path_segment`] + [`QuerySegment::into_value`] ([`Option::flatten`]ed) + [`MaybeQueryValue::lossy_decode`] contains the specified value.
-    /// # Errors
-    /// If [`BetterUrl::path_segment`] returns [`None`], returns the error [`QueryParamNotFound`].
-    ///
-    /// If [`QuerySegment::into_value`] returns [`None`], returns the error [`QueryParamNotFound`].
     QueryParamContains {
         /// The [`QueryParamSelector`].
         param: QueryParamSelector,
@@ -448,15 +385,9 @@ pub enum Condition {
         at: StringLocation,
     },
     /// [`BetterUrl::query_param`] + [`QuerySegment::into_value`] ([`Option::flatten`]) + [`MaybeQueryValue::lossy_decode`] +ed [`StringMatcher::check`]
-    /// # Errors
-    /// If [`BetterUrl::query_param`] returns [`None`], returns the error [`QueryParamNotFound`].
-    ///
-    /// If [`QuerySegment::into_value`] returns [`None`], returns the error [`QueryParamNotFound`].
     QueryParamMatches {
-        /// The [`QueryParamSelector`].
-        param: QueryParamSelector,
-        /// The [`StringMatcher`]
-        matcher: StringMatcher,
+        /** The [`QueryParamSelector`]. */ param  : QueryParamSelector,
+        /** The [`StringMatcher`].      */ matcher: Box<StringMatcher>,
     },
 
     // Fragment
@@ -470,35 +401,27 @@ pub enum Condition {
 
     // General parts
 
-    /// If [`Self::PartIs::part`] is [`Self::PartIs::value`].
+    /// [`UrlPart::get`] + [`StringSource::get_temp`] + [`PartialEq::eq`].
     PartIs {
-        /// The [`UrlPart`].
-        part: UrlPart,
-        /// The [`StringSource`].
-        value: StringSource,
+        /** The [`UrlPart`].      */ part : UrlPart,
+        /** The [`StringSource`]. */ value: StringSource,
     },
-    /// If [`Self::PartIsInSet::part`] is in [`Self::PartIsInSet::set`].
+    /// [`UrlPart::get`] + [`SetSource::get_some`] + [`Set::contains`].
     PartIsInSet {
-        /// The [`UrlPart`].
-        part: UrlPart,
-        /// The [`SetSource`].
-        set: SetSource,
+        /** The [`UrlPart`].   */ part: UrlPart,
+        /** The [`SetSource`]. */ set : SetSource,
     },
-    /// If [`Self::PartStartsWith::part`] starts with [`Self::PartStartsWith::prefix`].
+    /// [`UrlPart::get_some`] + [`StringSource::get_some_temp`] + [`str::starts_with`].
     PartStartsWith {
-        /// The [`UrlPart`].
-        part: UrlPart,
-        /// The [`StringSource`].
-        prefix: StringSource,
+        /** The [`UrlPart`].      */ part  : UrlPart,
+        /** The [`StringSource`]. */ prefix: StringSource,
     },
-    /// If [`Self::PartEndsWith::part`] starts with [`Self::PartEndsWith::suffix`].
+    /// [`UrlPart::get_some`] + [`StringSource::get_some_temp`] + [`str::ends_with`].
     PartEndsWith {
-        /// The [`UrlPart`].
-        part: UrlPart,
-        /// The [`StringSource`].
-        suffix: StringSource,
+        /** The [`UrlPart`].      */ part  : UrlPart,
+        /** The [`StringSource`]. */ suffix: StringSource,
     },
-    /// If [`Self::PartContains::part`] contains [`Self::PartContains::substr`] at [`Self::PartContains::at`].
+    /// [`UrlPart::get_some`] + [`StringSource::get_some_temp`] + [`StringLocation::check`].
     PartContains {
         /// The [`UrlPart`].
         part: UrlPart,
@@ -512,25 +435,19 @@ pub enum Condition {
     },
     /// If [`Self::PartMatches::part`] matches [`Self::PartMatches::matcher`].
     PartMatches {
-        /// The [`UrlPart`].
-        part: UrlPart,
-        /// The [`StringMatcher`].
-        matcher: StringMatcher,
+        /** The [`UrlPart`].       */ part   : UrlPart,
+        /** The [`StringMatcher`]. */ matcher: Box<StringMatcher>,
     },
 
     /// If [`Self::PartIsSomeAndStartsWith::part`] is [`Some`] and starts with [`Self::PartIsSomeAndStartsWith::prefix`].
     PartIsSomeAndStartsWith {
-        /// The [`UrlPart`].
-        part: UrlPart,
-        /// the [`StringSource`].
-        prefix: StringSource,
+        /** The [`UrlPart`].      */ part  : UrlPart,
+        /** the [`StringSource`]. */ prefix: StringSource,
     },
     /// If [`Self::PartIsSomeAndEndsWith::part`] is [`Some`] and starts with [`Self::PartIsSomeAndEndsWith::suffix`].
     PartIsSomeAndEndsWith {
-        /// The [`UrlPart`].
-        part: UrlPart,
-        /// the [`StringSource`].
-        suffix: StringSource,
+        /** The [`UrlPart`].      */ part  : UrlPart,
+        /** the [`StringSource`]. */ suffix: StringSource,
     },
     /// If [`Self::PartIsSomeAndContains::part`] is [`Some`] and contains [`Self::PartIsSomeAndContains::substr`] at [`Self::PartIsSomeAndContains::at`].
     PartIsSomeAndContains {
@@ -545,17 +462,13 @@ pub enum Condition {
         at: StringLocation,
     },
 
-    // Misc.
+    // Function/Extern
 
     /// Uses a [`Self`] from [`Cleaner::functions`].
     Function(Box<FunctionCall>),
     /// Uses a [`Self`] from [`FunctionArgs`].
     FunctionArg(StringSource),
     /// Calls the specified function and returns its value.
-    ///
-    /// Because this uses function pointers, this plays weirdly with [`PartialEq`]/[`Eq`].
-    ///
-    /// Additionally, using a function pointer means this variant cannot be [`Serialize`]d or [`Deserialize`]d.
     #[suitable(never)]
     #[serde(skip)]
     Extern(ConditionExtern),
@@ -565,7 +478,7 @@ impl Condition {
     /// If it's satisfied.
     /// # Errors
     /// See each variant of [`Self`] for when each variant returns an error.
-    pub fn check<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<bool, ConditionError> {
+    pub fn check<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<bool, ConditionError> {
         Ok(match self {
             // Debug/constants
 
@@ -618,16 +531,16 @@ impl Condition {
                     }
                 }
 
-                Err(FirstNotErrorErrors(errors))?
+                Err(FirstNotErrorErrors(errors.into()))?
             },
 
             // Maps
 
-            Self::PartMap  {part , map, r#else} => map.get(part .get(&ts.url ) .as_deref()).unwrap_or(r#else).check(ts, args)?,
-            Self::StringMap{value, map, r#else} => map.get(value.get(ts, args)?.as_deref()).unwrap_or(r#else).check(ts, args)?,
+            Self::PartMap  {part , map, r#else} => map.get(part .get     (&ts.url ) .as_deref()).unwrap_or(r#else).check(ts, args)?,
+            Self::StringMap{value, map, r#else} => map.get(value.get_temp(ts, args)?.as_deref()).unwrap_or(r#else).check(ts, args)?,
 
-            Self::PartPartitioning   {partitioning, part , map, r#else} => map.get(partitioning.get_some(ts, args)??.get(part .get(&ts.url ) .as_deref())).unwrap_or(r#else).check(ts, args)?,
-            Self::StringPartitioning {partitioning, value, map, r#else} => map.get(partitioning.get_some(ts, args)??.get(value.get(ts, args)?.as_deref())).unwrap_or(r#else).check(ts, args)?,
+            Self::PartPartitioning   {partitioning, part , map, r#else} => map.get(partitioning.get_some(ts, args)??.get(part .get     (&ts.url ) .as_deref())).unwrap_or(r#else).check(ts, args)?,
+            Self::StringPartitioning {partitioning, value, map, r#else} => map.get(partitioning.get_some(ts, args)??.get(value.get_temp(ts, args)?.as_deref())).unwrap_or(r#else).check(ts, args)?,
 
             // Params
 
@@ -638,25 +551,25 @@ impl Condition {
 
             // Strings
 
-            Self::StringIs         {left , right     } =>                                    left .get     (ts, args)? == right.get(ts, args)?,
-            Self::StringStartsWith {value, prefix    } =>                                    value.get_some(ts, args)??.starts_with(&*prefix.get_some(ts, args)??) ,
-            Self::StringEndsWith   {value, suffix    } =>                                    value.get_some(ts, args)??.ends_with  (&*suffix.get_some(ts, args)??) ,
-            Self::StringContains   {value, substr, at} => at.check(                         &value.get_some(ts, args)??,            & substr.get_some(ts, args)??)?,
-            Self::StringIsInSet    {value, set       } => set.get_some(ts, args)??.contains( value.get     (ts, args)?.as_deref()) ,
-            Self::StringMatches    {value, matcher   } => matcher.check(ts, args,            value.get     (ts, args)?.as_deref())?,
+            Self::StringIs         {left , right     } =>                                    left .get_temp     (ts, args)? == right.get_temp(ts, args)?,
+            Self::StringStartsWith {value, prefix    } =>                                    value.get_some_temp(ts, args)??.starts_with(&*prefix.get_some_temp(ts, args)??) ,
+            Self::StringEndsWith   {value, suffix    } =>                                    value.get_some_temp(ts, args)??.ends_with  (&*suffix.get_some_temp(ts, args)??) ,
+            Self::StringContains   {value, substr, at} => at.check(                         &value.get_some_temp(ts, args)??,            & substr.get_some_temp(ts, args)??)?,
+            Self::StringIsInSet    {value, set       } => set.get_some(ts, args)??.contains( value.get_temp     (ts, args)?.as_deref()) ,
+            Self::StringMatches    {value, matcher   } => matcher.check(ts, args,            value.get_temp     (ts, args)?.as_deref())?,
 
             // Parts
 
-            Self::PartIs         {part, value     } =>                                    part.get     (&ts.url) == value.get(ts, args)?,
-            Self::PartStartsWith {part, prefix    } =>                                    part.get_some(&ts.url)?.starts_with(&*prefix.get_some(ts, args)??),
-            Self::PartEndsWith   {part, suffix    } =>                                    part.get_some(&ts.url)?.ends_with  (&*suffix.get_some(ts, args)??),
-            Self::PartContains   {part, substr, at} => at.check(                         &part.get_some(&ts.url)?,            & substr.get_some(ts, args)??)?,
+            Self::PartIs         {part, value     } =>                                    part.get     (&ts.url) == value.get_temp(ts, args)?,
+            Self::PartStartsWith {part, prefix    } =>                                    part.get_some(&ts.url)?.starts_with(&*prefix.get_some_temp(ts, args)??),
+            Self::PartEndsWith   {part, suffix    } =>                                    part.get_some(&ts.url)?.ends_with  (&*suffix.get_some_temp(ts, args)??),
+            Self::PartContains   {part, substr, at} => at.check(                         &part.get_some(&ts.url)?,            & substr.get_some_temp(ts, args)??)?,
             Self::PartIsInSet    {part, set       } => set.get_some(ts, args)??.contains( part.get     (&ts.url).as_deref()) ,
             Self::PartMatches    {part, matcher   } => matcher.check(ts, args,            part.get     (&ts.url).as_deref())?,
 
-            Self::PartIsSomeAndStartsWith {part, prefix    } => if let Some(x) = part.get(&ts.url) {x.starts_with(&*prefix.get_some(ts, args)??) } else {false},
-            Self::PartIsSomeAndEndsWith   {part, suffix    } => if let Some(x) = part.get(&ts.url) {x.ends_with  (&*suffix.get_some(ts, args)??) } else {false},
-            Self::PartIsSomeAndContains   {part, substr, at} => if let Some(x) = part.get(&ts.url) {at.check(&x,  & substr.get_some(ts, args)??)?} else {false},
+            Self::PartIsSomeAndStartsWith {part, prefix    } => if let Some(x) = part.get(&ts.url) {x.starts_with(&*prefix.get_some_temp(ts, args)??) } else {false},
+            Self::PartIsSomeAndEndsWith   {part, suffix    } => if let Some(x) = part.get(&ts.url) {x.ends_with  (&*suffix.get_some_temp(ts, args)??) } else {false},
+            Self::PartIsSomeAndContains   {part, substr, at} => if let Some(x) = part.get(&ts.url) {at.check(&x,  & substr.get_some_temp(ts, args)??)?} else {false},
 
             // Whole
 
@@ -667,7 +580,7 @@ impl Condition {
 
             // Scheme
 
-            Self::SchemeIs     (value) => ts.url.scheme_str() == value.get_some(ts, args)??,
+            Self::SchemeIs     (value) => ts.url.scheme_str() == value.get_some_temp(ts, args)??,
             Self::SchemeIsInSet(set  ) => set.get_some(ts, args)??.contains_some(ts.url.scheme_str()),
             Self::SchemeIsHttp         => ts.url.scheme_details().is_http         (),
             Self::SchemeIsHttps        => ts.url.scheme_details().is_https        (),
@@ -675,17 +588,17 @@ impl Condition {
 
             // Host is
 
-            Self::HostIs        (x) => ts.url.host_str         () == x.get(ts, args)?.as_deref(),
-            Self::DomainPrefixIs(x) => ts.url.domain_prefix_str() == x.get(ts, args)?.as_deref(),
-            Self::DomainMiddleIs(x) => ts.url.domain_middle_str() == x.get(ts, args)?.as_deref(),
-            Self::DomainSuffixIs(x) => ts.url.domain_suffix_str() == x.get(ts, args)?.as_deref(),
-            Self::DomainOriginIs(x) => ts.url.domain_origin_str() == x.get(ts, args)?.as_deref(),
-            Self::DomainNormalIs(x) => ts.url.domain_normal_str() == x.get(ts, args)?.as_deref(),
+            Self::HostIs        (x) => ts.url.host_str         () == x.get_temp(ts, args)?.as_deref(),
+            Self::DomainPrefixIs(x) => ts.url.domain_prefix_str() == x.get_temp(ts, args)?.as_deref(),
+            Self::DomainMiddleIs(x) => ts.url.domain_middle_str() == x.get_temp(ts, args)?.as_deref(),
+            Self::DomainSuffixIs(x) => ts.url.domain_suffix_str() == x.get_temp(ts, args)?.as_deref(),
+            Self::DomainOriginIs(x) => ts.url.domain_origin_str() == x.get_temp(ts, args)?.as_deref(),
+            Self::DomainNormalIs(x) => ts.url.domain_normal_str() == x.get_temp(ts, args)?.as_deref(),
 
-            Self::DomainSegmentIs       {index, value} => ts.url.domain_segment_str       (*index) == value.get(ts, args)?.as_deref(),
-            Self::DomainPrefixSegmentIs {index, value} => ts.url.domain_prefix_segment_str(*index) == value.get(ts, args)?.as_deref(),
-            Self::DomainSuffixSegmentIs {index, value} => ts.url.domain_suffix_segment_str(*index) == value.get(ts, args)?.as_deref(),
-            Self::DomainOriginSegmentIs {index, value} => ts.url.domain_origin_segment_str(*index) == value.get(ts, args)?.as_deref(),
+            Self::DomainSegmentIs       {index, value} => ts.url.domain_segment_str       (*index) == value.get_temp(ts, args)?.as_deref(),
+            Self::DomainPrefixSegmentIs {index, value} => ts.url.domain_prefix_segment_str(*index) == value.get_temp(ts, args)?.as_deref(),
+            Self::DomainSuffixSegmentIs {index, value} => ts.url.domain_suffix_segment_str(*index) == value.get_temp(ts, args)?.as_deref(),
+            Self::DomainOriginSegmentIs {index, value} => ts.url.domain_origin_segment_str(*index) == value.get_temp(ts, args)?.as_deref(),
 
             // Host is in set
 
@@ -737,41 +650,41 @@ impl Condition {
             Self::PathIsOpaque          => ts.url.path_is_opaque   (),
             Self::PathHasSegment(index) => ts.url.has_path_segment (*index),
 
-            Self::PathIs        (value     ) =>                                             ts.url.path_str() == value.get_some(ts, args)??,
-            Self::PathStartsWith(prefix    ) =>                                             ts.url.path_str().starts_with(&*prefix.get_some(ts, args)??) ,
-            Self::PathEndsWith  (suffix    ) =>                                             ts.url.path_str().ends_with  (&*suffix.get_some(ts, args)??) ,
-            Self::PathContains  {substr, at} => at.check(                                   ts.url.path_str(),            & substr.get_some(ts, args)??)?,
+            Self::PathIs        (value     ) =>                                             ts.url.path_str() == value.get_some_temp(ts, args)??,
+            Self::PathStartsWith(prefix    ) =>                                             ts.url.path_str().starts_with(&*prefix.get_some_temp(ts, args)??) ,
+            Self::PathEndsWith  (suffix    ) =>                                             ts.url.path_str().ends_with  (&*suffix.get_some_temp(ts, args)??) ,
+            Self::PathContains  {substr, at} => at.check(                                   ts.url.path_str(),            & substr.get_some_temp(ts, args)??)?,
             Self::PathIsInSet   (set       ) => set.get_some(ts, args)??.contains_some(     ts.url.path_str())  ,
             Self::PathMatches   (matcher   ) => matcher.check(ts, args,                Some(ts.url.path_str()))?,
 
-            Self::PathSegmentIs        {index, value     } =>                                    ts.url.path_segment(*index).map(PathSegment::lossy_decode) == value.get(ts, args)?,
-            Self::PathSegmentStartsWith{index, prefix    } =>                                    ts.url.path_segment(*index).map(PathSegment::lossy_decode).ok_or(PathSegmentNotFound)?.starts_with(&*prefix.get_some(ts, args)??),
-            Self::PathSegmentEndsWith  {index, suffix    } =>                                    ts.url.path_segment(*index).map(PathSegment::lossy_decode).ok_or(PathSegmentNotFound)?.ends_with  (&*suffix.get_some(ts, args)??),
-            Self::PathSegmentContains  {index, substr, at} => at.check(                         &ts.url.path_segment(*index).map(PathSegment::lossy_decode).ok_or(PathSegmentNotFound)?,            & substr.get_some(ts, args)??)?,
+            Self::PathSegmentIs        {index, value     } =>                                    ts.url.path_segment(*index).map(PathSegment::lossy_decode) == value.get_temp(ts, args)?,
+            Self::PathSegmentStartsWith{index, prefix    } =>                                    ts.url.path_segment(*index).map(PathSegment::lossy_decode).ok_or(PathSegmentNotFound)?.starts_with(&*prefix.get_some_temp(ts, args)??),
+            Self::PathSegmentEndsWith  {index, suffix    } =>                                    ts.url.path_segment(*index).map(PathSegment::lossy_decode).ok_or(PathSegmentNotFound)?.ends_with  (&*suffix.get_some_temp(ts, args)??),
+            Self::PathSegmentContains  {index, substr, at} => at.check(                         &ts.url.path_segment(*index).map(PathSegment::lossy_decode).ok_or(PathSegmentNotFound)?,            & substr.get_some_temp(ts, args)??)?,
             Self::PathSegmentIsInSet   {index, set       } => set.get_some(ts, args)??.contains( ts.url.path_segment(*index).map(PathSegment::lossy_decode).as_deref()) ,
             Self::PathSegmentMatches   {index, matcher   } => matcher.check(ts, args,            ts.url.path_segment(*index).map(PathSegment::lossy_decode).as_deref())?,
 
             // Query
 
-            Self::QueryHasParam(param) => ts.url.has_query_param(&param.name, param.index),
+            Self::QueryHasParam(param) => ts.url.has_query_param(&param.name, param.index as isize),
 
-            Self::QueryParamIs         {param, value     } =>                                    ts.url.query_param(&param.name, param.index).and_then(|x| x.into_value().lossy_decode()) == value.get(ts, args)?,
-            Self::QueryParamStartsWith {param, prefix    } =>                                    ts.url.query_param(&param.name, param.index).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?.starts_with(&*prefix.get_some(ts, args)??),
-            Self::QueryParamEndsWith   {param, suffix    } =>                                    ts.url.query_param(&param.name, param.index).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?.ends_with  (&*suffix.get_some(ts, args)??),
-            Self::QueryParamContains   {param, substr, at} => at.check(                         &ts.url.query_param(&param.name, param.index).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?,            & substr.get_some(ts, args)??)?,
-            Self::QueryParamIsInSet    {param, set       } => set.get_some(ts, args)??.contains( ts.url.query_param(&param.name, param.index).and_then(|x| x.into_value().lossy_decode()).as_deref()) ,
-            Self::QueryParamMatches    {param, matcher   } => matcher.check(ts, args,            ts.url.query_param(&param.name, param.index).and_then(|x| x.into_value().lossy_decode()).as_deref())?,
+            Self::QueryParamIs         {param, value     } =>                                    ts.url.query_param(&param.name, param.index as isize).and_then(|x| x.into_value().lossy_decode()) == value.get_temp(ts, args)?,
+            Self::QueryParamStartsWith {param, prefix    } =>                                    ts.url.query_param(&param.name, param.index as isize).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?.starts_with(&*prefix.get_some_temp(ts, args)??),
+            Self::QueryParamEndsWith   {param, suffix    } =>                                    ts.url.query_param(&param.name, param.index as isize).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?.ends_with  (&*suffix.get_some_temp(ts, args)??),
+            Self::QueryParamContains   {param, substr, at} => at.check(                         &ts.url.query_param(&param.name, param.index as isize).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?,            & substr.get_some_temp(ts, args)??)?,
+            Self::QueryParamIsInSet    {param, set       } => set.get_some(ts, args)??.contains( ts.url.query_param(&param.name, param.index as isize).and_then(|x| x.into_value().lossy_decode()).as_deref()) ,
+            Self::QueryParamMatches    {param, matcher   } => matcher.check(ts, args,            ts.url.query_param(&param.name, param.index as isize).and_then(|x| x.into_value().lossy_decode()).as_deref())?,
 
             // Fragment
 
-            Self::FragmentIs     (value  ) => ts.url.fragment_str() == value.get(ts, args)?.as_deref(),
+            Self::FragmentIs     (value  ) => ts.url.fragment_str() == value.get_temp(ts, args)?.as_deref(),
             Self::FragmentIsInSet(set    ) => set.get_some(ts, args)??.contains(ts.url.fragment_str()),
             Self::FragmentMatches(matcher) => matcher.check(ts, args, ts.url.fragment_str())?,
 
             // Misc
 
-            Self::Function   (call) => ts.job.cleaner.functions.conditions.get(&call.name).ok_or(FunctionNotFound)?.check(ts, Some(&call.args))?,
-            Self::FunctionArg(name) => args.ok_or(NotInFunction)?.conditions.get(&*name.get_some(ts, args)??).ok_or(FunctionArgFunctionNotFound)?.check(ts, args)?,
+            Self::Function   (call) => ts.job.cleaner.functions  .conditions.get(&call.name                      ).ok_or(FunctionNotFound   )?.check(ts, Some(&call.args))?,
+            Self::FunctionArg(name) => args.ok_or(NotInFunction)?.conditions.get(&*name.get_some_temp(ts, args)??).ok_or(FunctionArgNotFound)?.check(ts, args            )?,
             Self::Extern     (func) => func(ts, args)?
         })
     }

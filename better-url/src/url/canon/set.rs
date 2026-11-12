@@ -24,7 +24,7 @@ impl BetterUrl {
     /// The official password setter.
     /// # Errors
     /// If [`Self::set_password`] returns an error, that error is returned.
-    pub fn canon_set_password<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetUsernameError> {
+    pub fn canon_set_password<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetPasswordError> {
         let (_, value) = canonize_set_password(value);
 
         self.set_password(value)
@@ -54,7 +54,7 @@ impl BetterUrl {
     pub fn canon_set_port<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetPortError> {
         let (_, value) = canonize_port_setter(value);
 
-        self.set_port(value)
+        self.set_port(value.as_deref())
     }
 
     /// The official pathname setter.

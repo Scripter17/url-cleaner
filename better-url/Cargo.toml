@@ -1,6 +1,6 @@
 [package]
 name         = "better-url"
-version      = "0.12.0"
+version      = "0.13.0-beta"
 edition      = "2024"
 description  = "A better URL crate."
 repository   = "https://github.com/Scripter17/url-cleaner"
@@ -8,16 +8,16 @@ keywords     = ["url"]
 categories   = []
 license      = "AGPL-3.0-or-later"
 readme       = "README.md"
-rust-version = "1.96.1"
+rust-version = "1.98"
 
 [dependencies]
 serde          = { version = "1.0.229", optional = true, features = ["derive"] }
-psl            = { version = "2.1.245", optional = true, default-features = false }
+psl            = { version = "2.1.250", optional = true, default-features = false }
 icu_normalizer = { version = "2.4.0"  , default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2.4.0"  , default-features = false, features = ["compiled_data"] }
 libc           = { version = "0.2.191", default-features = false }
 thiserror      = "2.0.21"
-smallvec       = "1.16.4"
+smallvec       = "1.16.5"
 memchr         = "2.8.3"
 
 [dev-dependencies]

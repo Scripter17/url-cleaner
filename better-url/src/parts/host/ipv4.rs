@@ -1,7 +1,5 @@
 //! [`Ipv4Host`].
 
-use std::net::Ipv4Addr;
-
 use crate::prelude::*;
 
 /// An IPv4 host.
@@ -27,6 +25,11 @@ impl<'a> Ipv4Host<'a> {
     /// The host as a [`str`].
     pub fn as_str(&self) -> &str {
         &self.host
+    }
+
+    /// The [`Ipv4Addr`].
+    pub fn as_addr(&self) -> Ipv4Addr {
+        self.details.parsed
     }
 
     /// The [`Ipv4HostDetails`].
@@ -137,5 +140,19 @@ impl From<Ipv4Addr> for Ipv4Host<'static> {
             host: value.to_string().into(),
             details: value.into()
         }
+    }
+}
+
+
+
+impl PartialEq<Ipv4Addr> for Ipv4Host<'_> {
+    fn eq(&self, other: &Ipv4Addr) -> bool {
+        self.details.parsed == *other
+    }
+}
+
+impl PartialEq<Ipv4Host<'_>> for Ipv4Addr {
+    fn eq(&self, other: &Ipv4Host<'_>) -> bool {
+        other == self
     }
 }

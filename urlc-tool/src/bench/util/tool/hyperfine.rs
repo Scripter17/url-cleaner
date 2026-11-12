@@ -40,7 +40,7 @@ impl Hyperfine {
     pub fn description(self) -> &'static str {
         match self {
             Self::Time   => "The average number of milliseconds.",
-            Self::Memory => "The average peak resident memory usage.\n\nPlease note that, as far as I understand, the vast majority the base value (num=0) is shared memory, meaning it's either shared libraries that other programs can use without additional allocations or unused heap space that can be given to other programs as needed.\n\nI may be wrong about that though.",
+            Self::Memory => "The average peak resident memory usage.\n\nPlease note that, as far as I understand, most of this is \"Resident File-Backed Memory\", meaning it's shared libraries that are only loaded into RAM once, even if a hundred processes are using them",
         }
     }
 }

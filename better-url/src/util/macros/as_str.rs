@@ -17,30 +17,38 @@ macro_rules! as_str {
 
 
 
-        impl PartialEq<str>          for $t<'_> {fn eq(&self, other: &str         ) -> bool {self.as_str() ==  other}}
-        impl PartialEq<&str>         for $t<'_> {fn eq(&self, other: &&str        ) -> bool {self.as_str() == *other}}
-        impl PartialEq<String>       for $t<'_> {fn eq(&self, other: &String      ) -> bool {self.as_str() ==  other}}
-        impl PartialEq<Cow<'_, str>> for $t<'_> {fn eq(&self, other: &Cow<'_, str>) -> bool {self.as_str() ==  other}}
+        impl PartialEq<str>           for $t<'_> {fn eq(&self, other: &str          ) -> bool {self.as_str() ==  other}}
+        impl PartialEq<String>        for $t<'_> {fn eq(&self, other: &String       ) -> bool {self.as_str() ==  other}}
+        impl PartialEq<Cow<'_, str>>  for $t<'_> {fn eq(&self, other: &Cow<'_, str> ) -> bool {self.as_str() ==  other}}
+        impl PartialEq<&str>          for $t<'_> {fn eq(&self, other: &&str         ) -> bool {self.as_str() == *other}}
+        impl PartialEq<&String>       for $t<'_> {fn eq(&self, other: &&String      ) -> bool {self.as_str() == *other}}
+        impl PartialEq<&Cow<'_, str>> for $t<'_> {fn eq(&self, other: &&Cow<'_, str>) -> bool {self.as_str() == *other}}
 
-        impl PartialEq<$t<'_>> for str          {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
-        impl PartialEq<$t<'_>> for &str         {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
-        impl PartialEq<$t<'_>> for String       {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
-        impl PartialEq<$t<'_>> for Cow<'_, str> {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for str           {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for String        {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for Cow<'_, str>  {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for &str          {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for &String       {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for &Cow<'_, str> {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
 
         impl PartialEq <$t<'_>> for $t<'_> {fn eq(&self, other: &$t<'_>) -> bool {self.as_str() == other.as_str()}}
         impl Eq for $t<'_> {}
 
 
 
-        impl PartialOrd<str         > for $t<'_> {fn partial_cmp(&self, other: &str         ) -> Option<Ordering> {self.as_str().partial_cmp(   other)}}
-        impl PartialOrd<&str        > for $t<'_> {fn partial_cmp(&self, other: &&str        ) -> Option<Ordering> {self.as_str().partial_cmp(  *other)}}
-        impl PartialOrd<String      > for $t<'_> {fn partial_cmp(&self, other: &String      ) -> Option<Ordering> {self.as_str().partial_cmp(&**other)}}
-        impl PartialOrd<Cow<'_, str>> for $t<'_> {fn partial_cmp(&self, other: &Cow<'_, str>) -> Option<Ordering> {self.as_str().partial_cmp(&**other)}}
+        impl PartialOrd<str          > for $t<'_> {fn partial_cmp(&self, other: &str          ) -> Option<Ordering> {self.as_str().partial_cmp(    other)}}
+        impl PartialOrd<String       > for $t<'_> {fn partial_cmp(&self, other: &String       ) -> Option<Ordering> {self.as_str().partial_cmp(& **other)}}
+        impl PartialOrd<Cow<'_, str> > for $t<'_> {fn partial_cmp(&self, other: &Cow<'_, str> ) -> Option<Ordering> {self.as_str().partial_cmp(& **other)}}
+        impl PartialOrd<&str         > for $t<'_> {fn partial_cmp(&self, other: &&str         ) -> Option<Ordering> {self.as_str().partial_cmp(   *other)}}
+        impl PartialOrd<&String      > for $t<'_> {fn partial_cmp(&self, other: &&String      ) -> Option<Ordering> {self.as_str().partial_cmp(&***other)}}
+        impl PartialOrd<&Cow<'_, str>> for $t<'_> {fn partial_cmp(&self, other: &&Cow<'_, str>) -> Option<Ordering> {self.as_str().partial_cmp(&***other)}}
 
-        impl PartialOrd<$t<'_>> for str          {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {   self .partial_cmp(other.as_str())}}
-        impl PartialOrd<$t<'_>> for &str         {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {( *self).partial_cmp(other.as_str())}}
-        impl PartialOrd<$t<'_>> for String       {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {(**self).partial_cmp(other.as_str())}}
-        impl PartialOrd<$t<'_>> for Cow<'_, str> {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {(**self).partial_cmp(other.as_str())}}
+        impl PartialOrd<$t<'_>> for str           {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for String        {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for Cow<'_, str>  {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for &str          {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for &String       {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for &Cow<'_, str> {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
 
         impl PartialOrd<$t<'_>> for $t<'_> {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {self.as_str().partial_cmp(other.as_str())}}
         impl Ord                for $t<'_> {fn cmp        (&self, other: &Self  ) -> Ordering         {self.as_str().cmp        (other.as_str())}}
@@ -87,30 +95,38 @@ macro_rules! as_str {
 
 
 
-        impl PartialEq<str>          for $t<'_> {fn eq(&self, other: &str         ) -> bool {self.as_str() == Some( other)}}
-        impl PartialEq<&str>         for $t<'_> {fn eq(&self, other: &&str        ) -> bool {self.as_str() == Some(*other)}}
-        impl PartialEq<String>       for $t<'_> {fn eq(&self, other: &String      ) -> bool {self.as_str() == Some( other)}}
-        impl PartialEq<Cow<'_, str>> for $t<'_> {fn eq(&self, other: &Cow<'_, str>) -> bool {self.as_str() == Some( other)}}
+        impl PartialEq<str>           for $t<'_> {fn eq(&self, other: &str          ) -> bool {self.as_str() == Some(    other)}}
+        impl PartialEq<String>        for $t<'_> {fn eq(&self, other: &String       ) -> bool {self.as_str() == Some(& **other)}}
+        impl PartialEq<Cow<'_, str>>  for $t<'_> {fn eq(&self, other: &Cow<'_, str> ) -> bool {self.as_str() == Some(& **other)}}
+        impl PartialEq<&str>          for $t<'_> {fn eq(&self, other: &&str         ) -> bool {self.as_str() == Some(   *other)}}
+        impl PartialEq<&String>       for $t<'_> {fn eq(&self, other: &&String      ) -> bool {self.as_str() == Some(&***other)}}
+        impl PartialEq<&Cow<'_, str>> for $t<'_> {fn eq(&self, other: &&Cow<'_, str>) -> bool {self.as_str() == Some(&***other)}}
 
-        impl PartialEq<$t<'_>> for str          {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
-        impl PartialEq<$t<'_>> for &str         {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
-        impl PartialEq<$t<'_>> for String       {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
-        impl PartialEq<$t<'_>> for Cow<'_, str> {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for str           {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for String        {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for Cow<'_, str>  {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for &str          {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for &String       {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
+        impl PartialEq<$t<'_>> for &Cow<'_, str> {fn eq(&self, other: &$t<'_>) -> bool {other == self}}
 
 
 
         impl PartialEq <$t<'_>> for $t<'_> {fn eq(&self, other: &$t<'_>) -> bool {self.as_str() == other.as_str()}}
         impl Eq for $t<'_> {}
 
-        impl PartialOrd<str         > for $t<'_> {fn partial_cmp(&self, other: &str         ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(   other))}}
-        impl PartialOrd<&str        > for $t<'_> {fn partial_cmp(&self, other: &&str        ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(  *other))}}
-        impl PartialOrd<String      > for $t<'_> {fn partial_cmp(&self, other: &String      ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(&**other))}}
-        impl PartialOrd<Cow<'_, str>> for $t<'_> {fn partial_cmp(&self, other: &Cow<'_, str>) -> Option<Ordering> {self.as_str().partial_cmp(&Some(&**other))}}
+        impl PartialOrd<str          > for $t<'_> {fn partial_cmp(&self, other: &str          ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(    other))}}
+        impl PartialOrd<String       > for $t<'_> {fn partial_cmp(&self, other: &String       ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(& **other))}}
+        impl PartialOrd<Cow<'_, str> > for $t<'_> {fn partial_cmp(&self, other: &Cow<'_, str> ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(& **other))}}
+        impl PartialOrd<&str         > for $t<'_> {fn partial_cmp(&self, other: &&str         ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(   *other))}}
+        impl PartialOrd<&String      > for $t<'_> {fn partial_cmp(&self, other: &&String      ) -> Option<Ordering> {self.as_str().partial_cmp(&Some(&***other))}}
+        impl PartialOrd<&Cow<'_, str>> for $t<'_> {fn partial_cmp(&self, other: &&Cow<'_, str>) -> Option<Ordering> {self.as_str().partial_cmp(&Some(&***other))}}
 
-        impl PartialOrd<$t<'_>> for str          {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
-        impl PartialOrd<$t<'_>> for &str         {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
-        impl PartialOrd<$t<'_>> for String       {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
-        impl PartialOrd<$t<'_>> for Cow<'_, str> {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for str           {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for String        {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for Cow<'_, str>  {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for &str          {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for &String       {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
+        impl PartialOrd<$t<'_>> for &Cow<'_, str> {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {other.partial_cmp(self)}}
 
         impl PartialOrd<$t<'_>> for $t<'_> {fn partial_cmp(&self, other: &$t<'_>) -> Option<Ordering> {self.as_str().partial_cmp(&other.as_str())}}
         impl Ord                for $t<'_> {fn cmp        (&self, other: &Self  ) -> Ordering         {self.as_str().cmp        (&other.as_str())}}

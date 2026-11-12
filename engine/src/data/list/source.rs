@@ -67,29 +67,18 @@ impl ListSource {
     /// If [`Self::get`] returns an error, that error is returned.
     ///
     /// If [`Self::get`] returns [`None`], returns the sub-error [`ListNotFound`].
-    pub fn get_some<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Result<&'j List<String>, ListNotFound>, ListSourceError> {
+    pub fn get_some<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Result<&'long List<String>, ListNotFound>, ListSourceError> {
         self.get(ts, args).map(|x| x.ok_or(ListNotFound))
     }
 
     /// Get the list.
     /// # Errors
     /// See each variant of [`Self`] for when each variant returns an error.
-    pub fn get<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<&'j List<String>>, ListSourceError> {
-        Ok(match self {
-            Self::None                            => None,
-            Self::Literal(x)                      => Some(x),
-            Self::Params(StringSource::String(x)) => ts.job.cleaner.params.lists.get(x),
-            _ => self._get(ts, args)?,
-        })
-    }
-
-    /// [`Self::get`] without fast paths.
-    #[cold]
-    fn _get<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<&'j List<String>>, ListSourceError> {
+    pub fn get<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Option<&'long List<String>>, ListSourceError> {
         Ok(match self {
             Self::None => None,
             Self::If {r#if, r#then, r#else} => if r#if.check(ts, args)? {r#then} else {r#else}.get(ts, args)?,
-            Self::StringMap {value, map} => match map.get(value.get(ts, args)?.as_deref()) {
+            Self::StringMap {value, map} => match map.get(value.get_temp(ts, args)?.as_deref()) {
                 Some(source) => source.get(ts, args)?,
                 None         => None
             },
@@ -98,8 +87,8 @@ impl ListSource {
                 None         => None
             },
             Self::Literal    (x) => Some(x),
-            Self::Params     (x) => ts.job.cleaner.params     .lists.get(&*x.get_some(ts, args)??),
-            Self::FunctionArg(x) => args.ok_or(NotInFunction)?.lists.get(&*x.get_some(ts, args)??),
+            Self::Params     (x) => ts.job.cleaner.params     .lists.get(&*x.get_some_temp(ts, args)??),
+            Self::FunctionArg(x) => args.ok_or(NotInFunction)?.lists.get(&*x.get_some_temp(ts, args)??),
         })
     }
 }

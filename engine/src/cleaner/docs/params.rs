@@ -2,8 +2,6 @@
 
 use crate::prelude::*;
 
-use indexmap::IndexMap;
-
 /// Documentation for a [`Cleaner`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Suitability)]
 #[serde(deny_unknown_fields)]
@@ -12,30 +10,30 @@ pub struct ParamsDocs {
     ///
     /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub flags: IndexMap<String, String>,
+    pub flags: VecMap<String, String>,
     /// [`Params::vars`].
     ///
     /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub vars: IndexMap<String, VarDoc>,
+    pub vars: VecMap<String, VarDoc>,
     /// [`Params::sets`].
     ///
     /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub sets: IndexMap<String, String>,
+    pub sets: VecMap<String, String>,
     /// [`Params::lists`].
     ///
     /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub lists: IndexMap<String, String>,
+    pub lists: VecMap<String, String>,
     /// [`Params::maps`].
     ///
     /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub maps: IndexMap<String, String>,
+    pub maps: VecMap<String, String>,
     /// [`Params::partitionings`].
     ///
     /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub partitionings: IndexMap<String, String>,
+    pub partitionings: VecMap<String, String>,
 }

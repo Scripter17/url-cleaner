@@ -16,45 +16,53 @@ Presumably future versions of those crates will have optimizations that make the
 
 ## Parsing URLs
 
-On the same laptop I do [URL Cleaner's benchmarks](../benchmarks.md) on, parsing each URL in each dataset 1000 times gives these results:
+- These are done on the same computer as [../benchmarks.md](../benchmarks.md).
 
-Using Ada's [top100.txt](https://github.com/ada-url/url-various-datasets/blob/main/top100/top100.txt):
+- The top100 and wikipedia tables use [Ada's Various URL Datasets](https://github.com/ada-url/url-various-datasets).
 
-|top100  |BURL    |Servo   |Servo+  |Ada     |Ada+    |
+- The reddit table uses [Smythp's reddit links dataset](https://github.com/smythp/reddit_links_dataset).
+
+|top100  |    BURL|   Servo|  Servo+|     Ada|    Ada+|
 |:-------|-------:|-------:|-------:|-------:|-------:|
-|Sum     |  16.43s|  55.31s|  59.57s|  20.18s|  25.05s|
-|Min     | 13.38µs| 19.43µs| 18.14µs| 49.42µs| 48.15µs|
-|Max     |  1.03ms|  6.41ms|  6.48ms|  2.66ms|  2.71ms|
-|Mean    |164.22µs|552.89µs|595.54µs|201.76µs|250.40µs|
-|Factor  |   1.000|   3.367|   3.627|   1.229|   1.525|
+|Sum     | 15.90ms| 53.77ms| 58.17ms| 20.55ms| 25.88ms|
+|Min     |  9.71ns| 19.40ns| 18.45ns| 47.09ns| 47.51ns|
+|Max     |  1.03µs|  5.75µs|  5.80µs|  2.77µs|  2.83µs|
+|Mean    |158.91ns|537.50ns|581.55ns|205.41ns|258.72ns|
+|Factor  |   1.000|   3.383|   3.660|   1.293|   1.628|
 
-Using Smythp's [reddit links dataset](https://github.com/smythp/reddit_links_dataset) (test.db):
+|wikipedia_100k|    BURL|   Servo|  Servo+|     Ada|    Ada+|
+|:-------------|-------:|-------:|-------:|-------:|-------:|
+|Sum           | 13.94ms| 40.91ms| 45.92ms| 16.35ms| 21.70ms|
+|Min           | 14.73ns| 25.37ns| 27.24ns| 59.58ns| 58.79ns|
+|Max           |689.89ns|  3.04µs|  3.08µs|613.24ns|820.63ns|
+|Mean          |139.43ns|409.07ns|459.16ns|163.50ns|216.98ns|
+|Factor        |   1.000|   2.934|   3.293|   1.173|   1.556|
 
-|reddit  |BURL    |Servo   |Servo+  |Ada     |Ada+    |
+|reddit  |    BURL|   Servo|  Servo+|     Ada|    Ada+|
 |:-------|-------:|-------:|-------:|-------:|-------:|
-|Sum     | 150.77s| 436.58s| 477.98s| 158.84s| 205.94s|
-|Min     | 16.73µs| 24.65µs| 25.79µs| 54.25µs| 53.65µs|
-|Max     | 10.37ms| 50.15ms| 50.05ms| 19.60ms| 19.66ms|
-|Mean    |150.76µs|436.58µs|477.98µs|158.84µs|205.94µs|
-|Factor  |   1.000|   2.896|   3.170|   1.054|   1.366|
+|Sum     |145.38ms|437.25ms|484.67ms|162.15ms|214.23ms|
+|Min     | 12.56ns| 25.50ns| 32.51ns| 53.83ns| 54.32ns|
+|Max     | 10.63µs| 48.15µs| 48.17µs| 20.41µs| 20.46µs|
+|Mean    |145.38ns|437.25ns|484.67ns|162.15ns|214.23ns|
+|Factor  |   1.000|   3.008|   3.334|   1.115|   1.474|
 
 ## Methodology
 
-- For each datapoint, URLs are repeatedly parsed in groups of 1000 (a "subdatapoint") until the 8 most recent groups of 1000 are all within 5% of each other.
+- A "subdatapoint" is how long it takes for the timed operation to run 1000 times.
 
-  - The datapoint returned is the average of those 8 most recent subdatapoints.
+- A datapoint is calculated by repeatedly calculating subdatapoints until the most recent 8 are within 5% of each other, averaging those subdatapoints, then dividing by 1000.
+
+  - This is the "average time it takes to parse {url} with {parser}".
 
   - This mostly eliminates noise where background processes on my computer cause random hiccups.
 
-  - Datapoints are calculated individually for each URL and for each parser.
-
-    - A more complete breakdown of timing info is generated to let me diagnose performance issues, but for practicality only summarized tables are shown above.
+- A more complete breakdown of timing info is generated to let me diagnose performance issues, but for practicality only summarized tables are shown above.
 
 ## Columns
 
 - BURL refers to Better URL, specifically with the `psl` feature enabled.
 
-  - The `psl` feature makes ever URL with a domain host do a lookup into the [Public Suffix List](https://publicsuffix.org/) and allows for APIs like `BetterUrl::domain_origin`.
+  - The `psl` feature makes every URL with a domain host do a lookup into the [Public Suffix List](https://publicsuffix.org/) and allows for APIs like `BetterUrl::domain_origin`.
 
 - Servo and Ada refer to Servo's URL crate and Ada's URL crate with zero additions.
 
@@ -68,7 +76,7 @@ Using Smythp's [reddit links dataset](https://github.com/smythp/reddit_links_dat
 
 - "Min" and "Max" refer to the minimum and maximum values of each parser's datapoints.
 
-- "Mean" refers to the average amount of time for each parser's datapoints.
+- "Mean" refers to the average of each parser's datapoints.
 
 - "Factor" refers to how much slower each parser is than Better URL by dividing their "Sum" rows.
 

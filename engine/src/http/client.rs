@@ -2,84 +2,66 @@
 
 use std::sync::OnceLock;
 
-use reqwest::header::{HeaderName, HeaderValue};
+use hyper_util::client::legacy::Client;
 
 use crate::prelude::*;
 
-/// A [`reqwest::Client`] with a default constructor suitable for URL Cleaner.
-///
-/// The default constructor is as follows:
-///
-/// 1. Header `User-Agent` set to `Firefox`.
-/// 2. Header `Sec-Gpc` set to `1`.
-/// 3. Header `Dnt` set to `1`.
-/// 4. [`reqwest::ClientBuilder::redirect`] set to [`reqwest::redirect::Policy::none`].
-/// 5. [`reqwest::ClientBuilder::referer`] set to [`false`].
-#[derive(Debug, Clone)]
+/// An HTTP client.
+#[derive(Debug, Clone, Default)]
 pub struct HttpClient {
-    /// The lazily made [`reqwest::Client`].
-    pub client: OnceLock<reqwest::Client>,
-    /// The [`tokio::runtime::Handle`] to use.
-    pub handle: tokio::runtime::Handle,
+    /// The lazily created [`Client`].
+    client: OnceLock<Client<Connector, String>>,
+    /// The [`ConnectorConfig`].
+    connector_config: ConnectorConfig,
 }
 
 impl HttpClient {
-    /// [`tokio::runtime::Handle::block_on`] + [`Self::new`].
-    /// # Panics
-    /// If [`tokio::runtime::Handle::block_on`] panics, that panic is not caught.
-    pub fn new_sync(handle: tokio::runtime::Handle) -> Self {
-        handle.block_on(Self::new())
-    }
-
-    /// [`tokio::runtime::Handle::block_on`] + [`Self::do`].
-    /// # Errors
-    /// If [`Self::do`] returns an error, that error is returned.
-    /// # Panics
-    /// If [`tokio::runtime::Handle::block_on`] panics, that panic is not caught.
-    pub fn do_sync<'j: 't, 't>(&'j self, request: &'j HttpRequestSource, response: &'j HttpResponseHandler, task_state: &'t TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<Cow<'t, str>>, DoHttpRequestError> {
-        self.handle.block_on(self.r#do(request, response, task_state, args))
-    }
-
-
-
-    /// Make a new [`Self`] using the current runtime's [`tokio::runtime::Handle`].
-    /// # Panics
-    /// If called outside a Tokio runtime, panics.
-    pub async fn new() -> Self {
+    /// Make a new [`Self`].
+    pub fn new(connector_config: ConnectorConfig) -> Self {
         Self {
             client: OnceLock::new(),
-            handle: tokio::runtime::Handle::current(),
+            connector_config,
         }
     }
 
-    /// [`HttpRequestSource::get`] + [`HttpResponseHandler::handle`].
+    /// [`HttpRequestSource::get`] + [`HttpResponseExtractor::extract_long`].
     /// # Errors
     /// If [`HttpRequestSource::get`] returns an error, that error is returned.
     ///
-    /// If [`reqwest::RequestBuilder::send`] returns an error, that error is returned.
+    /// If [`Client::request`] returns an error, that error is returned.
     ///
-    /// If [`HttpResponseHandler::handle`] returns an error, that error is returned.
-    pub async fn r#do<'j: 't, 't>(&'j self, request: &'j HttpRequestSource, response: &'j HttpResponseHandler, task_state: &'t TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<Cow<'t, str>>, DoHttpRequestError> {
-        Ok(response.handle(task_state, args, &mut self.init_get()?.execute(request.get(task_state, args)?).await?).await?)
+    /// If [`HttpResponseExtractor::extract_long`] returns an error, that error is returned.
+    pub async fn do_long<'job: 'long, 'long>(&'job self, request: &'job HttpRequestSource, response: &'job HttpResponseExtractor, task_state: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Option<Cow<'long, str>>, DoHttpRequestError> {
+        Ok(response.extract_long(task_state, args, &mut self.get()?.request(request.get(task_state, args)?).await?).await?)
     }
 
-
-
-    /// Gets [`Self::client`] or, if it's uninitialized, creates the default client.
+    /// [`HttpRequestSource::get`] + [`HttpResponseExtractor::extract_temp`].
     /// # Errors
-    /// If [`reqwest::ClientBuilder::build`] returns an error, that error is returned.
-    pub fn init_get(&self) -> Result<&reqwest::Client, reqwest::Error> {
+    /// If [`HttpRequestSource::get`] returns an error, that error is returned.
+    ///
+    /// If [`Client::request`] returns an error, that error is returned.
+    ///
+    /// If [`HttpResponseExtractor::extract_temp`] returns an error, that error is returned.
+    pub async fn do_temp<'job: 'long, 'long: 'temp, 'temp>(&'job self, request: &'job HttpRequestSource, response: &'job HttpResponseExtractor, task_state: &'temp TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Option<Cow<'temp, str>>, DoHttpRequestError> {
+        Ok(response.extract_temp(task_state, args, &mut self.get()?.request(request.get(task_state, args)?).await?).await?)
+    }
+
+    /// Gets the [`Client`], initializing if needed.
+    /// # Errors
+    /// If [`ConnectorConfig::make`] returns an error, that error is returned.
+    pub fn get(&self) -> Result<&Client<Connector, String>, GetHttpClientError> {
         if let Some(client) = self.client.get() {
             Ok(client)
         } else {
-            let ret = reqwest::Client::builder().default_headers([
-    		    (HeaderName::from_static("user-agent"), HeaderValue::from_static("Firefox")),
-    		    (HeaderName::from_static("sec-gpc"   ), HeaderValue::from_static("1"      )),
-    		    (HeaderName::from_static("dnt"       ), HeaderValue::from_static("1"      )),
-            ].into_iter().collect())
-                .redirect(reqwest::redirect::Policy::none()).referer(false)
-                .build()?;
-            Ok(self.client.get_or_init(|| ret))
+            let client = Client::builder(hyper_util::rt::TokioExecutor::new()).build(self.connector_config.make()?);
+
+            Ok(self.client.get_or_init(|| client))
         }
+    }
+}
+
+impl From<ConnectorConfig> for HttpClient {
+    fn from(value: ConnectorConfig) -> Self {
+        Self::new(value)
     }
 }

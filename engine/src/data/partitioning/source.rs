@@ -27,27 +27,17 @@ impl PartitioningSource {
     /// If [`Self::get`] returns an error, that error is returned.
     ///
     /// If [`Self::get`] returns [`None`], returns the sub-error [`PartitioningNotFound`].
-    pub fn get_some<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Result<&'j Partitioning, PartitioningNotFound>, PartitioningSourceError> {
+    pub fn get_some<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Result<&'long Partitioning, PartitioningNotFound>, PartitioningSourceError> {
         self.get(ts, args).map(|x| x.ok_or(PartitioningNotFound))
     }
 
     /// Get the [`Partitioning`].
     /// # Errors
     /// See each variant of [`Self`] for when each variant returns an error.
-    pub fn get<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<&'j Partitioning>, PartitioningSourceError> {
+    pub fn get<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Option<&'long Partitioning>, PartitioningSourceError> {
         Ok(match self {
             Self::None => None,
-            Self::Params(StringSource::String(x)) => ts.job.cleaner.params.partitionings.get(x),
-            _ => self._get(ts, args)?,
-        })
-    }
-
-    /// [`Self::get`] without fast paths.
-    #[cold]
-    fn _get<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<&'j Partitioning>, PartitioningSourceError> {
-        Ok(match self {
-            Self::None         => None,
-            Self::Params(name) => ts.job.cleaner.params.partitionings.get(&*name.get_some(ts, args)??),
+            Self::Params(name) => ts.job.cleaner.params.partitionings.get(&*name.get_some_temp(ts, args)??),
         })
     }
 }

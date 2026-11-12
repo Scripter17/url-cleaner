@@ -7,36 +7,22 @@ pub use iter::*;
 
 /// Encode a [`SpecialNotFilePathSegments`].
 pub fn make_special_not_file_path_segments<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let (a, value) = percent_encode (value, &PATH);
-    let (b, value) = forward_slashes(value       );
+    let (a, mut value) = percent_encode (value, &PATH);
+    let b = forward_slashes(&mut value);
 
     (a || b, value)
 }
 
 /// Encode a [`SpecialNotFilePathSegments`] from bytes.
 pub fn make_special_not_file_path_segments_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
-    let (a, value) = percent_encode_bytes(value, &PATH);
-    let (b, value) = forward_slashes     (value       );
+    let (a, mut value) = percent_encode_bytes(value, &PATH);
+    let b = forward_slashes(&mut value);
 
     (a || b, value)
 }
 
 /// Replace `\\` with `/`.
-/// # Examples
-/// ```
-/// use better_url::util::*;
-///
-/// assert_eq!(forward_slashes("///"   ), (false, "///".into()));
-/// assert_eq!(forward_slashes("//\\"  ), (true , "///".into()));
-/// assert_eq!(forward_slashes("/\\/"  ), (true , "///".into()));
-/// assert_eq!(forward_slashes("/\\\\" ), (true , "///".into()));
-/// assert_eq!(forward_slashes("\\//"  ), (true , "///".into()));
-/// assert_eq!(forward_slashes("\\/\\" ), (true , "///".into()));
-/// assert_eq!(forward_slashes("\\\\\\"), (true , "///".into()));
-/// ```
-pub fn forward_slashes<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
-
+pub fn forward_slashes(value: &mut Cow<'_, str>) -> bool {
     match value.memchr(b'\\') {
         Some(i) => unsafe {
             for b in value.to_mut().as_mut_vec().get_unchecked_mut(i..) {
@@ -45,8 +31,8 @@ pub fn forward_slashes<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, st
                 }
             }
 
-            (true, value)
+            true
         },
-        None => (false, value)
+        None => false
     }
 }

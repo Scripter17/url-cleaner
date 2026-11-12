@@ -46,17 +46,17 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FileHost          ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialNotFileHost::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialHost    ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| DomainHost        ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| Ipv4Host          ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| Ipv6Host          ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| OpaqueHost        ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| EmptyHost         ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FileHost          ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialNotFileHost::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialHost    ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| DomainHost        ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| Ipv4Host          ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| Ipv6Host          ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| OpaqueHost        ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| EmptyHost         ::new(&*value)));
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| url::Host::parse       (& value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| url::Host::parse_opaque(& value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| url::Host::parse       (& value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| url::Host::parse_opaque(& value)));
 
             println!();
         }

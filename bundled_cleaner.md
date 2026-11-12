@@ -29,8 +29,6 @@ https://www.gnu.org/licenses/agpl-3.0.html
   - Unset: Keep URLs as-is.
   - `desktop`: Change mobile URLs to desktop URLs.
   - `mobile`: Change desktop URLs to mobile URLs.
-- `bypass_vip_api_key`: The API key used for [bypass.vip](https://bypass.vip). Overrides the `bypass_vip_api_key` Secret Var.
-  - Required: false.
 - `bluesky_mode`: Decides what host to replace Bluesky/Bluesky embed hosts with.
   - Required: false.
   - Unset: Set Bluesky embed hosts to `bsky.app`.
@@ -156,6 +154,6 @@ https://www.gnu.org/licenses/agpl-3.0.html
 
 ## Secrets
 
-- `bypass_vip_api_key`: The API key used for [bypass.vip](https://bypass.vip). Can be overridden with the `bypass_vip_api_key` Params Var.
+- `bypass_vip_api_key`: The API key used for [bypass.vip](https://bypass.vip).
   - Required: false.
 

@@ -22,8 +22,6 @@
 //!
 //! This doesn't let you reach invalid states, it just lets you reach valid states slightly faster.
 //!
-//! In the future I may add a feature flag to enforce UTF-8 validity in bytes constructors.
-//!
 //! ```
 //! use better_url::prelude::*;
 //!
@@ -60,6 +58,7 @@ pub mod prelude {
     pub(crate) use std::fmt::{Display, Formatter};
     pub(crate) use std::str::FromStr;
     pub(crate) use std::num::NonZero;
+    pub(crate) use std::net::{Ipv4Addr, Ipv6Addr, IpAddr};
     #[cfg(any(feature = "serde", test))]
     pub(crate) use serde::{Deserialize, de::{Deserializer, Error as _}};
     #[cfg(feature = "serde")]

@@ -4,13 +4,13 @@ use crate::prelude::*;
 
 /// The state of a [`Task`] being done.
 #[derive(Debug)]
-pub struct TaskState<'j> {
+pub struct TaskState<'job: 'long, 'long> {
     /// [`Task::url`].
     pub url: BetterUrl,
     /// [`Task::context`].
-    pub context: TaskContext,
+    pub context: &'long TaskContext,
     /// The [`Job`].
-    pub job: &'j Job<'j>,
+    pub job: &'job Job<'job>,
     /// The [`ThreadLock`].
-    pub thread_lock: Option<ThreadLock<'j>>,
+    pub thread_lock: Option<ThreadLock<'long>>,
 }

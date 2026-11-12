@@ -2,7 +2,7 @@
 
 use crate::prelude::*;
 
-/// The enum of errors [`get_html_attribute`] can return.
+/// [`get_html_attribute`].
 #[derive(Debug, Error)]
 pub enum GetHtmlAttributeError {
     /** [`SyntaxError`].       */ #[error(transparent)] SyntaxError      (#[from] SyntaxError      ),

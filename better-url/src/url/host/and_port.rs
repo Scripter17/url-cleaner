@@ -17,9 +17,7 @@ impl BetterUrl {
     /// If [`Self::set_host`] returns an error, that error is returned.
     ///
     /// If [`Self::set_port`] returns an error, that error is returned.
-    pub fn set_host_port<'h, 'p, H: TryInto<FileHost<'h>> + TryInto<SpecialNotFileHost<'h>> + TryInto<NonSpecialHost<'h>>, P: TryInto<MaybePort<'p>>>(&mut self, host: H, port: Option<P>) -> Result<(), SetHostPortError>
-        where InvalidHost: From<<H as TryInto<FileHost<'h>>>::Error> + From<<H as TryInto<SpecialNotFileHost<'h>>>::Error> + From<<H as TryInto<NonSpecialHost<'h>>>::Error>, InvalidPort: From<P::Error>
-    {
+    pub fn set_host_port<'a, H: TryInto<FileHost<'a>> + TryInto<SpecialNotFileHost<'a>> + TryInto<NonSpecialHost<'a>>, P: TryInto<MaybePort>>(&mut self, host: H, port: Option<P>) -> Result<(), SetHostPortError> {
         self.set_host(host)?;
 
         if let Some(port) = port {

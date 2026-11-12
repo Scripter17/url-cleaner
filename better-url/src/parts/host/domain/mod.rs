@@ -30,26 +30,26 @@ mod normal;
 /// ```
 /// use better_url::prelude::*;
 ///
+/// // The labels (better name pending), everything but the FQDDot.
+/// assert_eq!(DomainHost::new(                     ".").unwrap().labels_str(),                      "");
+/// assert_eq!(DomainHost::new(                "co.uk.").unwrap().labels_str(),                 "co.uk");
+/// assert_eq!(DomainHost::new(        "example.co.uk.").unwrap().labels_str(),         "example.co.uk");
+/// assert_eq!(DomainHost::new(    "www.example.co.uk.").unwrap().labels_str(),     "www.example.co.uk");
+/// assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().labels_str(), "abc.def.example.co.uk");
+///
 /// #[cfg(feature = "psl")]
 /// {
 ///     // The prefix, the segments below the middle.
-///     assert_eq!(DomainHost::new("abc.def.example.co.uk" ).unwrap().prefix_str(), Some("abc.def"                ));
-///     assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().prefix_str(), Some("abc.def"                ));
+///     assert_eq!(DomainHost::new("abc.def.example.co.uk" ).unwrap().prefix_str(), Some("abc.def"));
+///     assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().prefix_str(), Some("abc.def"));
 ///
 ///     // The middle, the segment just below the suffix.
-///     assert_eq!(DomainHost::new("abc.def.example.co.uk" ).unwrap().middle_str(), Some(        "example"        ));
-///     assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().middle_str(), Some(        "example"        ));
+///     assert_eq!(DomainHost::new("abc.def.example.co.uk" ).unwrap().middle_str(), Some("example"));
+///     assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().middle_str(), Some("example"));
 ///
 ///     // The suffix, as defined by the PSL.
-///     assert_eq!(DomainHost::new("abc.def.example.co.uk" ).unwrap().suffix_str(),                      "co.uk"   );
-///     assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().suffix_str(),                      "co.uk"   );
-///
-///     // The labels (better name pending), everything but the FQDDot.
-///     assert_eq!(DomainHost::new(                     ".").unwrap().labels_str(),                      "");
-///     assert_eq!(DomainHost::new(                "co.uk.").unwrap().labels_str(),                 "co.uk");
-///     assert_eq!(DomainHost::new(        "example.co.uk.").unwrap().labels_str(),         "example.co.uk");
-///     assert_eq!(DomainHost::new(    "www.example.co.uk.").unwrap().labels_str(),     "www.example.co.uk");
-///     assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().labels_str(), "abc.def.example.co.uk");
+///     assert_eq!(DomainHost::new("abc.def.example.co.uk" ).unwrap().suffix_str(), "co.uk");
+///     assert_eq!(DomainHost::new("abc.def.example.co.uk.").unwrap().suffix_str(), "co.uk");
 ///
 ///     // The origin, the suffix and the middle.
 ///     // Also called the registerable domain but that doesn't have a 6 letter equivalent.
@@ -95,12 +95,12 @@ mod normal;
 ///     DomainHost::new("example.com" ).unwrap().set_suffix(Some("123")).unwrap_err();
 ///     DomainHost::new("example.com.").unwrap().set_suffix(Some("123")).unwrap_err();
 ///
-///     // Unicode segments are IDNA'd.
+///     // Unicode segments are ToAscii'd.
 ///     let mut domain = DomainHost::new("example.com").unwrap();
 ///     domain.set_suffix(Some("δοκιμή")).unwrap();
 ///     assert_eq!(domain, "example.xn--jxalpdlp");
 ///
-///     // IDNA segment literals are accepted.
+///     // Punycoded segment literals are accepted.
 ///     let mut domain = DomainHost::new("example.com").unwrap();
 ///     domain.set_suffix(Some("xn--jxalpdlp")).unwrap();
 ///     assert_eq!(domain, "example.xn--jxalpdlp");

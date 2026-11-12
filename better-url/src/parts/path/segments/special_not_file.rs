@@ -87,13 +87,13 @@ impl<'a> From<PathSegments<'a>> for SpecialNotFilePathSegments<'a> {
     }
 }
 
-impl<'a> From<FilePathSegments      <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: FilePathSegments      <'a>) -> Self {Self(                value.into_inner()   )}}
-impl<'a> From<NonSpecialPathSegments<'a>> for SpecialNotFilePathSegments<'a> {fn from(value: NonSpecialPathSegments<'a>) -> Self {Self(forward_slashes(value.into_inner()).1)}}
+impl<'a> From<FilePathSegments      <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: FilePathSegments      <'a>) -> Self {                                                                 Self(value.into_inner())}}
+impl<'a> From<NonSpecialPathSegments<'a>> for SpecialNotFilePathSegments<'a> {fn from(value: NonSpecialPathSegments<'a>) -> Self {let mut value = value.into_inner(); forward_slashes(&mut value); Self(value             )}}
 
-impl<'a> From<PathSegment              <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: PathSegment              <'a>) -> Self {Self(                value.into_inner()   )}}
-impl<'a> From<FilePathSegment          <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: FilePathSegment          <'a>) -> Self {Self(                value.into_inner()   )}}
-impl<'a> From<SpecialNotFilePathSegment<'a>> for SpecialNotFilePathSegments<'a> {fn from(value: SpecialNotFilePathSegment<'a>) -> Self {Self(                value.into_inner()   )}}
-impl<'a> From<NonSpecialPathSegment    <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: NonSpecialPathSegment    <'a>) -> Self {Self(forward_slashes(value.into_inner()).1)}}
+impl<'a> From<PathSegment              <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: PathSegment              <'a>) -> Self {                                                                 Self(value.into_inner())}}
+impl<'a> From<FilePathSegment          <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: FilePathSegment          <'a>) -> Self {                                                                 Self(value.into_inner())}}
+impl<'a> From<SpecialNotFilePathSegment<'a>> for SpecialNotFilePathSegments<'a> {fn from(value: SpecialNotFilePathSegment<'a>) -> Self {                                                                 Self(value.into_inner())}}
+impl<'a> From<NonSpecialPathSegment    <'a>> for SpecialNotFilePathSegments<'a> {fn from(value: NonSpecialPathSegment    <'a>) -> Self {let mut value = value.into_inner(); forward_slashes(&mut value); Self(value             )}}
 
 impl<'a, 'b> Extend<SpecialNotFilePathSegment<'b>> for SpecialNotFilePathSegments<'a> {
     fn extend<I: IntoIterator<Item = SpecialNotFilePathSegment<'b>>>(&mut self, iter: I) {

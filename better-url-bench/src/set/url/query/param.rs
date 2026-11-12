@@ -6,7 +6,7 @@ use clap::Parser;
 
 use better_url::prelude::*;
 
-use crate::util::BasicBenchThing;
+use crate::util::*;
 
 /// Benchmark setting a URL's query parameter.
 ///
@@ -53,9 +53,9 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(self) {
-        let mut burl_total  = std::time::Duration::default();
-        let mut servo_total = std::time::Duration::default();
-        let mut ada_total   = std::time::Duration::default();
+        let mut burl_total  = MyDuration::default();
+        let mut servo_total = MyDuration::default();
+        let mut ada_total   = MyDuration::default();
 
         let servo = self.servo || self.all;
         let ada   = self.ada   || self.all;
@@ -76,7 +76,7 @@ impl Args {
                     let burl = self.basic_bench_thing.bench_with_input(|mut url| url.set_query_param(name, index, value.as_ref()), url);
                     burl_total += burl;
 
-                    print!("\t{burl:.2?}");
+                    print!("\t{burl:.2}");
 
 
 
@@ -92,10 +92,10 @@ impl Args {
                                 }, url);
                                 servo_total += servo;
 
-                                let factor       = servo      .as_secs_f64() / burl      .as_secs_f64();
-                                let total_factor = servo_total.as_secs_f64() / burl_total.as_secs_f64();
+                                let factor       = servo       / burl      ;
+                                let total_factor = servo_total / burl_total;
 
-                                print!("\t{servo:.2?}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{servo:.2}\t{factor:.2}\t{total_factor:.2}");
                             },
                             Err(_) => print!("\t\t\t"),
                         }
@@ -113,10 +113,10 @@ impl Args {
                                 }, url);
                                 ada_total += ada;
 
-                                let factor       = ada      .as_secs_f64() / burl      .as_secs_f64();
-                                let total_factor = ada_total.as_secs_f64() / burl_total.as_secs_f64();
+                                let factor       = ada       / burl      ;
+                                let total_factor = ada_total / burl_total;
 
-                                print!("\t{ada:.2?}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{ada:.2}\t{factor:.2}\t{total_factor:.2}");
                             },
                             Err(_) => print!("\t\t\t"),
                         }

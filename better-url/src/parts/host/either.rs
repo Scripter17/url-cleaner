@@ -1,7 +1,5 @@
 //! [`Host`].
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-
 use crate::prelude::*;
 
 /// A host.
@@ -256,3 +254,37 @@ impl From<IpAddr> for Host<'static> {
         }
     }
 }
+
+
+
+impl PartialEq<Ipv4Addr> for Host<'_> {
+    fn eq(&self, other: &Ipv4Addr) -> bool {
+        match self {
+            Self::Ipv4(x) => x == other,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<Ipv6Addr> for Host<'_> {
+    fn eq(&self, other: &Ipv6Addr) -> bool {
+        match self {
+            Self::Ipv6(x) => x == other,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<IpAddr> for Host<'_> {
+    fn eq(&self, other: &IpAddr) -> bool {
+        match (self, other) {
+            (Self::Ipv4(x), IpAddr::V4(y)) => x == y,
+            (Self::Ipv6(x), IpAddr::V6(y)) => x == y,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<Host<'_>> for Ipv4Addr {fn eq(&self, other: &Host<'_>) -> bool {other == self}}
+impl PartialEq<Host<'_>> for Ipv6Addr {fn eq(&self, other: &Host<'_>) -> bool {other == self}}
+impl PartialEq<Host<'_>> for IpAddr   {fn eq(&self, other: &Host<'_>) -> bool {other == self}}

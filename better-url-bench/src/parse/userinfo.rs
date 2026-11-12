@@ -32,9 +32,9 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| Userinfo::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| Username::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| Password::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| Userinfo::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| Username::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| Password::new(&*value)));
 
             println!();
         }

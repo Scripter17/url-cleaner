@@ -1,13 +1,12 @@
 //! Benchmark URL parsing.
 
 use std::io::BufRead;
-use std::time::Duration;
 
 use clap::Parser;
 
 use better_url::prelude::*;
 
-use crate::util::BasicBenchThing;
+use crate::util::*;
 
 /// Benchmark URL parsing.
 ///
@@ -56,11 +55,11 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(mut self) {
-        let mut burl_total       = Duration::default();
-        let mut servo_total      = Duration::default();
-        let mut servo_plus_total = Duration::default();
-        let mut ada_total        = Duration::default();
-        let mut ada_plus_total   = Duration::default();
+        let mut burl_total       = MyDuration::default();
+        let mut servo_total      = MyDuration::default();
+        let mut servo_plus_total = MyDuration::default();
+        let mut ada_total        = MyDuration::default();
+        let mut ada_plus_total   = MyDuration::default();
 
         if self.all {
             self.servo      = true;
@@ -74,7 +73,7 @@ impl Args {
 
             let burl = self.basic_bench_thing.bench(|| BetterUrl::new(&*line));
             burl_total += burl;
-            print!("\t{burl:.2?}");
+            print!("\t{burl:.2}");
 
 
 
@@ -83,10 +82,10 @@ impl Args {
 
                 servo_total += servo;
 
-                let servo_factor       = servo      .as_secs_f64() / burl      .as_secs_f64();
-                let servo_total_factor = servo_total.as_secs_f64() / burl_total.as_secs_f64();
+                let servo_factor       = servo       / burl      ;
+                let servo_total_factor = servo_total / burl_total;
 
-                print!("\t{servo:.2?}\t{servo_factor:.2}\t{servo_total_factor:.2}");
+                print!("\t{servo:.2}\t{servo_factor:.2}\t{servo_total_factor:.2}");
             }
 
 
@@ -104,10 +103,10 @@ impl Args {
 
                 servo_plus_total += servo_plus;
 
-                let servo_plus_factor       = servo_plus      .as_secs_f64() / burl      .as_secs_f64();
-                let servo_plus_total_factor = servo_plus_total.as_secs_f64() / burl_total.as_secs_f64();
+                let servo_plus_factor       = servo_plus       / burl      ;
+                let servo_plus_total_factor = servo_plus_total / burl_total;
 
-                print!("\t{servo_plus:.2?}\t{servo_plus_factor:.2}\t{servo_plus_total_factor:.2}");
+                print!("\t{servo_plus:.2}\t{servo_plus_factor:.2}\t{servo_plus_total_factor:.2}");
             }
 
 
@@ -117,10 +116,10 @@ impl Args {
 
                 ada_total += ada;
 
-                let ada_factor       = ada      .as_secs_f64() / burl      .as_secs_f64();
-                let ada_total_factor = ada_total.as_secs_f64() / burl_total.as_secs_f64();
+                let ada_factor       = ada       / burl      ;
+                let ada_total_factor = ada_total / burl_total;
 
-                print!("\t{ada:.2?}\t{ada_factor:.2}\t{ada_total_factor:.2}");
+                print!("\t{ada:.2}\t{ada_factor:.2}\t{ada_total_factor:.2}");
             }
 
 
@@ -138,10 +137,10 @@ impl Args {
 
                 ada_plus_total += ada_plus;
 
-                let ada_plus_factor       = ada_plus      .as_secs_f64() / burl      .as_secs_f64();
-                let ada_plus_total_factor = ada_plus_total.as_secs_f64() / burl_total.as_secs_f64();
+                let ada_plus_factor       = ada_plus       / burl      ;
+                let ada_plus_total_factor = ada_plus_total / burl_total;
 
-                print!("\t{ada_plus:.2?}\t{ada_plus_factor:.2}\t{ada_plus_total_factor:.2}");
+                print!("\t{ada_plus:.2}\t{ada_plus_factor:.2}\t{ada_plus_total_factor:.2}");
             }
 
 

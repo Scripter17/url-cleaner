@@ -9,21 +9,30 @@ const KEEPS: ByteSet = ByteSet::new().add_many(b"\t\n\r").invert();
 ///
 /// Done automatically by [`BetterUrl::new`].
 #[inline]
-pub fn canonize_parser_input<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let (changed, value) = canonize_parser_input_bytes(cow_str_to_bytes(value));
+pub fn canonize_parser_input(value: &mut Cow<'_, str>) -> bool {
+    let mut temp = Cow::Borrowed("");
 
-    (changed, unsafe {cow_bytes_to_str_unchecked(value)})
+    std::mem::swap(&mut temp, value);
+
+    let mut temp = cow_str_to_bytes(temp);
+
+    let changed = canonize_parser_input_bytes(&mut temp);
+
+    let mut temp = unsafe {cow_bytes_to_str_unchecked(temp)};
+
+    std::mem::swap(&mut temp, value);
+
+    changed
 }
 
 /// Canonize the input to the URL parser.
 ///
 /// Done automatically by [`BetterUrl::new`].
 #[inline]
-pub fn canonize_parser_input_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, [u8]>) {
-    let mut value = value.into();
+pub fn canonize_parser_input_bytes(value: &mut Cow<'_, [u8]>) -> bool {
     let mut changed = false;
 
-    if matches!(&*value, &[..=b'\x20', ..] | &[.., ..=b'\x20']) {
+    if matches!(&**value, &[..=b'\x20', ..] | &[.., ..=b'\x20']) {
         #[cold]
         fn outline(value: &mut Cow<'_, [u8]>) {
             let start = value.iter(). position(|&b| b > 0x20).unwrap_or(0);
@@ -34,19 +43,19 @@ pub fn canonize_parser_input_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (boo
             }
         }
 
-        outline(&mut value);
+        outline(value);
         changed = true;
     }
 
-    if memchr::memchr3(b'\t', b'\r', b'\n', &value).is_some() {
+    if memchr::memchr3(b'\t', b'\r', b'\n', value).is_some() {
         #[cold]
         fn outline(value: &mut Cow<'_, [u8]>) {
             value.to_mut().retain(|&b| KEEPS.contains(b));
         }
 
-        outline(&mut value);
+        outline(value);
         changed = true;
     }
 
-    (changed, value)
+    changed
 }

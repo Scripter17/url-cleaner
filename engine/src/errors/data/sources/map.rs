@@ -2,9 +2,9 @@
 
 use crate::prelude::*;
 
-impl From<ConditionError> for MapSourceError  {fn from(value: ConditionError) -> Self {Box::new(value).into()}}
+impl From<ConditionError> for MapSourceError {fn from(value: ConditionError) -> Self {Box::new(value).into()}}
 
-/// [`ListSource::get`].
+/// [`MapSource::get`].
 #[derive(Debug, Error)]
 pub enum MapSourceError {
     /** [`StringNotFound`].    */ #[error(transparent)] StringNotFound   (#[from] StringNotFound     ),

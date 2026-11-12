@@ -28,24 +28,14 @@ impl VarSource {
     /// Get the var.
     /// # Errors
     /// See each variant of [`Self`] for when each variant returns an error.
-    pub fn get<'j: 't, 't>(&'j self, ts: &'t TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<Cow<'t, str>>, VarSourceError> {
-        Ok(match self {
-            Self::None                               => None,
-            Self::Params(StringSource::String(name)) => ts.job.cleaner.params.vars.get(name).map(Into::into),
-            _ => self._get(ts, args)?,
-        })
-    }
-
-    /// [`Self::get`] without fast paths.
-    #[cold]
-    fn _get<'j: 't, 't>(&'j self, ts: &'t TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<Option<Cow<'t, str>>, VarSourceError> {
+    pub fn get<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Option<Cow<'long, str>>, VarSourceError> {
         Ok(match self {
             Self::None              => None,
-            Self::Params     (name) => ts.job.cleaner.params     .vars.get(&*name.get_some(ts, args)??).map(Into::into),
-            Self::TaskContext(name) => ts.context                .vars.get(&*name.get_some(ts, args)??).map(Into::into),
-            Self::JobContext (name) => ts.job.context            .vars.get(&*name.get_some(ts, args)??).map(Into::into),
-            Self::FunctionArg(name) => args.ok_or(NotInFunction)?.vars.get(&*name.get_some(ts, args)??).map(Into::into),
-            Self::Secret     (name) => ts.job.secrets            .vars.get(&*name.get_some(ts, args)??).map(Into::into),
+            Self::Params     (name) => ts.job.cleaner.params     .vars.get(&*name.get_some_temp(ts, args)??).map(Into::into),
+            Self::TaskContext(name) => ts.context                .vars.get(&*name.get_some_temp(ts, args)??).map(Into::into),
+            Self::JobContext (name) => ts.job.context            .vars.get(&*name.get_some_temp(ts, args)??).map(Into::into),
+            Self::FunctionArg(name) => args.ok_or(NotInFunction)?.vars.get(&*name.get_some_temp(ts, args)??).map(Into::into),
+            Self::Secret     (name) => ts.job.secrets            .vars.get(&*name.get_some_temp(ts, args)??).map(Into::into),
         })
     }
 }

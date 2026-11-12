@@ -27,25 +27,14 @@ impl FlagSource {
     /// Get the flag.
     /// # Errors
     /// See each variant of [`Self`] for when each variant returns an error.
-    pub fn get<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<bool, FlagSourceError> {
-        Ok(match self {
-            Self::False                              => false,
-            Self::True                               => true,
-            Self::Params(StringSource::String(name)) => ts.job.cleaner.params.flags.contains(name),
-            _ => self._get(ts, args)?,
-        })
-    }
-
-    /// [`Self::get`] without fast paths.
-    #[cold]
-    fn _get<'j>(&'j self, ts: &TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<bool, FlagSourceError> {
+    pub fn get<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<bool, FlagSourceError> {
         Ok(match self {
             Self::False             => false,
             Self::True              => true,
-            Self::Params     (name) => ts.job.cleaner.params     .flags.contains(&*name.get_some(ts, args)??),
-            Self::TaskContext(name) => ts.context                .flags.contains(&*name.get_some(ts, args)??),
-            Self::JobContext (name) => ts.job.context            .flags.contains(&*name.get_some(ts, args)??),
-            Self::FunctionArg(name) => args.ok_or(NotInFunction)?.flags.contains(&*name.get_some(ts, args)??),
+            Self::Params     (name) => ts.job.cleaner.params     .flags.contains(&*name.get_some_temp(ts, args)??),
+            Self::TaskContext(name) => ts.context                .flags.contains(&*name.get_some_temp(ts, args)??),
+            Self::JobContext (name) => ts.job.context            .flags.contains(&*name.get_some_temp(ts, args)??),
+            Self::FunctionArg(name) => args.ok_or(NotInFunction)?.flags.contains(&*name.get_some_temp(ts, args)??),
         })
     }
 }

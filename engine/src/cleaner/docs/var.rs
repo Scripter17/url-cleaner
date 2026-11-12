@@ -2,8 +2,6 @@
 
 use crate::prelude::*;
 
-use indexmap::IndexMap;
-
 /// Documentation for a var.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -20,7 +18,7 @@ pub struct VarDoc {
     ///
     /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub variants: Option<IndexMap<String, String>>,
+    pub variants: Option<VecMap<String, String>>,
 }
 
 impl VarDoc {

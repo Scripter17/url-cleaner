@@ -1,7 +1,6 @@
 //! [`Ipv6Host`] stuff.
 
 use std::fmt::Write;
-use std::net::Ipv6Addr;
 
 use crate::prelude::*;
 

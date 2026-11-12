@@ -1,7 +1,5 @@
 //! [`Ipv6Host`].
 
-use std::net::Ipv6Addr;
-
 use crate::prelude::*;
 
 /// An IPv6 host.
@@ -27,6 +25,11 @@ impl<'a> Ipv6Host<'a> {
     /// The host as a [`str`].
     pub fn as_str(&self) -> &str {
         &self.host
+    }
+
+    /// The [`Ipv6Addr`].
+    pub fn as_addr(&self) -> Ipv6Addr {
+        self.details.parsed
     }
 
     /// The [`Ipv6HostDetails`].
@@ -143,5 +146,19 @@ impl From<Ipv6Addr> for Ipv6Host<'static> {
             host: host.into(),
             details: value.into(),
         }
+    }
+}
+
+
+
+impl PartialEq<Ipv6Addr> for Ipv6Host<'_> {
+    fn eq(&self, other: &Ipv6Addr) -> bool {
+        self.details.parsed == *other
+    }
+}
+
+impl PartialEq<Ipv6Host<'_>> for Ipv6Addr {
+    fn eq(&self, other: &Ipv6Host<'_>) -> bool {
+        other == self
     }
 }

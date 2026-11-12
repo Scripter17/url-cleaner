@@ -24,13 +24,13 @@ mod expander; pub use expander::*;
 ///
 /// assert!(regex.cached().is_some());
 /// ```
-#[derive(Clone, Debug, Suitability)]
+#[derive(Debug, Clone, Suitability)]
 pub struct LazyRegex {
-    /// The lazily initialized [`Regex`].
+    /// The [`Regex`].
     #[suitable(always)]
     regex: OnceLock<Result<Regex, regex::Error>>,
-    /// The [`RegexParts`] to compile [`Self::regex`] from.
-    parts: RegexParts
+    /// The [`RegexParts`].
+    parts: RegexParts,
 }
 
 impl Serialize for LazyRegex {
@@ -41,7 +41,10 @@ impl Serialize for LazyRegex {
 
 impl<'de> Deserialize<'de> for LazyRegex {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        <RegexParts as Deserialize<'de>>::deserialize(deserializer).map(Into::into)
+        Ok(Self {
+            regex: OnceLock::new(),
+            parts: Deserialize::deserialize(deserializer)?,
+        })
     }
 }
 
@@ -61,9 +64,14 @@ impl LazyRegex {
     /// If the cached value is an error or [`RegexParts::build`] returns an error, that error is cloned and returned.
     pub fn get(&self) -> Result<&Regex, regex::Error> {
         match self.regex.get_or_init(|| self.parts.build()) {
-            Ok(x) => Ok(x),
-            Err(e) => Err(e.clone())
+            Ok (x) => Ok (x),
+            Err(e) => Err(e.clone()),
         }
+    }
+
+    /// Extract the parts.
+    pub fn into_parts(self) -> (OnceLock<Result<Regex, regex::Error>>, RegexParts) {
+        (self.regex, self.parts)
     }
 }
 
@@ -98,7 +106,6 @@ impl From<String> for LazyRegex {
 }
 
 impl PartialEq for LazyRegex {
-    /// Whether or not `self` and/or `other` have their [`Regex`] cached is not considered.
     fn eq(&self, other: &Self) -> bool {
         self.parts.eq(&other.parts)
     }
@@ -114,6 +121,18 @@ impl From<LazyRegex> for RegexParts {
 impl AsRef<RegexParts> for LazyRegex {
     fn as_ref(&self) -> &RegexParts {
         &self.parts
+    }
+}
+
+impl Borrow<RegexParts> for LazyRegex {
+    fn borrow(&self) -> &RegexParts {
+        &self.parts
+    }
+}
+
+impl Hash for LazyRegex {
+    fn hash<H: std::hash::Hasher>(&self, hasher: &mut H) {
+        self.parts.hash(hasher)
     }
 }
 

@@ -1,10 +1,16 @@
 //! [`HttpRequestSource`].
 
-use reqwest::header::{HeaderName, HeaderValue};
-
 use crate::prelude::*;
 
-/// Rules for making a [`reqwest::Request`].
+/// The default headers added at the start of every [`HttpRequestSource::get`].
+pub const DEFAULT_HEADERS: [(http::header::HeaderName, http::header::HeaderValue); 4] = [
+    (http::header::HeaderName::from_static("user-agent"), http::header::HeaderValue::from_static("Firefox")),
+    (http::header::HeaderName::from_static("sec-gpc"   ), http::header::HeaderValue::from_static("1"      )),
+    (http::header::HeaderName::from_static("dnt"       ), http::header::HeaderValue::from_static("1"      )),
+    (http::header::HeaderName::from_static("accept"    ), http::header::HeaderValue::from_static("*/*"    )),
+];
+
+/// The source of a [`hyper::Request`].
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Suitability)]
 #[serde(deny_unknown_fields)]
 pub struct HttpRequestSource {
@@ -51,40 +57,41 @@ impl Default for HttpRequestSource {
     }
 }
 
-/** Serde helper. */ fn get_default_url   (                    ) -> StringSource {UrlPart::Whole.into()         }
-/** Serde helper. */ fn get_default_method(                    ) -> StringSource {"GET".into()                  }
-/** Serde helper. */ fn is_default_url    (value: &StringSource) -> bool         {value == &get_default_url()   }
-/** Serde helper. */ fn is_default_method (value: &StringSource) -> bool         {value == &get_default_method()}
+/** Serde helper. */ fn get_default_url   () -> StringSource {UrlPart::Whole.into()}
+/** Serde helper. */ fn get_default_method() -> StringSource {"GET".into()         }
+
+/** Serde helper. */ fn is_default_url   (value: &StringSource) -> bool {value == &get_default_url   ()}
+/** Serde helper. */ fn is_default_method(value: &StringSource) -> bool {value == &get_default_method()}
 
 impl HttpRequestSource {
-    /// Get a [`reqwest::RequestBuilder`].
+    /// Get the [`hyper::Request`].
     /// # Errors
-    /// If [`reqwest::Method::from_str`] returns an error, that error is returned.
-    ///
-    /// If [`url::Url::parse`] returns an error, that error is returned.
-    ///
-    /// If any call to [`HeaderName::from_str`] returns an error, that error is returned.
-    ///
-    /// If any call to [`HeaderValue::from_str`] returns an error, that error is returned.
-    ///
-    /// If any call to [`StringSource::get`] returns an error, that error is returned.
-    pub fn get(&self, ts: &TaskState<'_>, args: Option<&FunctionArgs>) -> Result<reqwest::Request, HttpRequestSourceError> {
-        let mut ret = reqwest::Request::new(self.method.get_some(ts, args)??.parse()?, self.url.get_some(ts, args)??.parse()?);
+    /// See each variant of [`Self`] for details.
+    #[expect(clippy::missing_panics_doc, reason = "Shouldn't be possible.")]
+    pub fn get<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<hyper::Request<String>, HttpRequestSourceError> {
+        let mut builder = hyper::Request::<()>::builder();
+
+        let headers = builder.headers_mut().expect("???");
+
+        for (name, value) in DEFAULT_HEADERS {
+            headers.insert(name, value);
+        }
 
         if let Some(map) = self.const_headers.get(ts, args)? {
             for (key, value) in map.map.iter() {
-                ret.headers_mut().append(HeaderName::from_str(key)?, HeaderValue::from_str(value)?);
+                headers.insert(key.parse::<http::header::HeaderName>()?, value.parse()?);
             }
         }
 
         for (key, value) in self.dynamic_headers.iter() {
-            if let Some(value) = value.get(ts, args)? {
-                ret.headers_mut().append(HeaderName::from_str(key)?, HeaderValue::from_str(&value)?);
+            if let Some(value) = value.get_temp(ts, args)? {
+                headers.insert(key.parse::<http::header::HeaderName>()?, value.parse()?);
             }
         }
 
-        *ret.body_mut() = self.body.get(ts, args)?.map(|x| x.into_owned().into());
+        builder = builder.method(&*self.method.get_some_temp(ts, args)??);
+        builder = builder.uri   (&*self.url   .get_some_temp(ts, args)??);
 
-        Ok(ret)
+        Ok(builder.body(self.body.get_temp(ts, args)?.map_or(String::new(), Cow::into_owned))?)
     }
 }

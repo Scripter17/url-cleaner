@@ -1,13 +1,55 @@
 //! [`from_option_cow_bytes`].
 
-/// Impls for types that impl [`From`] of [`Option`] of [`std::borrow::Cow`] of [`[u8]`].
+/// Impls for types that impl [`From`] of `Option<Cow<'de, [u8]>>`
 macro_rules! from_option_cow_bytes {
     ($($t:ident),*) => {
         $(
             #[cfg(feature = "serde")]
             impl<'de> Deserialize<'de> for $t<'de> {
                 fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-                    <Option<Cow<'de, str>>>::deserialize(deserializer).map(Into::into)
+                    struct V;
+
+                    impl<'de> Visitor<'de> for V {
+                        type Value = $t<'de>;
+
+                        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                            formatter.write_str("a string or bytes")
+                        }
+
+                        fn visit_borrowed_str<E: serde::de::Error>(self, value: &'de str) -> Result<Self::Value, E> {
+                            Ok(value.into())
+                        }
+
+                        fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Self::Value, E> {
+                            Ok($t::from(value).into_owned())
+                        }
+
+                        fn visit_string<E: serde::de::Error>(self, value: String) -> Result<Self::Value, E> {
+                            Ok(value.into())
+                        }
+
+                        fn visit_borrowed_bytes<E: serde::de::Error>(self, value: &'de [u8]) -> Result<Self::Value, E> {
+                            Ok(value.into())
+                        }
+
+                        fn visit_bytes<E: serde::de::Error>(self, value: &[u8]) -> Result<Self::Value, E> {
+                            Ok($t::from(value).into_owned())
+                        }
+
+                        fn visit_byte_buf<E: serde::de::Error>(self, value: Vec<u8>) -> Result<Self::Value, E>{
+                            Ok(value.into())
+                        }
+
+                        fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+                            Ok(None::<String>.into())
+                        }
+
+                        fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+                            Ok(None::<String>.into())
+                        }
+                    }
+
+                    deserializer.deserialize_any(V)
                 }
             }
 

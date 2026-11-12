@@ -14,6 +14,8 @@ impl Bot {
                 context     : Default::default(),
                 secrets     : &self.secrets,
                 thread_hider: None,
+                #[cfg(any(feature = "http", feature = "cache"))]
+                runtime_handle: tokio::runtime::Handle::current(),
                 #[cfg(feature = "http")]
                 http_client : self.http_client.as_ref(),
                 #[cfg(feature = "cache")]

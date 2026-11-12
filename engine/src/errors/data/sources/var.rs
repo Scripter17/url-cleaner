@@ -2,7 +2,7 @@
 
 use crate::prelude::*;
 
-impl From<StringSourceError> for VarSourceError  {fn from(value: StringSourceError) -> Self {Box::new(value).into()}}
+impl From<StringSourceError> for VarSourceError {fn from(value: StringSourceError) -> Self {Box::new(value).into()}}
 
 /// [`VarSource::get`].
 #[derive(Debug, Error)]

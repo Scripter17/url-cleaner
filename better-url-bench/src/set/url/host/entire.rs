@@ -6,7 +6,7 @@ use clap::Parser;
 
 use better_url::prelude::*;
 
-use crate::util::BasicBenchThing;
+use crate::util::*;
 
 /// Benchmark setting a URL's host.
 ///
@@ -61,12 +61,12 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(self) {
-        let mut burl_total          = std::time::Duration::default();
-        let mut burl_untyped_total  = std::time::Duration::default();
-        let mut servo_total         = std::time::Duration::default();
-        let mut servo_untyped_total = std::time::Duration::default();
-        let mut ada_total           = std::time::Duration::default();
-        let mut ada_untyped_total   = std::time::Duration::default();
+        let mut burl_total          = MyDuration::default();
+        let mut burl_untyped_total  = MyDuration::default();
+        let mut servo_total         = MyDuration::default();
+        let mut servo_untyped_total = MyDuration::default();
+        let mut ada_total           = MyDuration::default();
+        let mut ada_untyped_total   = MyDuration::default();
 
         let servo = self.servo || self.all;
         let ada   = self.ada   || self.all;
@@ -79,17 +79,17 @@ impl Args {
                     let burl = self.basic_bench_thing.bench_with_input(|mut url| url.set_host(value.borrowed()), url.clone());
                     burl_total += burl;
 
-                    print!("\t{burl:.2?}");
+                    print!("\t{burl:.2}");
 
 
 
                     let burl_untyped = self.basic_bench_thing.bench_with_input(|mut url| url.set_host(&self.value), url);
                     burl_untyped_total += burl_untyped;
 
-                    let factor       = burl_untyped      .as_secs_f64() / burl      .as_secs_f64();
-                    let total_factor = burl_untyped_total.as_secs_f64() / burl_total.as_secs_f64();
+                    let factor       = burl_untyped       / burl      ;
+                    let total_factor = burl_untyped_total / burl_total;
 
-                    print!("\t{burl_untyped:.2?}\t{burl_untyped:.2?}\t{factor:.2}\t{total_factor:.2}");
+                    print!("\t{burl_untyped:.2}\t{burl_untyped:.2}\t{factor:.2}\t{total_factor:.2}");
 
 
 
@@ -99,20 +99,20 @@ impl Args {
                                 let servo = self.basic_bench_thing.bench_with_input(|mut url| url.set_host(Some(value.as_str())), url.clone());
                                 servo_total += servo;
 
-                                let factor       = servo      .as_secs_f64() / burl      .as_secs_f64();
-                                let total_factor = servo_total.as_secs_f64() / burl_total.as_secs_f64();
+                                let factor       = servo       / burl      ;
+                                let total_factor = servo_total / burl_total;
 
-                                print!("\t{servo:.2?}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{servo:.2}\t{factor:.2}\t{total_factor:.2}");
 
 
 
                                 let servo_untyped = self.basic_bench_thing.bench_with_input(|mut url| url.set_host(Some(&self.value)), url);
                                 servo_untyped_total += servo_untyped;
 
-                                let factor       = servo_untyped      .as_secs_f64() / burl_untyped      .as_secs_f64();
-                                let total_factor = servo_untyped_total.as_secs_f64() / burl_untyped_total.as_secs_f64();
+                                let factor       = servo_untyped       / burl_untyped      ;
+                                let total_factor = servo_untyped_total / burl_untyped_total;
 
-                                print!("\t{servo:.2?}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{servo:.2}\t{factor:.2}\t{total_factor:.2}");
                             },
                             Err(_) => print!("\t\t\t\t\t\t"),
                         }
@@ -126,20 +126,20 @@ impl Args {
                                 let ada = self.basic_bench_thing.bench_with_input(|mut url| url.set_hostname(Some(value.as_str())), url.clone());
                                 ada_total += ada;
 
-                                let factor       = ada      .as_secs_f64() / burl      .as_secs_f64();
-                                let total_factor = ada_total.as_secs_f64() / burl_total.as_secs_f64();
+                                let factor       = ada       / burl      ;
+                                let total_factor = ada_total / burl_total;
 
-                                print!("\t{ada:.2?}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{ada:.2}\t{factor:.2}\t{total_factor:.2}");
 
 
 
                                 let ada_untyped = self.basic_bench_thing.bench_with_input(|mut url| url.set_hostname(Some(&self.value)), url);
                                 ada_untyped_total += ada_untyped;
 
-                                let factor       = ada_untyped      .as_secs_f64() / burl_untyped      .as_secs_f64();
-                                let total_factor = ada_untyped_total.as_secs_f64() / burl_untyped_total.as_secs_f64();
+                                let factor       = ada_untyped       / burl_untyped      ;
+                                let total_factor = ada_untyped_total / burl_untyped_total;
 
-                                print!("\t{ada:.2?}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{ada:.2}\t{factor:.2}\t{total_factor:.2}");
                             },
                             Err(_) => print!("\t\t\t\t\t\t"),
                         }

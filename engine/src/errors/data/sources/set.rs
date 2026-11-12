@@ -2,9 +2,9 @@
 
 use crate::prelude::*;
 
-impl From<ConditionError> for SetSourceError  {fn from(value: ConditionError) -> Self {Box::new(value).into()}}
+impl From<ConditionError> for SetSourceError {fn from(value: ConditionError) -> Self {Box::new(value).into()}}
 
-/// [`ListSource::get`].
+/// [`SetSource::get`].
 #[derive(Debug, Error)]
 pub enum SetSourceError {
     /** [`StringNotFound`].    */ #[error(transparent)] StringNotFound   (#[from] StringNotFound     ),

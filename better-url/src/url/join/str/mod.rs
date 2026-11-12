@@ -13,7 +13,9 @@ impl BetterUrl {
     /// # Errors
     /// If `value` isn't a valid join, returns the error [`InvalidJoin`].
     pub fn join<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), InvalidJoin> {
-        let (_, value) = canonize_parser_input(value);
+        let mut value = value.into();
+
+        canonize_parser_input(&mut value);
 
         self.join_scheme_start(&value)
     }

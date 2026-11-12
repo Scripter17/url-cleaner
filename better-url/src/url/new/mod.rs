@@ -7,8 +7,9 @@ use crate::prelude::*;
 
 impl BetterUrl {
     /// Construct from bytes.
-    pub(super) fn new_bytes(value: Cow<'_, [u8]>) -> Result<Self, InvalidUrl> {
-        let (_, value) = canonize_parser_input_bytes(value);
+    #[inline]
+    pub(super) fn new_bytes(mut value: Cow<'_, [u8]>) -> Result<Self, InvalidUrl> {
+        canonize_parser_input_bytes(&mut value);
 
         let i = value.memchr(b':').ok_or(InvalidUrl::MissingScheme)?;
 
@@ -19,8 +20,9 @@ impl BetterUrl {
     }
 
     /// Construct from a string.
-    pub(super) fn new_str(value: Cow<'_, str>) -> Result<Self, InvalidUrl> {
-        let (_, value) = canonize_parser_input(value);
+    #[inline]
+    pub(super) fn new_str(mut value: Cow<'_, str>) -> Result<Self, InvalidUrl> {
+        canonize_parser_input(&mut value);
 
         let i = value.memchr(b':').ok_or(InvalidUrl::MissingScheme)?;
 

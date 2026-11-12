@@ -5,13 +5,13 @@ use regex::{Regex, RegexBuilder};
 use crate::prelude::*;
 
 /// Config on how to make a [`Regex`].
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(deny_unknown_fields)]
 #[serde(remote = "Self")]
 pub struct RegexParts {
-    /// The unvalidated regex pattern to use.
+    /// The regex to use.
     pub pattern: String,
-    /// Config to pass into [`RegexBuilder`].
+    /// The [`RegexConfig`].
     ///
     /// Flattened.
     #[serde(flatten)]
@@ -20,7 +20,10 @@ pub struct RegexParts {
 
 impl Serialize for RegexParts {
     fn serialize<S: serde::ser::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        <RegexParts>::serialize(self, serializer)
+        match self.config == Default::default() {
+            true  => self.pattern.serialize(serializer),
+            false => <RegexParts>::serialize(self, serializer),
+        }
     }
 }
 

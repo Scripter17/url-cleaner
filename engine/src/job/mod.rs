@@ -18,32 +18,35 @@ pub use thread_hider::*;
 
 /// Configuration for a job.
 #[derive(Debug)]
-pub struct Job<'j> {
+pub struct Job<'a> {
     /// The [`JobContext`].
     pub context: JobContext,
     /// The [`Cleaner`].
-    pub cleaner: Cleaner<'j>,
+    pub cleaner: Cleaner<'a>,
     /// The [`Secrets`].
-    pub secrets: &'j Secrets,
+    pub secrets: &'a Secrets,
     /// The [`ThreadHider`].
     pub thread_hider: Option<std::sync::Arc<ThreadHider>>,
+    /// The [`tokio::runtime::Handle`].
+    #[cfg(feature = "tokio")]
+    pub runtime_handle: tokio::runtime::Handle,
     /// The [`HttpClient`].
     #[cfg(feature = "http")]
-    pub http_client: Option<&'j HttpClient>,
+    pub http_client: Option<&'a HttpClient>,
     /// The [`CacheClient`].
     #[cfg(feature = "cache")]
-    pub cache_client: &'j CacheClient,
+    pub cache_client: &'a CacheClient,
     /// The [`CacheConfig`].
     #[cfg(feature = "cache")]
     pub cache_config: CacheConfig,
 }
 
-impl<'j> Job<'j> {
+impl<'a> Job<'a> {
     /// Do a task.
     /// # Errors
     /// If [`TryInto::try_into`] returns an error, that error is turned into a [`MakeTaskError`] and returned.
     ///
-    /// IF [`Cleaner::apply`] returns an error, that error is returned.
+    /// If [`Cleaner::apply`] returns an error, that error is returned.
     /// # Panics
     /// If called inside a Tokio runtime, will panic upon attempting any HTTP requests to cache reads/writes.
     pub fn r#do<T: TryInto<Task>>(&self, task: T) -> Result<(bool, BetterUrl), DoTaskError> where MakeTaskError: From<T::Error> {
@@ -51,7 +54,7 @@ impl<'j> Job<'j> {
 
         let mut task_state = TaskState {
             url,
-            context,
+            context: &context,
             job: self,
             thread_lock: None,
         };

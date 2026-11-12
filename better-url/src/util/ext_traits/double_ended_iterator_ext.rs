@@ -15,6 +15,7 @@ pub(crate) trait DoubleEndedIteratorExt: DoubleEndedIterator {
 }
 
 impl<I: DoubleEndedIterator> DoubleEndedIteratorExt for I {
+    #[inline]
     fn neg_nth(&mut self, n: isize) -> Option<Self::Item> {
         match n {
             0.. => self.nth     (n as usize),

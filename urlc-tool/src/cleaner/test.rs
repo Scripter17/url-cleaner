@@ -104,8 +104,8 @@ impl Args {
         let filter = Regex::new(&self.filter.unwrap_or_default()).unwrap();
 
         let runtime      = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
-        let cache_client = CacheClient::new_sync(":memory:".parse().unwrap(), runtime.handle().clone());
-        let http_client  = HttpClient ::new_sync(                             runtime.handle().clone());
+        let cache_client = runtime.block_on(CacheClient::new(":memory:".parse().unwrap()));
+        let http_client  = HttpClient ::default();
 
         for test_job in test_suite.jobs {
             if filter.find(&test_job.name).is_none() {
@@ -127,6 +127,7 @@ impl Args {
                 cleaner,
                 secrets: &Default::default(),
                 thread_hider: None,
+                runtime_handle: runtime.handle().clone(),
                 http_client: Some(&http_client),
                 cache_client: &cache_client,
                 cache_config: CacheConfig {read: false, write: false, hide: false},

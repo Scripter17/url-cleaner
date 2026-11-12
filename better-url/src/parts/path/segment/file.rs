@@ -20,6 +20,7 @@ impl<'a> FilePathSegment<'a> {
     }
 
     /// [`percent_decode`].
+    #[inline]
     pub fn decode(self) -> Cow<'a, [u8]> {
         let (_, value) = percent_decode(self.0);
 
@@ -29,6 +30,7 @@ impl<'a> FilePathSegment<'a> {
     /// [`try_percent_decode`].
     /// # Errors
     /// If [`try_percent_decode`] returns an error, that error is returned.
+    #[inline]
     pub fn try_decode(self) -> Result<Cow<'a, str>, (std::str::Utf8Error, Cow<'a, [u8]>)> {
         let (_, value) = try_percent_decode(self.into_inner())?;
 
@@ -36,6 +38,7 @@ impl<'a> FilePathSegment<'a> {
     }
 
     /// [`lossy_percent_decode`].
+    #[inline]
     pub fn lossy_decode(self) -> Cow<'a, str> {
         let (_, value) = lossy_percent_decode(self.into_inner());
 

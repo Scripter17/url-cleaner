@@ -28,7 +28,14 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| Scheme::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| Scheme              ::new        (&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| better_url::util    ::make_scheme(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SchemeDetails       ::parse      (& value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SchemeDetails       ::parse_input(& value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialSchemeDetails::parse      (& value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialSchemeDetails::parse_input(& value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SchemeDetails       ::check      (& value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SchemeDetails       ::check_input(& value)));
 
             println!();
         }

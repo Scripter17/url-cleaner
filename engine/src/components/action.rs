@@ -3,21 +3,23 @@
 use crate::prelude::*;
 
 /// How to modify a [`TaskState`].
+///
+/// Defaults to [`Self::None`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Suitability)]
 #[serde(deny_unknown_fields)]
 pub enum Action {
-    /// Does nothing.
+    /// Do nothing.
+    ///
+    /// The default.
     #[default]
     None,
     /// [`ExplicitError`].
-    /// # Errors
-    /// [`ExplicitError`].
-    Error(String),
+    Error(Box<str>),
 
-    /// If [`Self::If::if`] then [`Self::If::then`], otherwise [`Self::If::else`].
+    /// If [`Self::If::if`] then [`Self::If::then`], else [`Self::If::else`].
     If {
         /// The if.
-        r#if: Condition,
+        r#if: Box<Condition>,
         /// The then
         then: Box<Self>,
         /// The else.
@@ -92,9 +94,7 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "is_default")]
         r#else: Box<Self>,
     },
-    /// Index the [`Map`] with the first contained [`Partitioning`] name of the [`UrlPart`]s.
-    ///
-    /// All calls to [`Map::get`] return [`None`], returns [`false`].
+    /// Use the first [`Self`] found in the [`Map`] from indexing the [`Partitioning`] with each [`UrlPart`].
     FirstMappedPartPartitioning {
         /// The [`PartitioningSource`].
         partitioning: PartitioningSource,
@@ -106,9 +106,7 @@ pub enum Action {
         #[serde(flatten)]
         map: Box<Map<Self>>,
     },
-    /// Index the [`Map`] with the first contained [`Partitioning`] name of the [`StringSource`]s.
-    ///
-    /// All calls to [`Map::get`] return [`None`], returns [`false`].
+    /// Use the first [`Self`] found in the [`Map`] from indexing the [`Partitioning`] with each [`StringSource`].
     FirstMappedStringPartitioning {
         /// The [`PartitioningSource`].
         partitioning: PartitioningSource,
@@ -136,58 +134,60 @@ pub enum Action {
 
 
 
-    /// Map [`Err`] to [`true`] and keeps modifications.
+    /// Ignore but don't revert errors.
     IgnoreError(Box<Self>),
-    /// [`Self::IgnoreError`] + [`Self::RevertOnError`].
-    IgnoreAndRevertOnError(Box<Self>),
-    /// Reverts the inner [`Self`] if it returns [`Err`], then returns the error.
-    RevertOnError(Box<Self>),
-    /// [`Self::TryElse::try`], or [`Self::TryElse::else`] if it returns [`Err`].
+    /// Revert but don't ignore errors.
+    RevertError(Box<Self>),
+    /// Revert and ignore errors.
+    IgnoreAndRevertError(Box<Self>),
+    /// Try [`Self::TryElse::try`], using [`Self::TryElse::else`] if it returns an error.
     TryElse {
-        /** The try.  */ r#try: Box<Self>,
+        /** The try.  */ r#try : Box<Self>,
         /** The else. */ r#else: Box<Self>,
     },
-    /// [`Self::All`] but stops after the first [`Ok`].
-    /// # Errors
-    /// If all return [`Err`], returns the error [`FirstNotErrorErrors`].
+    /// All contained [`Self`]s, stopping on the first [`Ok`].
     FirstNotError(Vec<Self>),
 
     // Whole
 
-    /// Sets the whole URL.
+    /// [`StringSource::get_some_temp`] + [`BetterUrl::new`].
     SetWhole(StringSource),
-    /// [`BetterUrl::join`].
+    /// [`StringSource::get_some_long`] + [`BetterUrl::join`].
     Join(StringSource),
 
     // Scheme
 
-    /// [`BetterUrl::set_scheme`].
-    SetScheme(StringSource),
+    /** [`StringSource::get_some_long`] + [`BetterUrl::set_scheme`]. */ SetScheme(StringSource),
+
+    // Userinfo
+
+    /** [`StringSource::get_some_long`] + [`BetterUrl::set_username`]. */ SetUsername(StringSource),
+    /** [`StringSource::get_some_long`] + [`BetterUrl::set_password`]. */ SetPassword(StringSource),
 
     // Host
 
-    /** [`BetterUrl::set_host`].          */ SetHost        (StringSource),
-    /** [`BetterUrl::set_domain_prefix`]. */ SetDomainPrefix(StringSource),
-    /** [`BetterUrl::set_domain_middle`]. */ SetDomainMiddle(StringSource),
-    /** [`BetterUrl::set_domain_suffix`]. */ SetDomainSuffix(StringSource),
-    /** [`BetterUrl::set_domain_origin`]. */ SetDomainOrigin(StringSource),
+    /** [`StringSource::get_some_long`] + [`BetterUrl::set_host`].          */ SetHost        (StringSource),
+    /** [`StringSource::get_long`]      + [`BetterUrl::set_domain_prefix`]. */ SetDomainPrefix(StringSource),
+    /** [`StringSource::get_long`]      + [`BetterUrl::set_domain_middle`]. */ SetDomainMiddle(StringSource),
+    /** [`StringSource::get_long`]      + [`BetterUrl::set_domain_suffix`]. */ SetDomainSuffix(StringSource),
+    /** [`StringSource::get_long`]      + [`BetterUrl::set_domain_origin`]. */ SetDomainOrigin(StringSource),
 
-    /// [`BetterUrl::set_domain_segment`].
+    /// [`StringSource::get_long`] + [`BetterUrl::set_domain_segment`].
     SetDomainSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
-    /// [`BetterUrl::set_domain_prefix_segment`].
+    /// [`StringSource::get_long`] + [`BetterUrl::set_domain_prefix_segment`].
     SetDomainPrefixSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
-    /// [`BetterUrl::set_domain_suffix_segment`].
+    /// [`StringSource::get_long`] + [`BetterUrl::set_domain_suffix_segment`].
     SetDomainSuffixSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
-    /// [`BetterUrl::set_domain_origin_segment`].
+    /// [`StringSource::get_long`] + [`BetterUrl::set_domain_origin_segment`].
     SetDomainOriginSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
@@ -195,28 +195,28 @@ pub enum Action {
 
 
 
-    /** [`BetterUrl::host_str`] + [`StringModification::apply`] + [`BetterUrl::set_host`].               */ ModifyHost        (StringModification),
-    /** [`BetterUrl::domain_prefix`] + [`StringModification::apply`] + [`BetterUrl::set_domain_prefix`]. */ ModifyDomainPrefix(StringModification),
-    /** [`BetterUrl::domain_middle`] + [`StringModification::apply`] + [`BetterUrl::set_domain_middle`]. */ ModifyDomainMiddle(StringModification),
-    /** [`BetterUrl::domain_suffix`] + [`StringModification::apply`] + [`BetterUrl::set_domain_suffix`]. */ ModifyDomainSuffix(StringModification),
-    /** [`BetterUrl::domain_origin`] + [`StringModification::apply`] + [`BetterUrl::set_domain_origin`]. */ ModifyDomainOrigin(StringModification),
+    /** [`BetterUrl::host_str`]      + [`StringModification::apply_temp`] + [`BetterUrl::set_host`].          */ ModifyHost        (StringModification),
+    /** [`BetterUrl::domain_prefix`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_prefix`]. */ ModifyDomainPrefix(StringModification),
+    /** [`BetterUrl::domain_middle`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_middle`]. */ ModifyDomainMiddle(StringModification),
+    /** [`BetterUrl::domain_suffix`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_suffix`]. */ ModifyDomainSuffix(StringModification),
+    /** [`BetterUrl::domain_origin`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_origin`]. */ ModifyDomainOrigin(StringModification),
 
-    /// [`BetterUrl::domain_segment`] + [`StringModification::apply`] + [`BetterUrl::set_domain_segment`].
+    /// [`BetterUrl::domain_segment`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_segment`].
     ModifyDomainSegment {
         /** The index.                  */ index       : isize,
         /** The [`StringModification`]. */ modification: StringModification,
     },
-    /// [`BetterUrl::domain_prefix_segment`] + [`StringModification::apply`] + [`BetterUrl::set_domain_prefix_segment`].
+    /// [`BetterUrl::domain_prefix_segment`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_prefix_segment`].
     ModifyDomainPrefixSegment {
         /** The index.                  */ index       : isize,
         /** The [`StringModification`]. */ modification: StringModification,
     },
-    /// [`BetterUrl::domain_suffix_segment`] + [`StringModification::apply`] + [`BetterUrl::set_domain_suffix_segment`].
+    /// [`BetterUrl::domain_suffix_segment`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_suffix_segment`].
     ModifyDomainSuffixSegment {
         /** The index.                  */ index       : isize,
         /** The [`StringModification`]. */ modification: StringModification,
     },
-    /// [`BetterUrl::domain_origin_segment`] + [`StringModification::apply`] + [`BetterUrl::set_domain_origin_segment`].
+    /// [`BetterUrl::domain_origin_segment`] + [`StringModification::apply_temp`] + [`BetterUrl::set_domain_origin_segment`].
     ModifyDomainOriginSegment {
         /** The index.                  */ index       : isize,
         /** The [`StringModification`]. */ modification: StringModification,
@@ -224,33 +224,38 @@ pub enum Action {
 
 
 
-    /// [`BetterUrl::insert_domain_segment`].
+    /// [`StringSource::get_some_long`] + [`BetterUrl::insert_domain_segment`].
     InsertDomainSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
-    /// [`BetterUrl::insert_domain_prefix_segment`].
+    /// [`StringSource::get_some_long`] + [`BetterUrl::insert_domain_prefix_segment`].
     InsertDomainPrefixSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
-    /// [`BetterUrl::insert_domain_suffix_segment`].
+    /// [`StringSource::get_some_long`] + [`BetterUrl::insert_domain_suffix_segment`].
     InsertDomainSuffixSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
-    /// [`BetterUrl::insert_domain_origin_segment`].
+    /// [`StringSource::get_some_long`] + [`BetterUrl::insert_domain_origin_segment`].
     InsertDomainOriginSegment {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
 
-    /** [`BetterUrl::set_fqdn`] to [`true`].  */ EnsureFqdnPeriod,
-    /** [`BetterUrl::set_fqdn`] to [`false`]. */ RemoveFqdnPeriod,
+    /// [`BetterUrl::set_fqdn`] to [`true`].
+    EnsureFqdnPeriod,
+    /// [`BetterUrl::set_fqdn`] to [`false`].
+    RemoveFqdnPeriod,
 
-    /// [`BetterUrl::set_path`].
+    /// [`BetterUrl::set_port`].
+    SetPort(StringSource),
+
+    /// [`StringSource::get_some_long`] + [`BetterUrl::set_path`].
     SetPath(StringSource),
-    /// [`BetterUrl::path_str`] + [`StringModification::apply`] + [`BetterUrl::set_path`].
+    /// [`BetterUrl::path_str`] + [`StringModification::apply_temp`] + [`BetterUrl::set_path`].
     ModifyPath(StringModification),
     /// [`BetterUrl::remove_path_segment`].
     RemovePathSegment(isize),
@@ -259,7 +264,7 @@ pub enum Action {
         /** The index. */ index: isize,
         /** The value. */ value: StringSource,
     },
-    /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`StringModification::apply`] + [`BetterUrl::set_path_segment`].
+    /// [`BetterUrl::path_segment`] + [`PathSegment::lossy_decode`] + [`StringModification::apply_temp`] + [`BetterUrl::set_path_segment`].
     ModifyPathSegment {
         /** The index.                  */ index: isize,
         /** The [`StringModification`]. */ modification: StringModification,
@@ -293,10 +298,6 @@ pub enum Action {
     /** [`MaybeQuery::filter`], removing params whose names don't satisfy the [`StringMatcher`]. */ AllowQueryParamsMatching (StringMatcher    ),
 
     /// Set the URL to the value of the query param.
-    /// # Errors
-    /// If [`BetterUrl::query_param`] returns [`None`], returns the error [`QueryParamNotFound`].
-    ///
-    /// If [`QuerySegment::into_value`] returns [`None`], returns the error [`QueryParamNotFound`].
     GetUrlFromQueryParam(StringSource),
 
     // Fragment
@@ -386,17 +387,13 @@ pub enum Action {
         /** The [`Self`]. */ action : Box<Self>,
     },
 
-
+    // Function/Extern
 
     /// Uses a [`Self`] from [`Cleaner::functions`].
     Function(Box<FunctionCall>),
     /// Uses a [`Self`] from [`FunctionArgs`].
     FunctionArg(StringSource),
     /// Calls the specified function and returns its value.
-    ///
-    /// Because this uses function pointers, this plays weirdly with [`PartialEq`]/[`Eq`].
-    ///
-    /// Additionally, using a function pointer means this variant cannot be [`Serialize`]d or [`Deserialize`]d.
     #[suitable(never)]
     #[serde(skip)]
     Extern(ActionExtern),
@@ -422,11 +419,11 @@ const fn get_10_u64() -> u64 {10}
 
 /// Generate the "modify {part}" [`Action`]s.
 macro_rules! modify_part {
-    ($ts:expr, $args:expr, $mod:expr, $get:ident, $set:ident$(, $arg:expr)*) => {{
+    ($ts:expr, $args:expr, $mod:expr, $ty:ident, $get:ident, $set:ident$(, $arg:expr)*) => {{
         let mut value = $ts.url.$get($($arg),*).map(Cow::Borrowed);
 
-        if $mod.apply($ts, $args, &mut value)? {
-            $ts.url.$set($($arg,)* value.map(Cow::into_owned).as_deref())?
+        if $mod.apply_temp($ts, $args, &mut value)? {
+            $ts.url.$set($($arg,)* value.map($ty::new).transpose()?.map($ty::into_owned))?
         } else {
             false
         }
@@ -435,11 +432,9 @@ macro_rules! modify_part {
 
 impl Action {
     /// Applies the specified variant of [`Self`].
-    ///
-    /// Returns [`true`] if [`TaskState::url`] may have been changed and [`false`] if it definitely hasn't.
     /// # Errors
     /// See each variant of [`Self`] for when each variant returns an error.
-    pub fn apply<'j>(&'j self, ts: &mut TaskState<'j>, args: Option<&'j FunctionArgs>) -> Result<bool, ActionError> {
+    pub fn apply<'job: 'long, 'long>(&'job self, ts: &mut TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<bool, ActionError> {
         Ok(match self {
             // Debug/constants
 
@@ -449,7 +444,7 @@ impl Action {
             // Error handling
 
             Self::IgnoreError(action) => action.apply(ts, args).unwrap_or(true),
-            Self::IgnoreAndRevertOnError(action) => action.apply(ts, args).unwrap_or(false),
+            Self::IgnoreAndRevertError(action) => action.apply(ts, args).unwrap_or(false),
             Self::TryElse {r#try, r#else} => match r#try.apply(ts, args) {
                 Ok(x) => x,
                 Err(try_error) => match r#else.apply(ts, args) {
@@ -467,9 +462,9 @@ impl Action {
                     }
                 }
 
-                Err(FirstNotErrorErrors(errors))?
+                Err(FirstNotErrorErrors(errors.into()))?
             },
-            Self::RevertOnError(action) => {
+            Self::RevertError(action) => {
                 let old_url = ts.url.clone();
 
                 match action.apply(ts, args) {
@@ -514,11 +509,11 @@ impl Action {
 
             // Maps
 
-            Self::PartMap   {part , map, r#else} => map.get(part .get(&ts.url ) .as_deref()).unwrap_or(r#else).apply(ts, args)?,
-            Self::StringMap {value, map, r#else} => map.get(value.get(ts, args)?.as_deref()).unwrap_or(r#else).apply(ts, args)?,
+            Self::PartMap   {part , map, r#else} => map.get(part .get     (&ts.url ) .as_deref()).unwrap_or(r#else).apply(ts, args)?,
+            Self::StringMap {value, map, r#else} => map.get(value.get_temp(ts, args)?.as_deref()).unwrap_or(r#else).apply(ts, args)?,
 
-            Self::PartPartitioning   {partitioning, part , map, r#else} => map.get(partitioning.get_some(ts, args)??.get(part .get(&ts.url ) .as_deref())).unwrap_or(r#else).apply(ts, args)?,
-            Self::StringPartitioning {partitioning, value, map, r#else} => map.get(partitioning.get_some(ts, args)??.get(value.get(ts, args)?.as_deref())).unwrap_or(r#else).apply(ts, args)?,
+            Self::PartPartitioning   {partitioning, part , map, r#else} => map.get(partitioning.get_some(ts, args)??.get(part .get     (&ts.url ) .as_deref())).unwrap_or(r#else).apply(ts, args)?,
+            Self::StringPartitioning {partitioning, value, map, r#else} => map.get(partitioning.get_some(ts, args)??.get(value.get_temp(ts, args)?.as_deref())).unwrap_or(r#else).apply(ts, args)?,
 
             Self::FirstMappedPartPartitioning {partitioning, parts, map} => {
                 let partitioning = partitioning.get_some(ts, args)??;
@@ -532,7 +527,7 @@ impl Action {
             Self::FirstMappedStringPartitioning {partitioning, values, map} => {
                 let partitioning = partitioning.get_some(ts, args)??;
                 for value in values.iter() {
-                    if let Some(action) = map.get(partitioning.get(value.get(ts, args)?.as_deref())) {
+                    if let Some(action) = map.get(partitioning.get(value.get_temp(ts, args)?.as_deref())) {
                         return action.apply(ts, args);
                     }
                 }
@@ -542,7 +537,7 @@ impl Action {
             // Whole
 
             Self::SetWhole(new) => {
-                let new = new.get_some(ts, args)??;
+                let new = new.get_some_temp(ts, args)??;
 
                 if ts.url == new {
                     return Ok(false);
@@ -559,60 +554,73 @@ impl Action {
                 true
             },
 
-            Self::Join(with) => {ts.url.join(&*with.get_some_part(ts, args)??)?; true},
+            Self::Join(with) => {ts.url.join(with.get_some_long(ts, args)??)?; true},
 
             // Scheme
 
-            Self::SetScheme(to) => {ts.url.set_scheme(to.get_some_part(ts, args)??)?; true},
+            Self::SetScheme(value) => {ts.url.set_scheme(value.get_some_long(ts, args)??)?; true},
 
-            // Domain
+            // Userinfo
 
-            Self::SetHost               (       value) => {ts.url.set_host         (value.get_some_part(ts, args)??)?; true},
-            Self::SetDomainPrefix       (       value) =>  ts.url.set_domain_prefix(value.get_part     (ts, args)? )?,
-            Self::SetDomainMiddle       (       value) =>  ts.url.set_domain_middle(value.get_part     (ts, args)? )?,
-            Self::SetDomainSuffix       (       value) =>  ts.url.set_domain_suffix(value.get_part     (ts, args)? )?,
-            Self::SetDomainOrigin       (       value) =>  ts.url.set_domain_origin(value.get_part     (ts, args)? )?,
+            Self::SetUsername(value) => {ts.url.set_username(value.get_some_long(ts, args)??)?; true},
+            Self::SetPassword(value) => {ts.url.set_password(value.get_some_long(ts, args)??)?; true},
 
-            Self::SetDomainSegment      {index, value} =>  ts.url.set_domain_segment       (*index, value.get_part(ts, args)?)?,
-            Self::SetDomainOriginSegment{index, value} =>  ts.url.set_domain_origin_segment(*index, value.get_part(ts, args)?)?,
-            Self::SetDomainPrefixSegment{index, value} =>  ts.url.set_domain_prefix_segment(*index, value.get_part(ts, args)?)?,
-            Self::SetDomainSuffixSegment{index, value} =>  ts.url.set_domain_suffix_segment(*index, value.get_part(ts, args)?)?,
+            // Host
+
+            Self::SetHost(value) => {ts.url.set_host(value.get_some_long(ts, args)??)?; true},
 
             Self::ModifyHost               (       modification) => {
                 let mut host = ts.url.host_str().map(Cow::from);
 
-                if modification.apply(ts, args, &mut host)? {
-                    ts.url.set_host(host.ok_or(StringNotFound)?.into_owned())?;
+                if modification.apply_temp(ts, args, &mut host)? {
+                    ts.url.set_host(Host::new(host.ok_or(StringNotFound)?, ts.url.scheme_type())?.into_owned())?;
                     true
                 } else {
                     false
                 }
             },
-            Self::ModifyDomainPrefix       (       modification) => modify_part!(ts, args, modification, domain_prefix_str        , set_domain_prefix),
-            Self::ModifyDomainMiddle       (       modification) => modify_part!(ts, args, modification, domain_middle_str        , set_domain_middle),
-            Self::ModifyDomainSuffix       (       modification) => modify_part!(ts, args, modification, domain_suffix_str        , set_domain_suffix),
-            Self::ModifyDomainOrigin       (       modification) => modify_part!(ts, args, modification, domain_origin_str        , set_domain_origin),
 
-            Self::ModifyDomainSegment      {index, modification} => modify_part!(ts, args, modification, domain_segment_str       , set_domain_segment       , *index),
-            Self::ModifyDomainOriginSegment{index, modification} => modify_part!(ts, args, modification, domain_origin_segment_str, set_domain_origin_segment, *index),
-            Self::ModifyDomainPrefixSegment{index, modification} => modify_part!(ts, args, modification, domain_prefix_segment_str, set_domain_prefix_segment, *index),
-            Self::ModifyDomainSuffixSegment{index, modification} => modify_part!(ts, args, modification, domain_suffix_segment_str, set_domain_suffix_segment, *index),
+            // Domain
 
-            Self::InsertDomainSegment       {index, value} => {ts.url.insert_domain_segment       (*index, value.get_some_part(ts, args)??)?; true},
-            Self::InsertDomainOriginSegment {index, value} => {ts.url.insert_domain_origin_segment(*index, value.get_some_part(ts, args)??)?; true},
-            Self::InsertDomainPrefixSegment {index, value} => {ts.url.insert_domain_prefix_segment(*index, value.get_some_part(ts, args)??)?; true},
-            Self::InsertDomainSuffixSegment {index, value} => {ts.url.insert_domain_suffix_segment(*index, value.get_some_part(ts, args)??)?; true},
+            Self::SetDomainPrefix       (       value) => ts.url.set_domain_prefix(value.get_long(ts, args)?)?,
+            Self::SetDomainMiddle       (       value) => ts.url.set_domain_middle(value.get_long(ts, args)?)?,
+            Self::SetDomainSuffix       (       value) => ts.url.set_domain_suffix(value.get_long(ts, args)?)?,
+            Self::SetDomainOrigin       (       value) => ts.url.set_domain_origin(value.get_long(ts, args)?)?,
+
+            Self::SetDomainSegment      {index, value} => ts.url.set_domain_segment       (*index, value.get_long(ts, args)?)?,
+            Self::SetDomainOriginSegment{index, value} => ts.url.set_domain_origin_segment(*index, value.get_long(ts, args)?)?,
+            Self::SetDomainPrefixSegment{index, value} => ts.url.set_domain_prefix_segment(*index, value.get_long(ts, args)?)?,
+            Self::SetDomainSuffixSegment{index, value} => ts.url.set_domain_suffix_segment(*index, value.get_long(ts, args)?)?,
+
+            Self::ModifyDomainPrefix       (       modification) => modify_part!(ts, args, modification, DomainSegments, domain_prefix_str        , set_domain_prefix),
+            Self::ModifyDomainMiddle       (       modification) => modify_part!(ts, args, modification, DomainSegments, domain_middle_str        , set_domain_middle),
+            Self::ModifyDomainSuffix       (       modification) => modify_part!(ts, args, modification, DomainSegments, domain_suffix_str        , set_domain_suffix),
+            Self::ModifyDomainOrigin       (       modification) => modify_part!(ts, args, modification, DomainSegments, domain_origin_str        , set_domain_origin),
+
+            Self::ModifyDomainSegment      {index, modification} => modify_part!(ts, args, modification, DomainSegment , domain_segment_str       , set_domain_segment       , *index),
+            Self::ModifyDomainOriginSegment{index, modification} => modify_part!(ts, args, modification, DomainSegment , domain_origin_segment_str, set_domain_origin_segment, *index),
+            Self::ModifyDomainPrefixSegment{index, modification} => modify_part!(ts, args, modification, DomainSegment , domain_prefix_segment_str, set_domain_prefix_segment, *index),
+            Self::ModifyDomainSuffixSegment{index, modification} => modify_part!(ts, args, modification, DomainSegment , domain_suffix_segment_str, set_domain_suffix_segment, *index),
+
+            Self::InsertDomainSegment       {index, value} => {ts.url.insert_domain_segment       (*index, value.get_some_long(ts, args)??)?; true},
+            Self::InsertDomainOriginSegment {index, value} => {ts.url.insert_domain_origin_segment(*index, value.get_some_long(ts, args)??)?; true},
+            Self::InsertDomainPrefixSegment {index, value} => {ts.url.insert_domain_prefix_segment(*index, value.get_some_long(ts, args)??)?; true},
+            Self::InsertDomainSuffixSegment {index, value} => {ts.url.insert_domain_suffix_segment(*index, value.get_some_long(ts, args)??)?; true},
 
             Self::EnsureFqdnPeriod => ts.url.set_fqdn(true )?,
             Self::RemoveFqdnPeriod => ts.url.set_fqdn(false)?,
 
+            // Port
+
+            Self::SetPort(value) => {ts.url.set_port(MaybePort::new(value.get_temp(ts, args)?.as_deref())?)?; true},
+
             // Path
 
-            Self::SetPath(to) => {ts.url.set_path(to.get_some_part(ts, args)??)?; true},
+            Self::SetPath(value) => {ts.url.set_path(value.get_some_long(ts, args)??)?; true},
             Self::ModifyPath(modification) => {
                 let mut path = Some(ts.url.path_str().into());
 
-                if modification.apply(ts, args, &mut path)? {
+                if modification.apply_temp(ts, args, &mut path)? {
                     ts.url.set_path(path.ok_or(StringNotFound)?.into_owned())?;
                     true
                 } else {
@@ -624,25 +632,28 @@ impl Action {
             Self::PopPath                  => ts.url.pop_path           (      )?,
             Self::PopPathIfEmpty           => ts.url.pop_path_if_empty  (      )?,
 
-            Self::SetPathSegment {index, value} => ts.url.set_path_segment(*index, value.get_part(ts, args)?)?,
-            Self::ModifyPathSegment {index, modification} => {
-                let mut value = ts.url.path_segment(*index).map(PathSegment::lossy_decode);
+            Self::SetPathSegment {index, value} => ts.url.set_path_segment(*index, value.get_long(ts, args)?)?,
+            Self::ModifyPathSegment {index, modification} => match ts.url.segmented_path_type() {
+                Some(r#type) => {
+                    let mut value = ts.url.path_segment(*index).map(PathSegment::lossy_decode);
 
-                match modification.apply(ts, args, &mut value)? {
-                    true  => ts.url.set_path_segment(*index, value.map(Cow::into_owned).as_deref())?,
-                    false => false
-                }
+                    match modification.apply_temp(ts, args, &mut value)? {
+                        true  => ts.url.set_path_segment(*index, value.map(|value| PathSegment::new(value, r#type).into_owned()))?,
+                        false => false
+                    }
+                },
+                None => false,
             },
-            Self::InsertPathSegment {index, value} => ts.url.insert_path_segment(*index, value.get_some_part(ts, args)??)?,
+            Self::InsertPathSegment {index, value} => ts.url.insert_path_segment(*index, value.get_some_long(ts, args)??)?,
 
             // Query
 
-            Self::SetQuery                 (to)           => {ts.url.set_query(to.get_part(ts, args)?)?; true},
-            Self::SetQueryParam            {param, value} => ts.url.set_query_param(&param.name, param.index, value.get_part(ts, args)?.map(Some))?,
+            Self::SetQuery                 (       value) => {ts.url.set_query(value.get_long(ts, args)?)?; true},
+            Self::SetQueryParam            {param, value} => ts.url.set_query_param(&param.name, param.index as isize, Some(value.get_long(ts, args)?))?,
             Self::RemoveQuery                             => ts.url.remove_query      (),
             Self::RemoveEmptyQuery                        => ts.url.remove_empty_query(),
-            Self::RemoveQueryParam         (name   )      => {let name = name.get_some_part(ts, args)??; ts.url.filter_query(|s| s.name() != name)},
-            Self::AllowQueryParam          (name   )      => {let name = name.get_some_part(ts, args)??; ts.url.filter_query(|s| s.name() == name)},
+            Self::RemoveQueryParam         (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.query().filtered(|s| s.into_name().lossy_decode() != name) {ts.url.set_query(value.into_owned())?; true} else {false}},
+            Self::AllowQueryParam          (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.query().filtered(|s| s.into_name().lossy_decode() == name) {ts.url.set_query(value.into_owned())?; true} else {false}},
             Self::RemoveQueryParams        (names  )      => ts.url.filter_query(|s| !names.contains(&*s.into_name().lossy_decode())),
             Self::AllowQueryParams         (names  )      => ts.url.filter_query(|s|  names.contains(&*s.into_name().lossy_decode())),
             Self::AllowQueryParamsMatching (matcher)      => {
@@ -659,18 +670,18 @@ impl Action {
             },
 
             Self::GetUrlFromQueryParam(name) => {
-                ts.url = ts.url.query_param(&name.get_some(ts, args)??, 0).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?.parse()?;
+                ts.url = ts.url.query_param(&name.get_some_temp(ts, args)??, 0).and_then(|x| x.into_value().lossy_decode()).ok_or(QueryParamNotFound)?.parse()?;
                 true
             },
 
             // Fragment
 
-            Self::SetFragment                 (to)           => {ts.url.set_fragment(to.get_part(ts, args)?)?; true},
-            Self::SetFragmentParam            {param, value} => ts.url.set_fragment_query_param(&param.name, param.index, value.get_part(ts, args)?.map(Some))?,
+            Self::SetFragment                 (       value) => {ts.url.set_fragment(value.get_long(ts, args)?)?; true},
+            Self::SetFragmentParam            {param, value} => ts.url.set_fragment_query_param(&param.name, param.index as isize, Some(MaybeFragmentQueryValue::new(value.get_long(ts, args)?)))?,
             Self::RemoveFragment                             => ts.url.remove_fragment      (),
             Self::RemoveEmptyFragment                        => ts.url.remove_empty_fragment(),
-            Self::RemoveFragmentParam         (name   )      => {let name = name.get_some_part(ts, args)??; ts.url.filter_fragment_query(|s| s.into_name().lossy_decode() != name)},
-            Self::AllowFragmentParam          (name   )      => {let name = name.get_some_part(ts, args)??; ts.url.filter_fragment_query(|s| s.into_name().lossy_decode() == name)},
+            Self::RemoveFragmentParam         (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.fragment_query().filtered(|s| s.into_name().lossy_decode() != name) {ts.url.set_fragment(value.into_owned())?; true} else {false}},
+            Self::AllowFragmentParam          (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.fragment_query().filtered(|s| s.into_name().lossy_decode() == name) {ts.url.set_fragment(value.into_owned())?; true} else {false}},
             Self::RemoveFragmentParams        (names  )      => ts.url.filter_fragment_query(|s| !names.contains(&*s.into_name().lossy_decode())),
             Self::AllowFragmentParams         (names  )      => ts.url.filter_fragment_query(|s|  names.contains(&*s.into_name().lossy_decode())),
             Self::AllowFragmentParamsMatching (matcher)      => {
@@ -727,11 +738,11 @@ impl Action {
             #[cfg(feature = "cache")]
             Self::Cache {subject, action} => {
                 #[cold]
-                fn outline<'j: 't, 't>(ts: &'t mut TaskState<'j>, args: Option<&'j FunctionArgs>, subject: &'j StringSource, action: &'j Action) -> Result<bool, ActionError> {
-                    let subject = subject.get_some_part(ts, args)??;
+                fn outline<'job: 'long, 'long: 'temp, 'temp>(ts: &'temp mut TaskState<'job, 'long>, args: Option<&'job FunctionArgs>, subject: &'job StringSource, action: &'job Action) -> Result<bool, ActionError> {
+                    let subject = subject.get_some_long(ts, args)??;
                     let key = ts.url.as_str();
 
-                    if let Some(value) = ts.job.cache_client.read_sync(&subject, key, ts.job.cache_config)? {
+                    if let Some(value) = ts.job.runtime_handle.block_on(ts.job.cache_client.read(&subject, key, ts.job.cache_config))? {
                         ts.url = BetterUrl::new(value.ok_or(StringNotFound)?)?;
                         return Ok(true);
                     }
@@ -742,7 +753,7 @@ impl Action {
                     let ret = action.apply(ts, args)?;
                     let duration = start.elapsed();
 
-                    ts.job.cache_client.write_sync(&subject, &key, Some(ts.url.as_str()), duration, ts.job.cache_config)?;
+                    ts.job.runtime_handle.block_on(ts.job.cache_client.write(&subject, &key, Some(ts.url.as_str()), duration, ts.job.cache_config))?;
 
                     Ok(ret)
                 }
@@ -751,10 +762,10 @@ impl Action {
             },
 
             Self::AcquireThreadLock => {ts.thread_lock = ts.job.thread_hider.as_deref().map(ThreadHider::lock); false},
-            Self::ReleaseThreadLock => {ts.thread_lock = None                                                         ; false},
+            Self::ReleaseThreadLock => {ts.thread_lock = None                                                 ; false},
 
-            Self::Function   (call    ) => ts.job.cleaner.functions  .actions.get(&call.name                 ).ok_or(FunctionNotFound           )?.apply(ts, Some(&call.args))?,
-            Self::FunctionArg(name    ) => args.ok_or(NotInFunction)?.actions.get(&*name.get_some(ts, args)??).ok_or(FunctionArgFunctionNotFound)?.apply(ts, args            )?,
+            Self::Function   (call    ) => ts.job.cleaner.functions  .actions.get(&call.name                      ).ok_or(FunctionNotFound   )?.apply(ts, Some(&call.args))?,
+            Self::FunctionArg(name    ) => args.ok_or(NotInFunction)?.actions.get(&*name.get_some_temp(ts, args)??).ok_or(FunctionArgNotFound)?.apply(ts, args            )?,
             Self::Extern     (function) => function(ts, args)?,
         })
     }

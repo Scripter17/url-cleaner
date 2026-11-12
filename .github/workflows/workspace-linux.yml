@@ -9,7 +9,7 @@ jobs:
   versions:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     - name: Versions
       run: |
         set -euo pipefail
@@ -25,7 +25,7 @@ jobs:
   msrv:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     - name: 'Check MSRV consistency'
       run: |
         set -euo pipefail
@@ -34,7 +34,7 @@ jobs:
   fresh_docs:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     - name: 'Check that bundled_cleaner.md is fresh'
       run: |
         set -euo pipefail
@@ -43,23 +43,29 @@ jobs:
   test_linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
-    - uses: taiki-e/install-action@cargo-hack
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39
+      with:
+        tool: cargo-hack
     - name: Test
       run: cargo hack test --feature-powerset --clean-per-run
 
   doc_linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
-    - uses: taiki-e/install-action@cargo-hack
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39
+      with:
+        tool: cargo-hack
     - name: Doc
       run: RUSTDOCFLAGS="-Dwarnings" cargo hack doc --feature-powerset --no-deps --clean-per-run --document-private-items
 
   clippy_linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
-    - uses: taiki-e/install-action@cargo-hack
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39
+      with:
+        tool: cargo-hack
     - name: Clippy
       run: cargo hack clippy --feature-powerset --clean-per-run -- -D warnings

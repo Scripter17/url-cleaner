@@ -85,7 +85,7 @@ impl<'a> From<SpecialNotFilePath<'a>> for FilePath<'a> {fn from(value: SpecialNo
 impl<'a> From<NonSpecialPath    <'a>> for FilePath<'a> {fn from(value: NonSpecialPath    <'a>) -> Self {Self(non_special_path_to_file_path     (value.into_inner()).1)}}
 impl<'a> From<OpaquePath        <'a>> for FilePath<'a> {fn from(value: OpaquePath        <'a>) -> Self {Self(opaque_path_to_file_path          (value.into_inner()).1)}}
 
-impl From<PathSegments              <'_>> for FilePath<'static> {fn from(value: PathSegments              <'_>) -> Self {Self(resolve_file_path(                value.into_inner().with_insert_str(0, "/")   ).1)}}
-impl From<FilePathSegments          <'_>> for FilePath<'static> {fn from(value: FilePathSegments          <'_>) -> Self {Self(resolve_file_path(                value.into_inner().with_insert_str(0, "/")   ).1)}}
-impl From<SpecialNotFilePathSegments<'_>> for FilePath<'static> {fn from(value: SpecialNotFilePathSegments<'_>) -> Self {Self(resolve_file_path(                value.into_inner().with_insert_str(0, "/")   ).1)}}
-impl From<NonSpecialPathSegments    <'_>> for FilePath<'static> {fn from(value: NonSpecialPathSegments    <'_>) -> Self {Self(resolve_file_path(forward_slashes(value.into_inner().with_insert_str(0, "/")).1).1)}}
+impl From<PathSegments              <'_>> for FilePath<'static> {fn from(value: PathSegments              <'_>) -> Self {let mut value = value.into_inner().with_insert_str(0, "/");                              resolve_file_path(&mut value); Self(value)}}
+impl From<FilePathSegments          <'_>> for FilePath<'static> {fn from(value: FilePathSegments          <'_>) -> Self {let mut value = value.into_inner().with_insert_str(0, "/");                              resolve_file_path(&mut value); Self(value)}}
+impl From<SpecialNotFilePathSegments<'_>> for FilePath<'static> {fn from(value: SpecialNotFilePathSegments<'_>) -> Self {let mut value = value.into_inner().with_insert_str(0, "/");                              resolve_file_path(&mut value); Self(value)}}
+impl From<NonSpecialPathSegments    <'_>> for FilePath<'static> {fn from(value: NonSpecialPathSegments    <'_>) -> Self {let mut value = value.into_inner().with_insert_str(0, "/"); forward_slashes(&mut value); resolve_file_path(&mut value); Self(value)}}

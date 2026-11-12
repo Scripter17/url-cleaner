@@ -1,7 +1,6 @@
 //! IPv4 hosts.
 
 use std::fmt::Write;
-use std::net::Ipv4Addr;
 
 use crate::prelude::*;
 

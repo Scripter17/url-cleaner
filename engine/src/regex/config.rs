@@ -16,7 +16,7 @@ pub struct RegexConfig {
     pub flags: RegexFlags,
     /// [`regex::RegexBuilder::line_terminator`].
     ///
-    /// Defaults to `\n`'.
+    /// Defaults to `\n`.
     #[serde(default = "nlu8", skip_serializing_if = "is_nlu8")]
     pub line_terminator: u8,
 }

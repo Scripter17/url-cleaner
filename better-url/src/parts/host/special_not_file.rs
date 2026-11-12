@@ -183,3 +183,37 @@ impl<'a> TryFrom<EmptyHost<'a>> for SpecialNotFileHost<'a> {
         Err(value)
     }
 }
+
+
+
+impl PartialEq<Ipv4Addr> for SpecialNotFileHost<'_> {
+    fn eq(&self, other: &Ipv4Addr) -> bool {
+        match self {
+            Self::Ipv4(x) => x == other,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<Ipv6Addr> for SpecialNotFileHost<'_> {
+    fn eq(&self, other: &Ipv6Addr) -> bool {
+        match self {
+            Self::Ipv6(x) => x == other,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<IpAddr> for SpecialNotFileHost<'_> {
+    fn eq(&self, other: &IpAddr) -> bool {
+        match (self, other) {
+            (Self::Ipv4(x), IpAddr::V4(y)) => x == y,
+            (Self::Ipv6(x), IpAddr::V6(y)) => x == y,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<SpecialNotFileHost<'_>> for Ipv4Addr {fn eq(&self, other: &SpecialNotFileHost<'_>) -> bool {other == self}}
+impl PartialEq<SpecialNotFileHost<'_>> for Ipv6Addr {fn eq(&self, other: &SpecialNotFileHost<'_>) -> bool {other == self}}
+impl PartialEq<SpecialNotFileHost<'_>> for IpAddr   {fn eq(&self, other: &SpecialNotFileHost<'_>) -> bool {other == self}}

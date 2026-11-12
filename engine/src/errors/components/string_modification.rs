@@ -2,7 +2,7 @@
 
 use crate::prelude::*;
 
-/// The enum of errors [`StringModification::apply`] can return.
+/// [`StringModification::apply_temp`] / [`StringModification::apply_long`].
 #[derive(Debug, Error)]
 pub enum StringModificationError {
     /** [`ExplicitError`].                 */ #[error(transparent)] ExplicitError             (#[from] ExplicitError             ),
@@ -18,7 +18,7 @@ pub enum StringModificationError {
     /** [`std::str::Utf8Error`].           */ #[error(transparent)] Utf8Error                 (#[from] std::str::Utf8Error       ),
 
     /** [`serde_json::Error`].             */ #[error(transparent)] SerdeJsonError            (#[from] serde_json::Error         ),
-    /** [`regex::Error`].                  */ #[error(transparent)] RegexError                (#[from] regex::Error              ),
+    /** [`regex::Error`].                  */ #[error(transparent)] RegexError                (#[from] Box<regex::Error>         ),
     /** [`base64::DecodeError`].           */ #[error(transparent)] Base64DecodeError         (#[from] base64::DecodeError       ),
     /** [`GetJsStringError`].              */ #[error(transparent)] GetJsStringError          (#[from] GetJsStringError          ),
     /** [`UnescapeHtmlError`].             */ #[error(transparent)] HtmlUnescapeHtmlError     (#[from] UnescapeHtmlError         ),
@@ -56,15 +56,16 @@ pub enum StringModificationError {
     #[error(transparent)]
     InvalidUrl(#[from] InvalidUrl),
 
-    /** [`FunctionNotFound`].            */ #[error(transparent)] FunctionNotFound(#[from] FunctionNotFound),
-    /** [`NotInFunction`].               */ #[error(transparent)] NotInFunction(#[from] NotInFunction),
-    /** [`FunctionArgFunctionNotFound`]. */ #[error(transparent)] FunctionArgFunctionNotFound(#[from] FunctionArgFunctionNotFound),
+    /** [`FunctionNotFound`].    */ #[error(transparent)] FunctionNotFound   (#[from] FunctionNotFound   ),
+    /** [`NotInFunction`].       */ #[error(transparent)] NotInFunction      (#[from] NotInFunction      ),
+    /** [`FunctionArgNotFound`]. */ #[error(transparent)] FunctionArgNotFound(#[from] FunctionArgNotFound),
 
-    /** [`ExternError`]. */ #[error(transparent)] Extern(#[from] ExternError),
+    /** [`ExternError`].         */ #[error(transparent)] Extern(#[from] ExternError),
 }
 
 impl From<TryElseError<Self>> for StringModificationError {fn from(value: TryElseError<Self>) -> Self {Box::new(value).into()}}
 
 impl From<StringSourceError  > for StringModificationError {fn from(value: StringSourceError  ) -> Self {Box::new(value).into()}}
 impl From<StringMatcherError > for StringModificationError {fn from(value: StringMatcherError ) -> Self {Box::new(value).into()}}
+impl From<regex::Error       > for StringModificationError {fn from(value: regex::Error       ) -> Self {Box::new(value).into()}}
 impl From<RegexExpansionError> for StringModificationError {fn from(value: RegexExpansionError) -> Self {Box::new(value).into()}}

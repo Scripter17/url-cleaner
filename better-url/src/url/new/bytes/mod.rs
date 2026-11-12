@@ -8,6 +8,7 @@ mod non_special;
 
 impl BetterUrl {
     /// Parse the rest of a URL given the scheme.
+    #[inline]
     pub(crate) fn after_scheme_bytes(scheme: Scheme<'_>, rest: &[u8]) -> Result<Self, InvalidUrl> {
         match scheme.r#type() {
             SchemeType::File           => Self::new_file_bytes            (scheme, rest),

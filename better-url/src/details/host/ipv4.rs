@@ -1,7 +1,5 @@
 //! [`Ipv4HostDetails`].
 
-use std::net::Ipv4Addr;
-
 use crate::prelude::*;
 
 /// Details for an [`Ipv4Host`].

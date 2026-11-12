@@ -143,7 +143,7 @@ async fn main() -> Result<(), DiscordError> {
         Cow::Borrowed(x) => Bytes::from(x),
     };
 
-    #[cfg(feature = "http" )] let http_client  = HttpClient ::new(          ).await;
+    #[cfg(feature = "http" )] let http_client  = HttpClient::default();
     #[cfg(feature = "cache")] let cache_client = CacheClient::new(args.cache).await;
 
     let bot = Bot {

@@ -163,7 +163,7 @@ impl Args {
 
         let secrets = Secrets::load_or_default(self.secrets)?;
 
-        #[cfg(feature = "http" )] let http_client  = HttpClient ::new(          ).await;
+        #[cfg(feature = "http" )] let http_client  = HttpClient::default();
         #[cfg(feature = "cache")] let cache_client = CacheClient::new(self.cache).await;
 
         let addr = std::net::SocketAddr::new(self.ip, self.port);

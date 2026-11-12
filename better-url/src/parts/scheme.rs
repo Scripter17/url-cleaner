@@ -31,7 +31,7 @@ impl<'a> Scheme<'a> {
     /** [`SchemeDetails::is_special_not_file`]. */ pub fn is_special_not_file(&self) -> bool {self.details.is_special_not_file()}
     /** [`SchemeDetails::is_non_special`].      */ pub fn is_non_special     (&self) -> bool {self.details.is_non_special     ()}
 
-    /** [`SchemeDetails::default_port`].     */ pub fn default_port    (&self) -> Option<Port<'static>> {self.details.default_port    ()}
+    /** [`SchemeDetails::default_port`].     */ pub fn default_port    (&self) -> Option<Port         > {self.details.default_port    ()}
     /** [`SchemeDetails::default_port_num`]  */ pub fn default_port_num(&self) -> Option<u16          > {self.details.default_port_num()}
     /** [`SchemeDetails::default_port_str`]. */ pub fn default_port_str(&self) -> Option<&'static str > {self.details.default_port_str()}
 
@@ -59,9 +59,24 @@ impl<'a> Scheme<'a> {
 
 
 
+impl<'a> TryFrom<Cow<'a, str>> for Scheme<'a> {
+    type Error = InvalidScheme;
+
+    #[inline]
+    fn try_from(value: Cow<'a, str>) -> Result<Self, Self::Error> {
+        let (_, value, details) = make_scheme(value)?;
+
+        Ok(Self {
+            scheme : value,
+            details,
+        })
+    }
+}
+
 impl<'a> TryFrom<Cow<'a, [u8]>> for Scheme<'a> {
     type Error = InvalidScheme;
 
+    #[inline]
     fn try_from(value: Cow<'a, [u8]>) -> Result<Self, Self::Error> {
         let (_, value, details) = make_scheme_bytes(value)?;
 

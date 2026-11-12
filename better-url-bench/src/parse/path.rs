@@ -48,18 +48,18 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FilePath          ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialNotFilePath::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialPath    ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| OpaquePath        ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FilePath          ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialNotFilePath::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialPath    ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| OpaquePath        ::new(&*value)));
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FilePathSegments          ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialNotFilePathSegments::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialPathSegments    ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FilePathSegments          ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialNotFilePathSegments::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialPathSegments    ::new(&*value)));
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FilePathSegment          ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialNotFilePathSegment::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialPathSegment    ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FilePathSegment          ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialNotFilePathSegment::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialPathSegment    ::new(&*value)));
 
             println!();
         }

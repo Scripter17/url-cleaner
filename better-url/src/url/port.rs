@@ -1,4 +1,4 @@
-//! [`Port`] and co..
+//! The [`Port`] and co.
 
 use crate::prelude::*;
 
@@ -48,9 +48,9 @@ impl BetterUrl {
     }
 
     /// The [`MaybePort`].
-    pub fn port(&self) -> MaybePort<'_> {
+    pub fn port(&self) -> MaybePort {
         unsafe {
-            MaybePort::new_unchecked(self.port_str().zip(self.port_num()))
+            MaybePort::from_parts(self.port_str().zip(self.port_num()))
         }
     }
 
@@ -62,8 +62,8 @@ impl BetterUrl {
     ///
     /// If the URL would become too long, returns the error [`TooLong`].
     #[expect(clippy::missing_panics_doc, reason = "Shouldn't be possible.")]
-    pub fn set_port<'a, T: TryInto<MaybePort<'a>>>(&mut self, value: T) -> Result<(), SetPortError> where InvalidPort: From<T::Error> {
-        let new = value.try_into().map_err(InvalidPort::from)?;
+    pub fn set_port<T: TryInto<MaybePort>>(&mut self, value: T) -> Result<(), SetPortError> {
+        let new = value.try_into().map_err(|_| InvalidPort)?;
 
         if self.cannot_have_userinfo_or_port() {
             Err(SetPortError::CantHavePort)?;

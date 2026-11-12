@@ -45,7 +45,9 @@ However, there are two main concerns when using URL Cleaner:
 
   - It is generally better to let URL Cleaner expand redirects than your browser, since URL Cleaner doesn't send or accept cookies and caches redirects for future use.
 
-  - To use a proxy, set the `ALL_PROXY` environment variable to, for example, `socks5://127.0.0.1:9150`.
+  - To use a proxy, set the `URLC_PROXY` environment variable to, for example, `socks5://127.0.0.1:9150`.
+
+    - Please note that for versions 0.12.0 and below, the environment variable to set is `ALL_PROXY`.
 
   - To tell the Bundled Cleaner to not make HTTP requests, set the `no_network` Params Var in a ParamsDiff/Profile.
 

@@ -36,11 +36,11 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| Fragment            ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FragmentQuery       ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FragmentQuerySegment::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FragmentQueryName   ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| FragmentQueryValue  ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| Fragment            ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQuery       ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQuerySegment::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQueryName   ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQueryValue  ::new(&*value)));
 
             println!();
         }

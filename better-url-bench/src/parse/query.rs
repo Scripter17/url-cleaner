@@ -46,20 +46,20 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialQuery          ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialQuery       ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQuery          ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQuery       ::new(&*value)));
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialQuerySegment   ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialQuerySegment::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQuerySegment   ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQuerySegment::new(&*value)));
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialQueryName      ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialQueryName   ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQueryName      ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQueryName   ::new(&*value)));
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| SpecialQueryValue     ::new(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| NonSpecialQueryValue  ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQueryValue     ::new(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQueryValue  ::new(&*value)));
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| better_url::util::encode_query_part(&*value)));
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| better_url::util::decode_query_part(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| better_url::util::encode_query_part(&*value)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| better_url::util::decode_query_part(&*value)));
 
             println!();
         }

@@ -7,135 +7,9 @@ use crate::prelude::*;
 /// Search for a substring.
 ///
 /// Defaults to [`Self::Anywhere`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq, Suitability)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, Hash, Suitability)]
 #[serde(deny_unknown_fields)]
 pub enum StringLocation {
-    /// Always satisfied.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(StringLocation::Always.check("a", "b").unwrap());
-    /// ```
-    Always,
-    /// Never satisfied.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(!StringLocation::Never.check("a", "a").unwrap());
-    /// ```
-    Never,
-    /// Always returns the error [`StringLocationError::ExplicitError`] with the included message.
-    /// # Errors
-    /// Always returns the error [`StringLocationError::ExplicitError`].
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// StringLocation::Error("aaa".to_string()).check("a", "a").unwrap_err();
-    /// ```
-    Error(String),
-
-
-
-    /// Swap the haystack and the needle.
-    Swap(Box<Self>),
-
-    // Logic
-
-    /// Inverts the satisfaction of the contained [`Self`].
-    /// # Errors
-    /// If [`Self::check`] returns an error, that error is returned.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(!StringLocation::Not(Box::new(StringLocation::Anywhere)).check("abc", "a").unwrap());
-    /// ```
-    Not(Box<Self>),
-    /// Satisfied if all contained [`Self`]s are satisfied.
-    /// # Errors
-    /// If any call to [`Self::check`] returns an error, that error is returned.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(StringLocation::All(vec![
-    ///     StringLocation::Start,
-    ///     StringLocation::End
-    /// ]).check("abcba", "a").unwrap());
-    /// ```
-    All(Vec<Self>),
-    /// Satisfied if any contained [`Self`] is satisfied.
-    /// # Errors
-    /// If any call to [`Self::check`] returns an error, that error is returned.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(StringLocation::Any(vec![
-    ///     StringLocation::Start,
-    ///     StringLocation::End
-    /// ]).check("cba", "a").unwrap());
-    /// ```
-    Any(Vec<Self>),
-
-    // Error handling
-
-    /// Satisfied if the contained [`Self`] is satisfied or errors.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(StringLocation::ErrorToSatisfied(Box::new(StringLocation::Error("".to_string()))).check("a", "a").unwrap());
-    /// ```
-    ErrorToSatisfied(Box<Self>),
-    /// Satisfied if the contained [`Self`] is satisfied.
-    ///
-    /// Unsatisfied if the contained [`Self`] errors.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(!StringLocation::ErrorToUnsatisfied(Box::new(StringLocation::Error("".to_string()))).check("a", "a").unwrap());
-    /// ```
-    ErrorToUnsatisfied(Box<Self>),
-    /// If [`Self::TryElse::try`]'s call to [`Self::check`] returns an error, return the value of [`Self::TryElse::else`].
-    /// # Errors
-    /// If both calls to [`Self::check`] return errors, both errors are returned.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(StringLocation::TryElse {
-    ///     r#try : Box::new(StringLocation::Error("".to_string())),
-    ///     r#else: Box::new(StringLocation::Always)
-    /// }.check("a", "a").unwrap());
-    /// ```
-    TryElse {
-        /// The [`Self`] to try first.
-        r#try: Box<Self>,
-        /// The [`Self`] to try if [`Self::TryElse::try`] returns an error.
-        r#else: Box<Self>,
-    },
-    /// Return the first non-error value.
-    /// # Errors
-    /// If all calls to [`Self::check`] return errors, the last error is returned. In the future this should be changed to return all errors.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!(StringLocation::FirstNotError(vec![
-    ///     StringLocation::Error("".to_string()),
-    ///     StringLocation::Error("".to_string()),
-    ///     StringLocation::Always
-    /// ]).check("a", "a").unwrap());
-    /// ```
-    FirstNotError(Vec<Self>),
-
-    // Other
-
     /// Satisfied if the needle exists anywhere in the haystack.
     /// # Examples
     /// ```
@@ -251,86 +125,25 @@ pub enum StringLocation {
     /// assert!( StringLocation::Before(4).check("#abc#", "abc").unwrap());
     /// ```
     Before(isize),
-    /// Satisfied if the haystack is equal to the needle.
-    /// # Examples
-    /// ```
-    /// use url_cleaner_engine::prelude::*;
-    ///
-    /// assert!( StringLocation::Equals.check( "abc" , "abc").unwrap());
-    /// assert!(!StringLocation::Equals.check("#abc" , "abc").unwrap());
-    /// assert!(!StringLocation::Equals.check( "abc#", "abc").unwrap());
-    /// assert!(!StringLocation::Equals.check("#abc#", "abc").unwrap());
-    /// ```
-    Equals,
 }
 
 impl StringLocation {
     /// Checks if `needle` occurs in `haystack` at the specified location.
     /// # Errors
     /// See each variant of [`Self`] for when each variant returns an error.
-    pub fn check(&self, haystack: &str, needle: &str) -> Result<bool, StringLocationError> {
+    pub fn check(self, haystack: &str, needle: &str) -> Result<bool, StringLocationError> {
         Ok(match self {
-            Self::Always => true,
-            Self::Never => false,
-            Self::Error(msg) => Err(ExplicitError(msg.clone()))?,
-
-            Self::Swap(location) => location.check(needle, haystack)?,
-
-            // Logic.
-
-            Self::All(locations) => {
-                for location in locations {
-                    if !location.check(haystack, needle)? {
-                        return Ok(false);
-                    }
-                }
-                true
-            },
-            Self::Any(locations) => {
-                for location in locations {
-                    if location.check(haystack, needle)? {
-                        return Ok(true);
-                    }
-                }
-                false
-            },
-            Self::Not(location) => !location.check(haystack, needle)?,
-
-            // Error handling.
-
-            Self::ErrorToSatisfied  (location) => location.check(haystack, needle).unwrap_or(true),
-            Self::ErrorToUnsatisfied(location) => location.check(haystack, needle).unwrap_or(false),
-            Self::TryElse{r#try, r#else} => match r#try.check(haystack, needle) {
-                Ok(x) => x,
-                Err(try_error) => match r#else.check(haystack, needle) {
-                    Ok(x) => x,
-                    Err(else_error) => Err(TryElseError {try_error, else_error})?
-                }
-            },
-            Self::FirstNotError(locations) => {
-                let mut result = Ok(false); // Initial value doesn't mean anything.
-                for location in locations {
-                    result = location.check(haystack, needle);
-                    if result.is_ok() {return result}
-                }
-                result?
-            }
-
-            // Other.
-
             Self::Anywhere => haystack.contains(needle),
 
-            Self::Start            => haystack.starts_with(needle),
-            Self::StartsAt (start) => haystack.get((Bound::Included(neg_index(*start, haystack.len()).ok_or(StringLocationError::InvalidIndex)?), Bound::Unbounded)).ok_or(StringLocationError::InvalidSlice)?.starts_with(needle),
-            Self::AtOrAfter(start) => haystack.get((Bound::Included(neg_index(*start, haystack.len()).ok_or(StringLocationError::InvalidIndex)?), Bound::Unbounded)).ok_or(StringLocationError::InvalidSlice)?.contains(needle),
-            Self::After    (start) => haystack.get((Bound::Excluded(neg_index(*start, haystack.len()).ok_or(StringLocationError::InvalidIndex)?), Bound::Unbounded)).ok_or(StringLocationError::InvalidSlice)?.contains(needle),
+            Self::Start         => haystack.starts_with(needle),
+            Self::StartsAt  (x) => haystack.get((Bound::Included(neg_index(x, haystack.len()).ok_or(StringLocationError::InvalidIndex)?), Bound::Unbounded)).ok_or(StringLocationError::InvalidSlice)?.starts_with(needle),
+            Self::AtOrAfter (x) => haystack.get((Bound::Included(neg_index(x, haystack.len()).ok_or(StringLocationError::InvalidIndex)?), Bound::Unbounded)).ok_or(StringLocationError::InvalidSlice)?.contains   (needle),
+            Self::After     (x) => haystack.get((Bound::Excluded(neg_index(x, haystack.len()).ok_or(StringLocationError::InvalidIndex)?), Bound::Unbounded)).ok_or(StringLocationError::InvalidSlice)?.contains   (needle),
 
-            Self::End              => haystack.ends_with(needle),
-            Self::EndsAt    (end)  => haystack.get((Bound::Unbounded, Bound::Included(neg_index(*end, haystack.len()).ok_or(StringLocationError::InvalidIndex)?))).ok_or(StringLocationError::InvalidSlice)?.ends_with(needle),
-            Self::BeforeOrAt(end)  => haystack.get((Bound::Unbounded, Bound::Included(neg_index(*end, haystack.len()).ok_or(StringLocationError::InvalidIndex)?))).ok_or(StringLocationError::InvalidSlice)?.contains(needle),
-            Self::Before    (end)  => haystack.get((Bound::Unbounded, Bound::Excluded(neg_index(*end, haystack.len()).ok_or(StringLocationError::InvalidIndex)?))).ok_or(StringLocationError::InvalidSlice)?.contains(needle),
-
-            Self::Equals => haystack==needle,
+            Self::End           => haystack.ends_with(needle),
+            Self::EndsAt    (x) => haystack.get((Bound::Unbounded, Bound::Included(neg_index(x, haystack.len()).ok_or(StringLocationError::InvalidIndex)?))).ok_or(StringLocationError::InvalidSlice)?.ends_with  (needle),
+            Self::BeforeOrAt(x) => haystack.get((Bound::Unbounded, Bound::Included(neg_index(x, haystack.len()).ok_or(StringLocationError::InvalidIndex)?))).ok_or(StringLocationError::InvalidSlice)?.contains   (needle),
+            Self::Before    (x) => haystack.get((Bound::Unbounded, Bound::Excluded(neg_index(x, haystack.len()).ok_or(StringLocationError::InvalidIndex)?))).ok_or(StringLocationError::InvalidSlice)?.contains   (needle),
         })
     }
 }

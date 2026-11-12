@@ -3,12 +3,6 @@
 use crate::prelude::*;
 
 /// Either a [`SpecialSchemeDetails`] or a [`NonSpecialSchemeDetails`].
-/// # Examples
-/// ```
-/// use better_url::prelude::*;
-///
-/// assert_eq!(std::mem::size_of::<SchemeDetails>(), 1);
-/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -18,44 +12,108 @@ pub enum SchemeDetails {
 }
 
 impl SchemeDetails {
-    /** [`FileSchemeDetails`].                  */ pub const FILE       : Self = Self::Special(SpecialSchemeDetails::File          (FileSchemeDetails                 ));
-    /** [`SpecialNotFileSchemeDetails::Http`].  */ pub const HTTP       : Self = Self::Special(SpecialSchemeDetails::SpecialNotFile(SpecialNotFileSchemeDetails::Http ));
-    /** [`SpecialNotFileSchemeDetails::Https`]. */ pub const HTTPS      : Self = Self::Special(SpecialSchemeDetails::SpecialNotFile(SpecialNotFileSchemeDetails::Https));
-    /** [`SpecialNotFileSchemeDetails::Ws`].    */ pub const WS         : Self = Self::Special(SpecialSchemeDetails::SpecialNotFile(SpecialNotFileSchemeDetails::Ws   ));
-    /** [`SpecialNotFileSchemeDetails::Wss`].   */ pub const WSS        : Self = Self::Special(SpecialSchemeDetails::SpecialNotFile(SpecialNotFileSchemeDetails::Wss  ));
-    /** [`SpecialNotFileSchemeDetails::Ftp`].   */ pub const FTP        : Self = Self::Special(SpecialSchemeDetails::SpecialNotFile(SpecialNotFileSchemeDetails::Ftp  ));
-    /** [`NonSpecialSchemeDetails`].            */ pub const NON_SPECIAL: Self = Self::NonSpecial(NonSpecialSchemeDetails);
-
-    /// Parse a scheme literal.
+    /// Parse a [`Scheme`] literal.
     /// # Errors
-    /// If `value` is an invalid scheme literal, returns the error [`InvalidScheme`].
-    pub fn new(value: &str) -> Result<Self, InvalidScheme> {
-        Ok(match value {
-            "http"  => Self::HTTP ,
-            "https" => Self::HTTPS,
-            "ws"    => Self::WS   ,
-            "wss"   => Self::WSS  ,
-            "ftp"   => Self::FTP  ,
-            "file"  => Self::FILE ,
-            _       => match is_valid_scheme_literal(value) {
-                true  => Self::NON_SPECIAL,
-                false => Err(InvalidScheme)?,
-            },
-        })
-    }
-
-    /// Parse a scheme literal without validity checks.
-    pub fn new_unchecked(value: &str) -> Self {
-        match value {
-            "http"  => Self::HTTP       ,
-            "https" => Self::HTTPS      ,
-            "ws"    => Self::WS         ,
-            "wss"   => Self::WSS        ,
-            "ftp"   => Self::FTP        ,
-            "file"  => Self::FILE       ,
-            _       => Self::NON_SPECIAL,
+    /// If `value` is not a valid schme literal, returns the error [`InvalidScheme`].
+    pub const fn parse(value: &str) -> Result<Self, InvalidScheme> {
+        match SpecialSchemeDetails::parse(value) {
+            Ok(d) => Ok(Self::Special(d)),
+            Err(_) => match Self::check(value) {
+                Ok (()) => Ok(Self::NON_SPECIAL),
+                Err(e ) => Err(e),
+            }
         }
     }
+
+    /// Parse a [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid schme input, returns the error [`InvalidScheme`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// assert_eq!(SchemeDetails::parse_input("file"       ).unwrap(), (false, SchemeDetails::FILE       ));
+    /// assert_eq!(SchemeDetails::parse_input("FILE"       ).unwrap(), (true , SchemeDetails::FILE       ));
+    ///
+    /// assert_eq!(SchemeDetails::parse_input("https"      ).unwrap(), (false, SchemeDetails::HTTPS      ));
+    /// assert_eq!(SchemeDetails::parse_input("HTTPS"      ).unwrap(), (true , SchemeDetails::HTTPS      ));
+    ///
+    /// assert_eq!(SchemeDetails::parse_input("non-special").unwrap(), (false, SchemeDetails::NON_SPECIAL));
+    /// assert_eq!(SchemeDetails::parse_input("NON-SPECIAL").unwrap(), (true , SchemeDetails::NON_SPECIAL));
+    /// ```
+    pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidScheme> {
+        match SpecialSchemeDetails::parse_input(value) {
+            Ok((c, d)) => Ok((c, Self::Special(d))),
+            Err(_) => match Self::check_input(value) {
+                Ok (c) => Ok((c, Self::NON_SPECIAL)),
+                Err(e) => Err(e),
+            }
+        }
+    }
+
+    /// Check if `value` is a valid scheme literal.
+    /// # Errors
+    /// If `value` is not a valid schme literal, returns the error [`InvalidScheme`].
+    pub const fn check(value: &str) -> Result<(), InvalidScheme> {
+        match value.as_bytes() {
+            [] => Err(InvalidScheme),
+            &[first, ref rest @ ..] => {
+                let mut class = SCHEME_PATH_BYTE_CLASS_DATA[first as usize];
+
+                if class & 0b0101_0000 != 0 {
+                    return Err(InvalidScheme);
+                }
+
+                let mut i = 0;
+                while i < rest.len() {
+                    class |= SCHEME_PATH_BYTE_CLASS_DATA[rest[i] as usize];
+                    i += 1;
+                }
+
+                if class & 0b0110_0000 != 0 {
+                    return Err(InvalidScheme);
+                }
+
+                Ok(())
+            }
+        }
+    }
+
+    /// Check if `value` is a valid scheme input and if it needs to be lowercased.
+    /// # Errors
+    /// If `value` is not a valid schme input, returns the error [`InvalidScheme`].
+    pub const fn check_input(value: &str) -> Result<bool, InvalidScheme> {
+        match value.as_bytes() {
+            [] => Err(InvalidScheme),
+            &[first, ref rest @ ..] => {
+                let mut class = SCHEME_PATH_BYTE_CLASS_DATA[first as usize];
+
+                if class & 0b0001_0000 != 0 {
+                    return Err(InvalidScheme);
+                }
+
+                let mut i = 0;
+                while i < rest.len() {
+                    class |= SCHEME_PATH_BYTE_CLASS_DATA[rest[i] as usize];
+                    i += 1;
+                }
+
+                if class & 0b0010_0000 != 0 {
+                    return Err(InvalidScheme);
+                }
+
+                Ok(class & 0b0100_0000 != 0)
+            }
+        }
+    }
+
+    /** [`FileSchemeDetails`].                  */ pub const FILE       : Self = Self::Special   (SpecialSchemeDetails   ::File          (FileSchemeDetails                 ));
+    /** [`SpecialNotFileSchemeDetails::Http`].  */ pub const HTTP       : Self = Self::Special   (SpecialSchemeDetails   ::SpecialNotFile(SpecialNotFileSchemeDetails::Http ));
+    /** [`SpecialNotFileSchemeDetails::Https`]. */ pub const HTTPS      : Self = Self::Special   (SpecialSchemeDetails   ::SpecialNotFile(SpecialNotFileSchemeDetails::Https));
+    /** [`SpecialNotFileSchemeDetails::Ws`].    */ pub const WS         : Self = Self::Special   (SpecialSchemeDetails   ::SpecialNotFile(SpecialNotFileSchemeDetails::Ws   ));
+    /** [`SpecialNotFileSchemeDetails::Wss`].   */ pub const WSS        : Self = Self::Special   (SpecialSchemeDetails   ::SpecialNotFile(SpecialNotFileSchemeDetails::Wss  ));
+    /** [`SpecialNotFileSchemeDetails::Ftp`].   */ pub const FTP        : Self = Self::Special   (SpecialSchemeDetails   ::SpecialNotFile(SpecialNotFileSchemeDetails::Ftp  ));
+    /** [`NonSpecialSchemeDetails`].            */ pub const NON_SPECIAL: Self = Self::NonSpecial(NonSpecialSchemeDetails                                                    );
 
     /// The [`SchemeType`].
     pub const fn r#type(self) -> SchemeType {
@@ -82,8 +140,18 @@ impl SchemeDetails {
 
 
 
+    /// [`SpecialSchemeDetails::as_str`].
+    pub const fn as_known_str(self) -> Option<&'static str> {
+        match self {
+            Self::Special   (x) => Some(x.as_str()),
+            Self::NonSpecial(_) => None,
+        }
+    }
+
+
+
     /// [`SpecialSchemeDetails::default_port`].
-    pub fn default_port(self) -> Option<Port<'static>> {
+    pub const fn default_port(self) -> Option<Port> {
         match self {
             Self::Special   (x) => x.default_port(),
             Self::NonSpecial(_) => None,
@@ -116,7 +184,7 @@ impl FromStr for SchemeDetails {
     type Err = InvalidScheme;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Self::new(s)
+        Self::parse(s)
     }
 }
 
@@ -124,6 +192,6 @@ impl TryFrom<&str> for SchemeDetails {
     type Error = InvalidScheme;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        Self::new(value)
+        Self::parse(value)
     }
 }

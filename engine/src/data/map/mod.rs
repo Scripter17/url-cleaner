@@ -10,7 +10,7 @@ pub use source::*;
 pub use iter::*;
 pub use into_iter::*;
 
-/// A `FxHashMap<Option<String>, T>` that allows indexing with `Option<&str>`.
+/// Effectively a `FxHashMap<Option<String>, T>` that allows indexing with `Option<&str>`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Suitability)]
 #[serde(deny_unknown_fields)]
 pub struct Map<T> {

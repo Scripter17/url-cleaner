@@ -171,3 +171,16 @@ impl<'a> TryFrom<Ipv4Host<'a>> for NonSpecialHost<'a> {
         Err(value)
     }
 }
+
+
+
+impl PartialEq<Ipv6Addr> for NonSpecialHost<'_> {
+    fn eq(&self, other: &Ipv6Addr) -> bool {
+        match self {
+            Self::Ipv6(x) => x == other,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<NonSpecialHost<'_>> for Ipv6Addr {fn eq(&self, other: &NonSpecialHost<'_>) -> bool {other == self}}

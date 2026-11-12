@@ -188,3 +188,37 @@ impl<'a> TryFrom<OpaqueHost<'a>> for FileHost<'a> {
         Err(value)
     }
 }
+
+
+
+impl PartialEq<Ipv4Addr> for FileHost<'_> {
+    fn eq(&self, other: &Ipv4Addr) -> bool {
+        match self {
+            Self::Ipv4(x) => x == other,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<Ipv6Addr> for FileHost<'_> {
+    fn eq(&self, other: &Ipv6Addr) -> bool {
+        match self {
+            Self::Ipv6(x) => x == other,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<IpAddr> for FileHost<'_> {
+    fn eq(&self, other: &IpAddr) -> bool {
+        match (self, other) {
+            (Self::Ipv4(x), IpAddr::V4(y)) => x == y,
+            (Self::Ipv6(x), IpAddr::V6(y)) => x == y,
+            _ => false
+        }
+    }
+}
+
+impl PartialEq<FileHost<'_>> for Ipv4Addr {fn eq(&self, other: &FileHost<'_>) -> bool {other == self}}
+impl PartialEq<FileHost<'_>> for Ipv6Addr {fn eq(&self, other: &FileHost<'_>) -> bool {other == self}}
+impl PartialEq<FileHost<'_>> for IpAddr   {fn eq(&self, other: &FileHost<'_>) -> bool {other == self}}

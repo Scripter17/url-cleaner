@@ -52,6 +52,8 @@ pub async fn clean(state: &'static State, job_config: JobConfig, clean_payload: 
         cleaner,
         secrets: &state.secrets,
         thread_hider: job_config.hide_threads.then(Default::default),
+        #[cfg(any(feature = "http", feature = "cache"))]
+        runtime_handle: tokio::runtime::Handle::current(),
         #[cfg(feature = "http")]
         http_client: state.http_client.as_ref().filter(|_| job_config.http),
         #[cfg(feature = "cache")]

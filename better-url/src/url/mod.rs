@@ -34,7 +34,7 @@ mod fragment;
 ///
 /// Primarily, this involves getters doing stupid things to avoid ever returning [`None`] and setters doing pointless pre-processing to compensate for javascript being awful.
 ///
-/// Generally, you should stick to the non-canon APIs since they're just better, but if you need them the canon APIs are provided.
+/// Generally, you should stick to the non-canon APIs since they're just better, but if you need them they're there.
 ///
 /// For example:
 ///
@@ -69,7 +69,7 @@ impl BetterUrl {
         Self {serialization, details}
     }
 
-    /// Turn into the inner [`String`] and [`DenseUrlDetails`].
+    /// Turn into the inner [`UrlString`] and [`DenseUrlDetails`].
     pub fn into_parts(self) -> (UrlString, DenseUrlDetails) {
         (self.serialization, self.details)
     }
@@ -128,6 +128,7 @@ impl BetterUrl {
 impl TryFrom<Cow<'_, [u8]>> for BetterUrl {
     type Error = InvalidUrl;
 
+    #[inline]
     fn try_from(value: Cow<'_, [u8]>) -> Result<Self, Self::Error> {
         Self::new_bytes(value)
     }
@@ -136,19 +137,20 @@ impl TryFrom<Cow<'_, [u8]>> for BetterUrl {
 impl FromStr for BetterUrl {
     type Err = InvalidUrl;
 
+    #[inline]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         s.try_into()
     }
 }
 
-impl                 TryFrom<Cow<'_, str>> for BetterUrl {type Error = InvalidUrl; fn try_from(value: Cow<'_, str>) -> Result<Self, Self::Error> {Self::new_str(value)}}
-impl                 TryFrom<&str        > for BetterUrl {type Error = InvalidUrl; fn try_from(value: &str        ) -> Result<Self, Self::Error> {Cow::Borrowed     (   value           ).try_into()}}
-impl                 TryFrom< String     > for BetterUrl {type Error = InvalidUrl; fn try_from(value: String      ) -> Result<Self, Self::Error> {Cow::<str>::Owned (   value           ).try_into()}}
-impl                 TryFrom<&String     > for BetterUrl {type Error = InvalidUrl; fn try_from(value: &String     ) -> Result<Self, Self::Error> {Cow::Borrowed     (&**value           ).try_into()}}
-impl                 TryFrom<&[u8   ]    > for BetterUrl {type Error = InvalidUrl; fn try_from(value: &[u8   ]    ) -> Result<Self, Self::Error> {Cow::Borrowed     (   value           ).try_into()}}
-impl<const N: usize> TryFrom<&[u8; N]    > for BetterUrl {type Error = InvalidUrl; fn try_from(value: &[u8; N]    ) -> Result<Self, Self::Error> {Cow::Borrowed     (   value.as_slice()).try_into()}}
-impl                 TryFrom< Vec<u8>    > for BetterUrl {type Error = InvalidUrl; fn try_from(value: Vec<u8>     ) -> Result<Self, Self::Error> {Cow::<[u8]>::Owned(   value           ).try_into()}}
-impl                 TryFrom<&Vec<u8>    > for BetterUrl {type Error = InvalidUrl; fn try_from(value: &Vec<u8>    ) -> Result<Self, Self::Error> {Cow::Borrowed     (&**value           ).try_into()}}
+impl                 TryFrom<Cow<'_, str>> for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: Cow<'_, str>) -> Result<Self, Self::Error> {Self::new_str(value)}}
+impl                 TryFrom<&str        > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: &str        ) -> Result<Self, Self::Error> {Cow::Borrowed     (   value           ).try_into()}}
+impl                 TryFrom< String     > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: String      ) -> Result<Self, Self::Error> {Cow::<str>::Owned (   value           ).try_into()}}
+impl                 TryFrom<&String     > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: &String     ) -> Result<Self, Self::Error> {Cow::Borrowed     (&**value           ).try_into()}}
+impl                 TryFrom<&[u8   ]    > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: &[u8   ]    ) -> Result<Self, Self::Error> {Cow::Borrowed     (   value           ).try_into()}}
+impl<const N: usize> TryFrom<&[u8; N]    > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: &[u8; N]    ) -> Result<Self, Self::Error> {Cow::Borrowed     (   value.as_slice()).try_into()}}
+impl                 TryFrom< Vec<u8>    > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: Vec<u8>     ) -> Result<Self, Self::Error> {Cow::<[u8]>::Owned(   value           ).try_into()}}
+impl                 TryFrom<&Vec<u8>    > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: &Vec<u8>    ) -> Result<Self, Self::Error> {Cow::Borrowed     (&**value           ).try_into()}}
 
 
 
@@ -209,7 +211,7 @@ impl Hash for BetterUrl {
 
 impl std::fmt::Display for BetterUrl {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "{}", self.as_str())
+        formatter.write_str(self.as_str())
     }
 }
 

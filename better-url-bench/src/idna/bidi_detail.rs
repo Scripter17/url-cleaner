@@ -20,7 +20,7 @@ impl Args {
         for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2?}", self.basic_bench_thing.bench(|| BidiDetail::parse(&line)));
+            print!("\t{:.2}", self.basic_bench_thing.bench(|| BidiDetail::parse(&line)));
 
             println!();
         }

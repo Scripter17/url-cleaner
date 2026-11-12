@@ -84,7 +84,7 @@ impl BetterUrl {
     /// # Errors
     /// If the URL would become too long, returns the error [`TooLong`].
     #[expect(clippy::missing_panics_doc, reason = "Shouldn't be possible.")]
-    pub fn set_password<'a, T: Into<Username<'a>>>(&mut self, value: T) -> Result<(), SetUsernameError> {
+    pub fn set_password<'a, T: Into<Password<'a>>>(&mut self, value: T) -> Result<(), SetPasswordError> {
         let new = value.into();
 
         if self.cannot_have_userinfo_or_port() {

@@ -26,12 +26,12 @@ use crate::prelude::*;
 /// }}
 /// "#).unwrap();
 ///
-/// assert_eq!(x.get(&ts, None).unwrap().unwrap(), "https://www.cnn.com/2024/06/14/health/fatherhood-good-for-dads-wellness?utm_source=cnn_Five+Things+for+Sunday%2C+June+15%2C+2025&utm_medium=email&bt_ee=2neJ2KeOJeieCBQVphM%2FPMBjxKqXyG8iHecCU4ycF%2B%2FnXHBdE%2F%2BeaVtIkfRrrDJc&bt_ts=1749992514510");
+/// assert_eq!(x.get_temp(&ts, None).unwrap().unwrap(), "https://www.cnn.com/2024/06/14/health/fatherhood-good-for-dads-wellness?utm_source=cnn_Five+Things+for+Sunday%2C+June+15%2C+2025&utm_medium=email&bt_ee=2neJ2KeOJeieCBQVphM%2FPMBjxKqXyG8iHecCU4ycF%2B%2FnXHBdE%2F%2BeaVtIkfRrrDJc&bt_ts=1749992514510");
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Suitability)]
 #[serde(deny_unknown_fields)]
 pub enum RegexExpansion {
-    /// [`StringSource::get`].
+    /// [`StringSource::get_temp`].
     ///
     /// Does NOT do [`regex::Captures::expand`].
     String(StringSource),
@@ -43,7 +43,7 @@ pub enum RegexExpansion {
     Get(usize),
     /// [`regex::Captures::name`].
     Name(String),
-    /// Apply [`Self::Modified::modification`] to [`Self::Modified::value`].
+    /// [`Self::expand`] + [`StringModification::apply_temp`].
     Modified {
         /// The [`Self`] to modify.
         value: Box<Self>,
@@ -56,15 +56,15 @@ impl RegexExpansion {
     /// Expand `captures`.
     /// # Errors
     /// See each variant of [`Self`] for details.
-    pub fn expand<'j: 't, 't: 'h, 'h>(&'j self, ts: &'t TaskState<'j>, args: Option<&'j FunctionArgs>, captures: &regex::Captures<'h>) -> Result<Option<Cow<'h, str>>, RegexExpansionError> {
+    pub fn expand<'job: 'long, 'long: 'temp, 'temp>(&'job self, ts: &'temp TaskState<'job, 'long>, args: Option<&'job FunctionArgs>, captures: &regex::Captures<'temp>) -> Result<Option<Cow<'temp, str>>, RegexExpansionError> {
         Ok(match self {
-            Self::String   (x) => x.get(ts, args)?,
-            Self::Join     (x) => Some(x.iter().filter_map(|y| y.expand(ts, args, captures).transpose()).collect::<Result<String, RegexExpansionError>>()?.into()),
+            Self::String   (x) => x.get_temp(ts, args)?,
+            Self::Join     (x) => Some(x.iter().filter_map(|y| y.expand(ts, args, captures).transpose()).collect::<Result<String, _>>()?.into()),
             Self::Get      (x) => captures.get (*x).map(|x| x.as_str().into()),
             Self::Name     (x) => captures.name( x).map(|x| x.as_str().into()),
             Self::Modified {value, modification} => {
                 let mut ret = value.expand(ts, args, captures)?;
-                modification.apply(ts, args, &mut ret)?;
+                modification.apply_temp(ts, args, &mut ret)?;
                 ret
             },
         })

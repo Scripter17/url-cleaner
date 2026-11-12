@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.oses.runner }}
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
     - name: Build
       run: |
@@ -31,7 +31,7 @@ jobs:
         cp target/release/url-cleaner-discord${{ matrix.oses.extension }}     ./
 
     - name: Upload
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
         name: url-cleaner-${{ matrix.oses.name }}
         if-no-files-found: error
@@ -47,6 +47,7 @@ jobs:
           better-url/
           better-url-bench/
           !better-url-bench/data/top100.txt
+          !better-url-bench/data/wikipedia.txt
           !better-url-bench/data/reddit.txt
           engine/
           cli/

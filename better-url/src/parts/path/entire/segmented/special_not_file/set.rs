@@ -5,19 +5,6 @@ use crate::prelude::*;
 // TODO: Optimize relatives.
 
 impl SpecialNotFilePath<'_> {
-    /// [`resolve_special_not_file_path_range`].
-    fn resolve_range<B: RangeBounds<usize>>(&mut self, range: B) -> bool {
-        let mut temp = "/".into();
-
-        std::mem::swap(&mut self.0, &mut temp);
-
-        let (changed, mut temp) = resolve_special_not_file_path_range(temp, range);
-
-        std::mem::swap(&mut self.0, &mut temp);
-
-        changed
-    }
-
     /// Append `value`.
     /// # Examples
     /// ```
@@ -35,7 +22,7 @@ impl SpecialNotFilePath<'_> {
 
         self.0.extend(["/", value.into().as_str()]);
 
-        let _ = self.resolve_range(start..);
+        resolve_special_not_file_path_range(&mut self.0, start..);
 
         true
     }
@@ -56,7 +43,7 @@ impl SpecialNotFilePath<'_> {
 
         self.0.insert_with(0, ["/", new.as_str()]);
 
-        let _ = self.resolve_range(.. 1 + new.len());
+        resolve_special_not_file_path_range(&mut self.0, .. 1 + new.len());
 
         true
     }
@@ -86,7 +73,7 @@ impl SpecialNotFilePath<'_> {
 
                     self.0.replace_substr(old, new.as_str());
 
-                    let _ = self.resolve_range(start .. start + 1 + new.len());
+                    resolve_special_not_file_path_range(&mut self.0, start .. start + 1 + new.len());
 
                     true
                 },
@@ -133,7 +120,7 @@ impl SpecialNotFilePath<'_> {
 
                 self.0.replace_substr(old, new.as_str());
 
-                let _ = self.resolve_range(start .. start + 1 + new.len());
+                resolve_special_not_file_path_range(&mut self.0, start .. start + 1 + new.len());
 
                 true
             },
@@ -179,7 +166,7 @@ impl SpecialNotFilePath<'_> {
 
         self.0.insert_with(i, ["/", new.as_str()]);
 
-        let _ = self.resolve_range(i .. i + 1 + new.len());
+        resolve_special_not_file_path_range(&mut self.0, i .. i + 1 + new.len());
 
         Ok(true)
     }

@@ -40,9 +40,11 @@ pub mod prelude {
     #[cfg(feature = "http" )] pub use super::http::*;
     #[cfg(feature = "cache")] pub use super::cache::*;
 
-    pub use better_url::prelude::*;
-    pub(crate) use better_url::util::*;
+    pub use super::{doc_job, doc_ts};
 
+    pub use better_url::prelude::*;
+
+    pub(crate) use better_url::util::*;
     pub(crate) use super::util::*;
 
     pub(crate) use std::borrow::{Borrow, Cow};
@@ -52,7 +54,7 @@ pub mod prelude {
     pub(crate) use std::io;
     pub(crate) use std::num::NonZero;
 
-    pub(crate) use serde::{Serialize, Deserialize, ser::{Serializer, SerializeSeq, SerializeMap}, de::{self, Deserializer, Visitor, MapAccess, SeqAccess, Error as _}};
+    pub(crate) use serde::{Serialize, Deserialize, ser::{Serializer, SerializeSeq, SerializeMap, SerializeStruct}, de::{self, Deserializer, Visitor, MapAccess, SeqAccess, Error as _}};
     pub(crate) use thiserror::Error;
 
     pub(crate) use rustc_hash::{FxHashMap, FxHashSet};

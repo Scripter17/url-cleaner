@@ -1,7 +1,5 @@
 //! [`Ipv6HostDetails`].
 
-use std::net::Ipv6Addr;
-
 use crate::prelude::*;
 
 /// Details for an [`Ipv6Host`].

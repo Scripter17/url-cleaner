@@ -75,14 +75,14 @@ from_option_cow_bytes!(
 );
 
 try_from_cow_bytes!(
-    Scheme,
-
     NonSpecialHost,
 
     OpaqueHost, EmptyHost
 );
 
-try_from_cow_bytes_or_str!(
+try_from_cow_bytes_and_str!(
+    Scheme,
+
     FileHost, SpecialNotFileHost,
 
     DomainSegments, DomainHost, DomainSegment,
@@ -136,8 +136,6 @@ borrowed!(
     Host, FileHost, SpecialNotFileHost, NonSpecialHost,
     DomainHost, DomainSegment, DomainSegments,
     Ipv4Host, Ipv6Host, OpaqueHost, EmptyHost,
-
-    Port, MaybePort,
 
     Fragment, MaybeFragment
 );

@@ -98,20 +98,13 @@ pub fn make_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<
         }
     }
 
-    let value = match to_encode != 0 || prepend_slash {
+    let mut value = match to_encode != 0 || prepend_slash {
         false => unsafe {cow_bytes_to_str_unchecked(value)},
         true => outline(value, to_encode, prepend_slash),
     };
 
-    let (forwarded_slashes, value) = match class & 2 {
-        0 => (false, value),
-        _ => forward_slashes(value),
-    };
-
-    let (needed_resolve, value) = match class & 12 {
-        0 => (false, value),
-        _ => resolve_file_path(value),
-    };
+    let forwarded_slashes = class &  2 != 0 && forward_slashes  (&mut value);
+    let needed_resolve    = class & 12 != 0 && resolve_file_path(&mut value);
 
     (prepend_slash || to_encode != 0 || forwarded_slashes || needed_resolve, value)
 }
@@ -119,15 +112,20 @@ pub fn make_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<
 
 
 /// [`resolve_non_special_path_range`] with the full range.
-pub fn resolve_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+pub fn resolve_file_path(value: &mut Cow<'_, str>) -> bool {
     resolve_file_path_range(value, ..)
 }
 
 /// Resolve an encoded file path using only the segments in the range of bytes.
 /// # Panics
 /// May or may not panic if the range does not begin with a `/` and/or does not end after the end of a segment.
-pub fn resolve_file_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBounds<usize>>(value: T, range: B) -> (bool, Cow<'a, str>) {
-    let mut value = cow_str_to_bytes(value);
+pub fn resolve_file_path_range<B: RangeBounds<usize>>(value: &mut Cow<'_, str>, range: B) -> bool {
+    let mut temp = Cow::Borrowed("You shouldn't be seeing this.");
+
+    std::mem::swap(&mut temp, value);
+
+    let mut temp = cow_str_to_bytes(temp);
+    
     let mut changed = false;
 
     let start = match range.start_bound() {
@@ -137,42 +135,42 @@ pub fn resolve_file_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBounds<usize>>
     };
 
     let mut after = match range.end_bound() {
-        Bound::Unbounded    => value.len(),
+        Bound::Unbounded    => temp.len(),
         Bound::Included(&x) => x + 1,
         Bound::Excluded(&x) => x,
     };
 
-    assert!(start <= after && after <= value.len());
+    assert!(start <= after && after <= temp.len());
 
-    debug_assert!(start == value.len() || value[start] == b'/');
-    debug_assert!(after == value.len() || value[after] == b'/');
+    debug_assert!(start == temp.len() || temp[start] == b'/');
+    debug_assert!(after == temp.len() || temp[after] == b'/');
 
     let mut i = start;
 
-    if i == 0 && matches!(&*value, [b'/', x, b'|'] | [b'/', x, b'|', b'/', ..] if x.is_ascii_alphabetic()) {
-        value.to_mut()[2] = b':';
+    if i == 0 && matches!(&*temp, [b'/', x, b'|'] | [b'/', x, b'|', b'/', ..] if x.is_ascii_alphabetic()) {
+        temp.to_mut()[2] = b':';
         changed = true;
     }
 
     while i < after {
-        let left = unsafe {value.get_unchecked(..i)};
-        let rest = unsafe {value.get_unchecked(i + 1..)};
+        let left = unsafe {temp.get_unchecked(..i)};
+        let rest = unsafe {temp.get_unchecked(i + 1..)};
 
-        debug_assert_eq!(value[i], b'/');
-        debug_assert!(after == value.len() || value[after] == b'/');
+        debug_assert_eq!(temp[i], b'/');
+        debug_assert!(after == temp.len() || temp[after] == b'/');
 
         if let Some(x) = munch_single_dot_segment(rest) {
             changed = true;
 
             if x.is_empty() {
                 unsafe {
-                    value.truncate_unchecked(i + 1);
+                    temp.truncate_unchecked(i + 1);
                 }
                 break;
             } else {
                 let l = rest.len() + 1 - x.len();
 
-                value.to_mut().drain(i .. i + l);
+                temp.to_mut().drain(i .. i + l);
 
                 after -= l;
             }
@@ -186,26 +184,30 @@ pub fn resolve_file_path_range<'a, T: Into<Cow<'a, str>>, B: RangeBounds<usize>>
 
             if x.is_empty() {
                 unsafe {
-                    value.truncate_unchecked(j + 1);
+                    temp.truncate_unchecked(j + 1);
                 }
                 break;
             } else {
                 let l = rest.len() + 1 - x.len();
 
-                value.to_mut().drain(j .. i + l);
+                temp.to_mut().drain(j .. i + l);
 
                 after -= i + l - j;
             }
 
             i = j;
-        } else if let Some(j) = unsafe {value.get_unchecked(i + 1 .. after)}.memchr(b'/') {
+        } else if let Some(j) = unsafe {temp.get_unchecked(i + 1 .. after)}.memchr(b'/') {
             i += j + 1;
         } else {
             break;
         }
     }
 
-    (changed, unsafe {cow_bytes_to_str_unchecked(value)})
+    let mut temp = unsafe {cow_bytes_to_str_unchecked(temp)};
+
+    std::mem::swap(&mut temp, value);
+
+    changed
 }
 
 
@@ -237,7 +239,9 @@ pub fn special_not_file_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -
 /// assert_eq!(non_special_path_to_file_path("/c:\\..\\def" ), (true , "/c:/def" .into()));
 /// ```
 pub fn non_special_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let (had_backslashes, mut value) = forward_slashes(value);
+    let mut value = value.into();
+
+    let had_backslashes = forward_slashes(&mut value);
 
     match value.as_bytes() {
         [] => (true, "/".into()),
@@ -247,25 +251,27 @@ pub fn non_special_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bo
             }
 
             if had_backslashes {
-                value = resolve_file_path(value).1;
+                resolve_file_path(&mut value);
             }
 
             (true, value)
         },
-        _ => match had_backslashes {
-            true  => (true, resolve_file_path(value).1),
-            false => (false, value)
+        _ => if had_backslashes {
+            resolve_file_path(&mut value);
+            (true, value)
+        } else {
+            (false, value)
         }
     }
 }
 
 /// Convert an [`OpaquePath`] into a [`FilePath`].
 pub fn opaque_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let value = value.into().with_insert_str(0, "/");
+    let mut value = value.into().with_insert_str(0, "/");
 
-    let (_, value) = forward_slashes(value);
+    forward_slashes(&mut value);
 
-    let (_, value) = resolve_file_path(value);
+    resolve_file_path(&mut value);
 
     (true, value)
 }

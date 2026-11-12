@@ -16,7 +16,7 @@ use std::borrow::Cow;
 use clap::Parser;
 use thiserror::Error;
 use bytes::Bytes;
-use tokio::io::AsyncReadExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use url_cleaner_engine::prelude::*;
 
@@ -169,7 +169,8 @@ async fn main() -> Result<(), CliError> {
 
     let (_, context) = JobContext::load_or_default(args.job_context)?;
 
-    #[cfg(feature = "http" )] let http_client  = HttpClient ::new(          ).await;
+    #[cfg(any(feature = "http", feature = "cache"))] let runtime_handle = tokio::runtime::Handle::current();
+    #[cfg(feature = "http" )] let http_client  = HttpClient::default();
     #[cfg(feature = "cache")] let cache_client = CacheClient::new(args.cache).await;
 
     let job = JOB.get_or_init(|| Job {
@@ -177,6 +178,8 @@ async fn main() -> Result<(), CliError> {
         cleaner,
         secrets: SECRETS.get_or_init(|| secrets),
         thread_hider: args.hide_threads.then(Default::default),
+        #[cfg(any(feature = "http", feature = "cache"))]
+        runtime_handle,
         #[cfg(feature = "http")]
         http_client: (!args.no_http).then(|| HTTP_CLIENT.get_or_init(|| http_client)),
         #[cfg(feature = "cache")]
@@ -195,18 +198,22 @@ async fn main() -> Result<(), CliError> {
     let (oss, mut ors) = (0..threads.get()).map(|_| tokio::sync::mpsc::channel::<Cow<'static, str>>(512)).collect::<(Vec<_>, Vec<_>)>();
 
     let input = tokio::spawn(async move {
-        let mut isi = (0..iss.len()).cycle();
+        let mut isi = 0;
 
         for task in args.tasks.into_iter() {
-            iss.get(isi.next().expect("???")).expect("???").send(task.into()).await.expect("The in receiver to still exist.");
+            iss[isi].send(task.into()).await.expect("The in receiver to still exist.");
+            isi = (isi + 1) % iss.len();
         }
 
         if !std::io::stdin().is_terminal() {
-            let stdin = &mut tokio::io::stdin();
-            let mut buf = Vec::new();
+            let mut stdin = tokio::io::stdin();
+            let mut buf   = Vec::new();
+            let mut timer = std::time::Instant::now();
 
-            while tokio::time::timeout(std::time::Duration::from_millis(1), stdin.take(2u64.pow(17)).read_to_end(&mut buf)).await.map(Result::unwrap) != Ok(0) {
-                if let Some(i) = better_url::util::memrchr(&buf, b'\n') {
+            loop {
+                let read = stdin.read_buf(&mut buf).await.expect("???");
+
+                if (read == 0 || buf.len() >= 65_536 || timer.elapsed() >= std::time::Duration::from_millis(1)) && let Some(i) = better_url::util::memrchr(&buf, b'\n') {
                     let bytes = Bytes::copy_from_slice(unsafe {buf.get_unchecked(..i)});
                     buf.drain(..=i);
 
@@ -214,19 +221,21 @@ async fn main() -> Result<(), CliError> {
 
                     for line in lines {
                         if !line.is_empty() {
-                            iss.get(isi.next().expect("???")).expect("???").send(bytes.slice_ref(line)).await.expect("The in receiver to still exist.");
+                            iss[isi].send(bytes.slice_ref(line)).await.expect("The in receiver to still exist.");
+                            isi = (isi + 1) % iss.len();
                         }
                     }
+
+                    timer = std::time::Instant::now();
                 }
-            }
 
-            if buf.ends_with(b"\n") {
-                buf.pop();
-                buf.pop_if(|b| *b == b'\r');
-            }
+                if read == 0 {
+                    if !buf.is_empty() {
+                        iss[isi].send(Bytes::copy_from_slice(&buf)).await.expect("The in receiver to still exist");
+                    }
 
-            if !buf.is_empty() {
-                iss.get(isi.next().expect("???")).expect("???").send(buf.into()).await.expect("The in receiver to still exist");
+                    break;
+                }
             }
         }
     });
@@ -247,34 +256,28 @@ async fn main() -> Result<(), CliError> {
 
     let output = tokio::spawn(async move {
         let mut buf = String::new();
-        let mut ori = (0..ors.len()).cycle();
-        let mut or  = ors.get_mut(ori.next().expect("???")).expect("???");
+        let mut stdout = tokio::io::stdout();
+        let mut i = 0;
 
         loop {
-            match tokio::time::timeout(std::time::Duration::from_millis(1), or.recv()).await {
-                Ok(Some(x)) => {
+            if ors[i].is_empty() && !buf.is_empty() {
+                stdout.write_all(buf.as_bytes()).await.expect("???");
+                buf.clear();
+            }
+
+            match ors[i].recv().await {
+                Some(x) => {
                     buf.push_str(&x);
                     buf.push('\n');
 
-                    if buf.len() >= 2usize.pow(16) {
-                        print!("{buf}");
+                    if buf.len() >= 65_536 {
+                        stdout.write_all(buf.as_bytes()).await.expect("???");
                         buf.clear();
                     }
 
-                    or = ors.get_mut(ori.next().expect("???")).expect("???");
+                    i = (i + 1) % ors.len();
                 },
-                Ok(None) => {
-                    if !buf.is_empty() {
-                        print!("{buf}");
-                    }
-                    break;
-                },
-                Err(_) => {
-                    if !buf.is_empty() {
-                        print!("{buf}");
-                    }
-                    buf.clear();
-                }
+                None => break,
             }
         }
     });

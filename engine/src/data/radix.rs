@@ -5,12 +5,20 @@ use crate::prelude::*;
 /// A known valid [`char::is_digit`] radix.
 ///
 /// Specifically, a [`u8`] between 2 and 36, inclusive.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Suitability)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Suitability)]
 pub struct Radix(NonZero<u8>);
 
 impl Radix {
+    /// Make a new [`Self`].
+    pub const fn new(radix: u8) -> Option<Self> {
+        match radix {
+            2..=36 => Some(Self(unsafe {NonZero::new_unchecked(radix)})),
+            _      => None,
+        }
+    }
+
     /// Get the inner [`u8`].
-    pub fn get(self) -> u8 {
+    pub const fn get(self) -> u8 {
         self.0.get()
     }
 
@@ -33,20 +41,18 @@ impl Radix {
     /// assert!(r36.byte_is_digit(b'z'));
     /// assert!(r36.byte_is_digit(b'Z'));
     /// ```
-    pub fn byte_is_digit(self, b: u8) -> bool {
-        let x = match b {
-            b'0'..=b'9' => b - b'0',
-            b'a'..=b'z' => b - b'a' + 10,
-            b'A'..=b'Z' => b - b'A' + 10,
-            _ => return false
-        };
-
-        x < self.get()
+    pub const fn byte_is_digit(self, b: u8) -> bool {
+        match b {
+            b'0'..=b'9' => b - b'0'      < self.get(),
+            b'a'..=b'z' => b - b'a' + 10 < self.get(),
+            b'A'..=b'Z' => b - b'A' + 10 < self.get(),
+            _           => false
+        }
     }
 
     /// [`char::is_digit`].
-    pub fn char_is_digit(self, c: char) -> bool {
-        c.is_digit(self.get().into())
+    pub const fn char_is_digit(self, c: char) -> bool {
+        c.is_digit(self.get() as u32)
     }
 }
 
@@ -60,10 +66,7 @@ impl TryFrom<u8> for Radix {
     type Error = InvalidRadix;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        match NonZero::new(value) {
-            Some(x) if (2..=36).contains(&x.get()) => Ok (Self(x)),
-            _                                      => Err(InvalidRadix(value))
-        }
+        Self::new(value).ok_or(InvalidRadix(value))
     }
 }
 
@@ -75,22 +78,20 @@ impl Serialize for Radix {
 
 impl<'de> Deserialize<'de> for Radix {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(RadixVisitor)
-    }
-}
+        struct V;
 
-/// [`Visitor`] for [`Radix`].
-#[derive(Debug)]
-struct RadixVisitor;
+        impl<'de> Visitor<'de> for V {
+            type Value = Radix;
 
-impl<'de> Visitor<'de> for RadixVisitor {
-    type Value = Radix;
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(formatter, "A u8 between 2 and 36, inclusive.")
+            }
 
-    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "A u8 between 2 and 36, inclusive.")
-    }
+            fn visit_u8<E: de::Error>(self, v: u8) -> Result<Self::Value, E> {
+                v.try_into().map_err(E::custom)
+            }
+        }
 
-    fn visit_u8<E: de::Error>(self, v: u8) -> Result<Self::Value, E> {
-        v.try_into().map_err(E::custom)
+        deserializer.deserialize_any(V)
     }
 }

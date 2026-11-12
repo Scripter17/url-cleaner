@@ -18,9 +18,9 @@ pub enum HostPart {
 
 impl HostPart {
     /// Get the part.
-    pub fn get<'a>(self, host: &'a Host<'_>) -> Option<Cow<'a, str>> {
+    pub fn get<'temp>(self, host: &'temp Host<'_>) -> Option<Cow<'temp, str>> {
         Some(match self {
-            Self::Host         => host.as_str().into(),
+            Self::Host => host.as_str().into(),
 
             Self::DomainPrefix => host.domain_prefix_str()?.into(),
             Self::DomainMiddle => host.domain_middle_str()?.into(),
@@ -37,7 +37,7 @@ impl FromStr for HostPart {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
-            "Host"         => Ok(Self::Host),
+            "Host" => Ok(Self::Host),
 
             "DomainPrefix" => Ok(Self::DomainPrefix),
             "DomainMiddle" => Ok(Self::DomainMiddle),

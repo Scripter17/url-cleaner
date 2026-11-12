@@ -14,7 +14,7 @@ pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchange
     let mut body = futures_util::stream::iter(body.next().await).chain(body);
 
     tokio::spawn(async move {
-        let mut isi = (0..iss.len()).cycle();
+        let mut i = 0;
         let mut buf = Vec::new();
 
         while let Some(bytes) = body.next().await.map(Result::unwrap) {
@@ -24,14 +24,16 @@ pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchange
 
             if let Some(last) = lines.next_back() {
                 if !buf.is_empty() {
-                    iss.get(isi.next().expect("???")).expect("???").send(buf.into()).await.expect("The in receiver to still exist.");
+                    iss[i].send(buf.into()).await.expect("The in receiver to still exist.");
+                    i = (i + 1) % iss.len();
                 }
 
                 buf = last.to_vec();
 
                 for line in lines {
                     if !line.is_empty() {
-                        iss.get(isi.next().expect("???")).expect("???").send(bytes.slice_ref(line)).await.expect("The in receiver to still exist.")
+                        iss[i].send(bytes.slice_ref(line)).await.expect("The in receiver to still exist.");
+                        i = (i + 1) % iss.len();
                     }
                 }
             }
@@ -40,7 +42,7 @@ pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchange
         buf.pop_if(|b| *b == b'\r');
 
         if !buf.is_empty() {
-            iss.get(isi.next().expect("???")).expect("???").send(buf.into()).await.expect("The in receiver to still exist");
+            iss[i].send(buf.into()).await.expect("The in receiver to still exist");
         }
     });
 
