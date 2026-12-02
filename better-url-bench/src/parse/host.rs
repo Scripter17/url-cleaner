@@ -1,12 +1,6 @@
 //! Host.
 
-use std::io::BufRead;
-
-use clap::Parser;
-
-use better_url::prelude::*;
-
-use crate::util::BasicBenchThing;
+use crate::prelude::*;
 
 /// Host.
 ///
@@ -37,7 +31,7 @@ use crate::util::BasicBenchThing;
 pub struct Args {
     /// The [`BasicBenchThing`].
     #[command(flatten)]
-    pub basic_bench_thing: BasicBenchThing,
+    pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -46,17 +40,17 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| FileHost          ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialNotFileHost::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialHost    ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| DomainHost        ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| Ipv4Host          ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| Ipv6Host          ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| OpaqueHost        ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| EmptyHost         ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| FileHost          ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| SpecialNotFileHost::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| NonSpecialHost    ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| DomainHost        ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| Ipv4Host          ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| Ipv6Host          ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| OpaqueHost        ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| EmptyHost         ::new(&*value)));
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| url::Host::parse       (& value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| url::Host::parse_opaque(& value)));
+            print!("\t{:.2}", self.bbt.bench(|| url::Host::parse       (& value)));
+            print!("\t{:.2}", self.bbt.bench(|| url::Host::parse_opaque(& value)));
 
             println!();
         }

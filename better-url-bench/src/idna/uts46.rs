@@ -1,8 +1,6 @@
 //! UTS-46 mapping and normalizing.
 
-use clap::Parser;
-
-use crate::util::*;
+use crate::prelude::*;
 
 /// UTS-46 mapping and normalizing.
 #[derive(Debug, Parser)]
@@ -12,7 +10,7 @@ pub struct Args {
 
     /// The [`BasicBenchThing`].
     #[command(flatten)]
-    pub basic_bench_thing: BasicBenchThing,
+    pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -30,14 +28,14 @@ impl Args {
         for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            let burl = self.basic_bench_thing.bench(|| better_url::util::uts46_map_normalize(&*line));
+            let burl = self.bbt.bench(|| better_url::util::uts46_map_normalize(&*line));
             burl_total += burl;
 
             print!("\t{burl:.2}");
 
 
             if self.icu4x {
-                let icu4x = self.basic_bench_thing.bench(|| icu_normalizer.map_normalize(line.chars()).collect::<String>());
+                let icu4x = self.bbt.bench(|| icu_normalizer.map_normalize(line.chars()).collect::<String>());
                 icu4x_total += icu4x;
 
                 let factor       = icu4x       / burl      ;

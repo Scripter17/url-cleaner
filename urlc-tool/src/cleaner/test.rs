@@ -29,7 +29,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cleaner_test() {
+    fn assert_suitability_and_test_offline() {
         Args {
             assert_suitability: true,
             filter: Some("offline".into()),
@@ -141,11 +141,11 @@ impl Args {
                     continue;
                 }
 
-                let (_, cleaned) = job.r#do(test.task).unwrap();
-                assert_eq!(cleaned.to_string(), test.expect.to_string(), "Expectation failed.");
+                let (_, cleaned) = job.r#do(test.task).expect("Cleaning failed.");
+                assert_eq!(cleaned, test.expect, "Expectation failed.");
 
-                let (_, recleaned) = job.r#do(cleaned.clone()).unwrap();
-                assert_eq!(recleaned.to_string(), cleaned.to_string(), "Idempotence failed.");
+                let (_, recleaned) = job.r#do(cleaned).expect("Recleaning failed.");
+                assert_eq!(recleaned, test.expect, "Idempotence failed.");
             }
 
             println!();

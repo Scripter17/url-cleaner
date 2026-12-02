@@ -1,0 +1,24 @@
+[package]
+name         = "url-cleaner-engine-bench"
+version      = "0.13.0-beta"
+edition      = "2024"
+description  = "URL Cleaner Engine benchmarking thingy."
+repository   = "https://github.com/Scripter17/url-cleaner"
+keywords     = []
+categories   = []
+license      = "AGPL-3.0-or-later"
+readme       = "README.md"
+rust-version = "1.98"
+publish      = false
+
+[dependencies]
+# URL Cleaner
+url-cleaner-engine = { version = "0.13.0-beta", path = "../engine" }
+utils              = { version = "0.13.0-beta", path = "../utils"  }
+
+# Other.
+clap  = { version = "4.6.10" , features = ["derive"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread"] }
+
+[lints]
+workspace = true

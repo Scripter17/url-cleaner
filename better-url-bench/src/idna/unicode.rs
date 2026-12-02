@@ -1,8 +1,6 @@
 //! ToUnicode.
 
-use clap::Parser;
-
-use crate::util::*;
+use crate::prelude::*;
 
 /// ToUnicode.
 #[derive(Debug, Parser)]
@@ -11,7 +9,7 @@ pub struct Args {
     /** Compare to Servo's URL crate. */ #[arg(long)] pub servo: bool,
     /** Compare to Ada's URL crate.   */ #[arg(long)] pub ada  : bool,
 
-    /** The [`BasicBenchThing`]. */ #[command(flatten)] pub basic_bench_thing: BasicBenchThing,
+    /** The [`BasicBenchThing`]. */ #[command(flatten)] pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -29,7 +27,7 @@ impl Args {
         for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            let burl = self.basic_bench_thing.bench_with_input(better_url::util::domain_host_to_unicode, &line);
+            let burl = self.bbt.bench_with_input(better_url::util::domain_host_to_unicode, &line);
             burl_total += burl;
 
             print!("\t{burl:.2}");
@@ -37,7 +35,7 @@ impl Args {
 
 
             if self.servo {
-                let servo = self.basic_bench_thing.bench_with_input(idna::domain_to_unicode, &line);
+                let servo = self.bbt.bench_with_input(idna::domain_to_unicode, &line);
                 servo_total += servo;
 
                 let factor       = servo       / burl      ;
@@ -49,7 +47,7 @@ impl Args {
 
 
             if self.ada {
-                let ada = self.basic_bench_thing.bench_with_input(ada_url::Idna::unicode, &line);
+                let ada = self.bbt.bench_with_input(ada_url::Idna::unicode, &line);
                 ada_total += ada;
 
                 let factor       = ada       / burl      ;

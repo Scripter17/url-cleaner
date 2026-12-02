@@ -42,16 +42,16 @@ impl UrlString {
     /// Make a temporary [`String`] to modify.
     ///
     /// `f` is allowed to reallocate and even grow beyond [`u32::MAX`], as long at the end the capacity isn't above [`u32::MAX`].
-    ///
-    /// Additionally, `f` is, I think, allowed to panic.
     /// # Safety
     /// The [`String`] must not end up with a capacity above [`u32::MAX`].
+    ///
+    /// `f` must not panic.
     pub unsafe fn modify<F: FnOnce(&mut String)>(&mut self, f: F) {
-        let mut temp = ManuallyDrop::new(unsafe {String::from_raw_parts(self.ptr.as_ptr(), self.len as _, self.cap as _)});
+        let mut temp = unsafe {String::from_raw_parts(self.ptr.as_ptr(), self.len as _, self.cap as _)};
 
         f(&mut temp);
 
-        let (ptr, len, cap) = ManuallyDrop::into_inner(temp).into_raw_parts();
+        let (ptr, len, cap) = temp.into_raw_parts();
 
         unsafe {
             self.ptr = NonNull::new_unchecked(ptr);

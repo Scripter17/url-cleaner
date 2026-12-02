@@ -1,12 +1,6 @@
 //! Fragment.
 
-use std::io::BufRead;
-
-use clap::Parser;
-
-use better_url::prelude::*;
-
-use crate::util::BasicBenchThing;
+use crate::prelude::*;
 
 /// Fragment.
 ///
@@ -27,7 +21,7 @@ use crate::util::BasicBenchThing;
 pub struct Args {
     /// The [`BasicBenchThing`].
     #[command(flatten)]
-    pub basic_bench_thing: BasicBenchThing,
+    pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -36,11 +30,11 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| Fragment            ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQuery       ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQuerySegment::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQueryName   ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| FragmentQueryValue  ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| Fragment            ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| FragmentQuery       ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| FragmentQuerySegment::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| FragmentQueryName   ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| FragmentQueryValue  ::new(&*value)));
 
             println!();
         }

@@ -1,22 +1,23 @@
-//! [`help`].
+//! [`Bot::help`].
 
 use crate::*;
+
+/// The base help message.
+const DISCORD_HELP: &str = const_str::join!(HELP_LINES.split_last().unwrap().1, "\n");
 
 impl Bot {
     /// The `help` slash command.
     #[expect(clippy::missing_panics_doc, reason = "Shouldn't be possible.")]
     pub async fn help(&self, context: &Context, command: &CommandInteraction) {
-        let mut message = format!("\
-            {INFO}\n\n\
-            Use either the `clean_url` slash command or the various \"Clean URLs\" context menu commands to clean URLs.\
-        ");
+        let bot_info = context.http.get_current_application_info().await.expect("???");
 
-        if let CurrentApplicationInfo {bot_public: true, id, ..} = context.http.get_current_application_info().await.expect("???") {
-            message.push_str(&format!("\n\
+        let message = match (bot_info.bot_public, bot_info.id) {
+            (true, id) => format!("{DISCORD_HELP}\
                 Install to your account: https://discord.com/oauth2/authorize?client_id={id}\
                 Install to a server: https://discord.com/oauth2/authorize?client_id={id}&scope=bot\
-            "));
-        }
+            "),
+            (false, _) => format!("{DISCORD_HELP}\nThis instance is private. Sorry"),
+        };
 
         let response = CreateInteractionResponseMessage::new()
             .content(message)

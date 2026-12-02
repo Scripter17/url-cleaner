@@ -16,7 +16,16 @@ pub mod set;
 pub mod idna;
 pub mod psl;
 pub mod monitor;
-pub mod util;
+
+/// Prelude module containing re-exports of stuff needed everywhere.
+mod prelude {
+    pub use std::io::BufRead;
+
+    pub use clap::Parser;
+
+    pub use better_url::prelude::*;
+    pub use utils::*;
+}
 
 #[expect(rustdoc::bare_urls, reason = "It'd look bad in the console.")]
 /// Benchmarking tool for Better URL.

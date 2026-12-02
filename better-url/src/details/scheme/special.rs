@@ -16,31 +16,24 @@ impl SpecialSchemeDetails {
     /// # Errors
     /// If `value` is not a valid special schme literal, returns the error [`InvalidSpecialScheme`].
     pub const fn parse(value: &str) -> Result<Self, InvalidSpecialScheme> {
-        // All special schemes are <= 5 bytes.
-        if value.len() > 5 {
-            return Err(InvalidSpecialScheme);
-        }
-
-        // Invalid ASCII.
-        let mut temp = 0xFFFFFFFFFFFFFFFFu64;
-
-        // Left shift `value` into `temp`.
-        let mut i = 0;
-        while i < value.len() {
-            temp = (temp << 8) | value.as_bytes()[i] as u64;
-            i += 1;
-        }
+        let temp = match *value.as_bytes() {
+            [a, b         ] => u64::from_ne_bytes([a, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
+            [a, b, c      ] => u64::from_ne_bytes([a, b, c   , 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
+            [a, b, c, d   ] => u64::from_ne_bytes([a, b, c   , d   , 0xFF, 0xFF, 0xFF, 0xFF]),
+            [a, b, c, d, e] => u64::from_ne_bytes([a, b, c   , d   , e   , 0xFF, 0xFF, 0xFF]),
+            _ => return Err(InvalidSpecialScheme),
+        };
 
         // The values of `temp` for valid inputs.
         // 1. If `value` is longer than 8 bytes, it's rejected above.
         // 1. If `value` contains a 0xFF byte, it's already UB.
         // 2. If `value` contains a non-ASCII byte, it won't become ASCII when bitwise OR'd with 0x20.
-        const THING_FILE : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'f', b'i', b'l', b'e']);
-        const THING_HTTP : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p']);
-        const THING_HTTPS: u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p', b's']);
-        const THING_WS   : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's']);
-        const THING_WSS  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's', b's']);
-        const THING_FTP  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'f', b't', b'p']);
+        const THING_FILE : u64 = u64::from_ne_bytes([b'f', b'i', b'l', b'e', 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_HTTP : u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_HTTPS: u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', b's', 0xFF, 0xFF, 0xFF]);
+        const THING_WS   : u64 = u64::from_ne_bytes([b'w', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_WSS  : u64 = u64::from_ne_bytes([b'w', b's', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_FTP  : u64 = u64::from_ne_bytes([b'f', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
 
         // Get really good codegen.
         match temp {
@@ -71,22 +64,15 @@ impl SpecialSchemeDetails {
     /// SpecialSchemeDetails::parse_input("NON-SPECIAL").unwrap_err();
     /// ```
     pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidSpecialScheme> {
-        // All special schemes are <= 5 bytes.
-        if value.len() > 5 {
-            return Err(InvalidSpecialScheme);
-        }
+        let mut temp = match *value.as_bytes() {
+            [a, b         ] => u64::from_ne_bytes([a, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
+            [a, b, c      ] => u64::from_ne_bytes([a, b, c   , 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
+            [a, b, c, d   ] => u64::from_ne_bytes([a, b, c   , d   , 0xFF, 0xFF, 0xFF, 0xFF]),
+            [a, b, c, d, e] => u64::from_ne_bytes([a, b, c   , d   , e   , 0xFF, 0xFF, 0xFF]),
+            _ => return Err(InvalidSpecialScheme),
+        };
 
-        // Invalid ASCII.
-        let mut temp = 0xFFFFFFFFFFFFFFFFu64;
-
-        // Left shift `value` into `temp`.
-        let mut i = 0;
-        while i < value.len() {
-            temp = (temp << 8) | value.as_bytes()[i] as u64;
-            i += 1;
-        }
-
-        let has_upper = temp & 0x2020202020202020 != 0x2020202020202020;
+        let has_upper = temp | 0x2020202020202020 != temp;
 
         // Make all ASCII bytes lowercase.
         temp |= 0x2020202020202020;
@@ -95,12 +81,12 @@ impl SpecialSchemeDetails {
         // 1. If `value` is longer than 8 bytes, it's rejected above.
         // 1. If `value` contains a 0xFF byte, it's already UB.
         // 2. If `value` contains a non-ASCII byte, it won't become ASCII when bitwise OR'd with 0x20.
-        const THING_FILE : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'f', b'i', b'l', b'e']);
-        const THING_HTTP : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p']);
-        const THING_HTTPS: u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, b'h', b't', b't', b'p', b's']);
-        const THING_WS   : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's']);
-        const THING_WSS  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'w', b's', b's']);
-        const THING_FTP  : u64 = u64::from_be_bytes([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, b'f', b't', b'p']);
+        const THING_FILE : u64 = u64::from_ne_bytes([b'f', b'i', b'l', b'e', 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_HTTP : u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_HTTPS: u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', b's', 0xFF, 0xFF, 0xFF]);
+        const THING_WS   : u64 = u64::from_ne_bytes([b'w', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_WSS  : u64 = u64::from_ne_bytes([b'w', b's', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+        const THING_FTP  : u64 = u64::from_ne_bytes([b'f', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
 
         // Get really good codegen.
         match temp {

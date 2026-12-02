@@ -5,7 +5,6 @@ use super::prelude::*;
 use hyper_util::{client::legacy::{Client, connect::HttpConnector}, rt::TokioExecutor};
 use http_body_util::BodyExt;
 use tokio::io::AsyncWriteExt;
-use futures_util::StreamExt;
 
 use better_url::prelude::*;
 
@@ -42,27 +41,27 @@ impl Args {
             Thing::Userscript => "/userscript",
         }).unwrap();
 
-        let res = match instance.scheme_str() {
-            "http"  => Client::builder(TokioExecutor::new()).build::<_, String>(HttpConnector::new()).get(instance.as_str().parse().unwrap()),
+        let mut res = match instance.scheme_str() {
+            "http"  => Client::builder(TokioExecutor::new()).build::<_, String>(HttpConnector::new()).get(instance.as_str().parse().unwrap()).await.unwrap(),
             "https" => {
-                let connector = hyper_rustls::HttpsConnectorBuilder::new().with_native_roots().expect("No native root CA certificates found.").https_only().enable_all_versions().build();
+                let connector = hyper_rustls::HttpsConnectorBuilder::new().with_native_roots().expect("No native root CA certificates found.").https_only().enable_http1().build();
 
-                Client::builder(TokioExecutor::new()).build::<_, String>(connector).get(instance.as_str().parse().unwrap())
+                Client::builder(TokioExecutor::new()).build::<_, String>(connector).get(instance.as_str().parse().unwrap()).await.unwrap()
             },
             scheme => panic!("Invalid scheme {scheme}")
-        }.await.unwrap();
+        };
 
         assert_eq!(res.status(), 200);
 
         let mut stdout = tokio::io::stdout();
-        let mut data = res.into_body().into_data_stream();
-
         let mut append_newline = false;
 
-        while let Some(buf) = data.next().await.map(Result::unwrap) {
-            append_newline = !buf.ends_with(b"\n");
-            stdout.write_all(&buf).await.unwrap();
-            stdout.flush().await.unwrap();
+        while let Some(frame) = res.body_mut().frame().await {
+            if let Ok(chunk) = frame.unwrap().into_data() {
+                append_newline = !chunk.ends_with(b"\n");
+                stdout.write_all(&chunk).await.unwrap();
+                stdout.flush().await.unwrap();
+            }
         }
 
         if append_newline {

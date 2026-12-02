@@ -6,9 +6,9 @@ use super::prelude::*;
 ///
 /// Reads STDIN as lines of domains.
 ///
-/// Prints task/benchmark lines to STDOUT.
+/// Writes raw JSON responses to urlc-tool/tmp/get/reddit.
 ///
-/// Prints progress info to STDERR.
+/// Writes task lines to urlc-tool/out/get/reddit.
 #[derive(Debug, Parser)]
 pub struct Args {
     /// The number of pages to get.
@@ -31,57 +31,53 @@ impl Args {
             .redirect(reqwest::redirect::Policy::none())
             .referer(false).build().unwrap();
 
-        let mut url = BetterUrl::new("https://old.reddit.com/domain/example.com/.json?limit=100").unwrap();
-
         for host in std::io::stdin().lock().lines().map(Result::unwrap) {
-            eprint!("{host}:");
-            std::io::stderr().flush().unwrap();
-
-            url.set_path_segment(1, Some(&*host)).unwrap();
-            url.set_query_param("after", 0, None::<&str>).unwrap();
+            let mut url = BetterUrl::new(format!("https://old.reddit.com/domain/{host}/.json?limit=100")).unwrap();
 
             for page in 1..=self.pages {
-                eprint!(" {page}");
-                std::io::stderr().flush().unwrap();
-
-                let mut sleep = std::time::Duration::from_secs(10);
-
-                let data = loop {
-                    match client.get(url.as_str()).send() {
-                        Ok(res) if res.status() == 200 => break res.bytes().unwrap(),
-                        e => {
-                            eprint!(" ... {e:?}");
-                            std::io::stderr().flush().unwrap();
-                            std::thread::sleep(sleep);
-                            sleep *= 2
-                        }
-                    }
-                };
-
-                new_file(format!("urlc-tool/tmp/get/reddit/{host}/{page}.json")).write_all(&data).unwrap();
-
-                let response = serde_json::from_slice::<Response>(&data).unwrap();
-
-                let mut out = new_file(format!("urlc-tool/out/get/reddit/{host}/{page}.txt"));
-
-                for child in response.data.children {
-                    let url = unescape_html(child.data.url).unwrap();
-
-                    writeln!(out, "{url}").unwrap();
-                    println!("{url}");
+                match page {
+                    1 => println!("\x1b[1A\x1b[1G\x1b[2K{host} - {page} / {}\x1b", self.pages),
+                    _ => println!(       "\x1b[1G\x1b[2K{host} - {page} / {}\x1b", self.pages),
                 }
 
-                out.flush().unwrap();
+                if let Ok(data) = get_data(&client, url.as_str()) {
+                    let mut page_out = new_file(format!("urlc-tool/out/get/reddit/{host}/{page}.txt" ));
+                    let mut page_raw = new_file(format!("urlc-tool/tmp/get/reddit/{host}/{page}.json"));
 
-                match response.data.after {
-                    Some(after) => {url.set_query_param("after", 0, Some(Some(&after))).unwrap();},
-                    None => break
+                    page_raw.write_all(&data).unwrap();
+
+                    let response = serde_json::from_slice::<Response>(&data).unwrap();
+
+                    for child in response.data.children {
+                        writeln!(page_out, "{}", unescape_html(child.data.url).unwrap()).unwrap();
+                    }
+
+                    if let Some(after) = response.data.after {
+                        url.set_query_param("after", 0, Some(Some(after))).unwrap();
+                    } else {
+                        break
+                    }
+                } else {
+                    break
                 }
             }
-
-            eprintln!();
         }
     }
+}
+
+/// Get data.
+fn get_data(client: &reqwest::blocking::Client, url: &str) -> Result<bytes::Bytes, ()> {
+    for i in 1..=10 {
+        if let Ok(res) = client.get(url).send() {
+            match res.status().as_u16() {
+                200 if let Ok(bytes) = res.bytes() => return Ok(bytes),
+                404 => return Err(()),
+                _   => std::thread::sleep(std::time::Duration::from_secs(10 * 2u64.pow(i))),
+            }
+        }
+    }
+
+    Err(())
 }
 
 /// A response.

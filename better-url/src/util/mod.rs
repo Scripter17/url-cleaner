@@ -25,6 +25,34 @@ pub(crate) use ext_traits::*;
 
 use std::borrow::Cow;
 
+/// Strip leading `/` and `\` efficiently.
+pub fn strip_leading_forward_and_back_slashes(rest: &str) -> &str {
+    unsafe {
+        for i in 0..rest.len() {
+            match rest.as_bytes().get_unchecked(i) {
+                b'/' | b'\\' => {}
+                _ => return rest.get_unchecked(i..),
+            }
+        }
+    }
+
+    ""
+}
+
+/// Strip leading `/` and `\` efficiently.
+pub fn strip_leading_forward_and_back_slashes_bytes(rest: &[u8]) -> &[u8] {
+    unsafe {
+        for i in 0..rest.len() {
+            match rest.get_unchecked(i) {
+                b'/' | b'\\' => {}
+                _ => return rest.get_unchecked(i..),
+            }
+        }
+    }
+
+    b""
+}
+
 /// Join a [`crate::prelude::FilePath`] with an absolute path.
 pub(crate) fn file_path_join_abs<'a>(old: &str, join: &'a str) -> Cow<'a, str> {
     match join.as_bytes() {

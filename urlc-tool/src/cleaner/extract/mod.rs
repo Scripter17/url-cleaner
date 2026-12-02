@@ -1,13 +1,8 @@
 //! Extract.
 
-use super::prelude::*;
+use crate::prelude::*;
 
 pub mod hosts;
-
-/// Prelude module for importing everything here better.
-pub mod prelude {
-    pub use super::super::prelude::*;
-}
 
 /// Extract.
 #[expect(missing_docs, reason = "Makes clap inherit the docs.")]

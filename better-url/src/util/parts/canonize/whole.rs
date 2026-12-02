@@ -10,17 +10,34 @@ const KEEPS: ByteSet = ByteSet::new().add_many(b"\t\n\r").invert();
 /// Done automatically by [`BetterUrl::new`].
 #[inline]
 pub fn canonize_parser_input(value: &mut Cow<'_, str>) -> bool {
-    let mut temp = Cow::Borrowed("");
+    let mut changed = false;
 
-    std::mem::swap(&mut temp, value);
+    if matches!(value.as_bytes(), &[..=b'\x20', ..] | &[.., ..=b'\x20']) {
+        #[cold]
+        fn outline(value: &mut Cow<'_, str>) {
+            let start = value.bytes(). position(|b| b > 0x20).unwrap_or(0);
+            let after = value.bytes().rposition(|b| b > 0x20).map_or(0, |x| x + 1);
 
-    let mut temp = cow_str_to_bytes(temp);
+            unsafe {
+                value.retain_range_unchecked(start..after);
+            }
+        }
 
-    let changed = canonize_parser_input_bytes(&mut temp);
+        outline(value);
+        changed = true;
+    }
 
-    let mut temp = unsafe {cow_bytes_to_str_unchecked(temp)};
+    if memchr::memchr3(b'\t', b'\r', b'\n', value.as_bytes()).is_some() {
+        #[cold]
+        fn outline(value: &mut Cow<'_, str>) {
+            unsafe {
+                value.to_mut().as_mut_vec().retain(|&b| KEEPS.contains(b));
+            }
+        }
 
-    std::mem::swap(&mut temp, value);
+        outline(value);
+        changed = true;
+    }
 
     changed
 }

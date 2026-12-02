@@ -75,7 +75,7 @@ However, there are two main concerns when using URL Cleaner:
 
     - For clients to Site, this can also be done by setting `JobConfig::write_cache` to `false`.
 
-Please note that using URL Cleaner Site Userscript also comes with its own privacy concerns, detailed [here](site/userscript.md#privacy).
+Please note that using URL Cleaner Site Userscript also comes with its own privacy concerns, detailed [here](site/README.md#privacy).
 
 ## Credits
 
@@ -89,7 +89,7 @@ The people and projects I have stolen various parts of the Bundled Cleaner from.
 
 - [FastForward](https://github.com/FastForwardTeam/FastForward).
 
-Please also see the [credits for Better URL](./better-url/README.me#credits).
+Please also see the [credits for Better URL](better-url/README.me#credits).
 
 ## Funding
 

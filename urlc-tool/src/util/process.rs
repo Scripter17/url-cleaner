@@ -1,6 +1,7 @@
 //! Process stuff.
 
-/// SIGTERMs the [`std::process::Child`] on [`Drop`].
+/// Terminates the [`std::process::Child`] on [`Drop`].
+#[must_use = "Terminates the child on drop."]
 #[derive(Debug)]
 pub struct TerminateOnDrop(pub std::process::Child);
 

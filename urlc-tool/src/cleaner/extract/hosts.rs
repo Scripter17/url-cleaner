@@ -2,17 +2,13 @@
 
 use std::collections::BTreeSet;
 
-use super::prelude::*;
+use crate::prelude::*;
 
 /// Hosts.
 #[derive(Debug, Parser)]
 pub struct Args {
-    /// The [`Cleaner`] to use.
-    #[arg(long)]
-    pub cleaner: Option<PathBuf>,
-    /// The [`HostPart`] to get.
-    #[arg(long)]
-    pub host_part: HostPart,
+    /** The Cleaner to use.  */ #[arg(long)] pub cleaner  : Option<PathBuf>,
+    /** The HostPart to get. */ #[arg(long)] pub host_part: HostPart,
 }
 
 impl Args {
@@ -20,7 +16,7 @@ impl Args {
     pub fn r#do(self) {
         let cleaner: serde_json::Value = match self.cleaner {
             Some(path) => serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap(),
-            None       => serde_json::from_str(BUNDLED_CLEANER_STR).unwrap()
+            None       => serde_json::from_str(BUNDLED_CLEANER_STR                    ).unwrap(),
         };
 
         let mut hosts = BTreeSet::new();
@@ -45,14 +41,14 @@ fn get_parts<'a>(layer: &'a serde_json::Value, out: &mut BTreeSet<Host<'a>>) {
         },
         serde_json::Value::Object(obj) => {
             for (k, v) in obj {
-                if !out.contains(&**k) && let Ok(host) = Host::new_special_not_file(&**k) {
+                if !out.contains(&**k) && let Ok(host) = Host::new_special_not_file(k) {
                     out.insert(host);
                 }
                 get_parts(v, out);
             }
         },
         serde_json::Value::String(x) => {
-            if !out.contains(&**x) && let Ok(host) = Host::new_special_not_file(&**x) {
+            if !out.contains(&**x) && let Ok(host) = Host::new_special_not_file(x) {
                 out.insert(host);
             }
         },

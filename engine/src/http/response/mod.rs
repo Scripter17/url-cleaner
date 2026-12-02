@@ -2,8 +2,8 @@
 
 use crate::prelude::*;
 
-mod extract_temp;
-mod extract_long;
+mod temp;
+mod long;
 
 /// How to turn an HTTP response into a string to use.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Suitability)]

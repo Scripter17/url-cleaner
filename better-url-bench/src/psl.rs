@@ -1,9 +1,8 @@
 //! PSL.
 
-use clap::Parser;
 use psl::Psl;
 
-use crate::util::*;
+use crate::prelude::*;
 
 /// PSL.
 ///
@@ -28,7 +27,7 @@ use crate::util::*;
 pub struct Args {
     /// The [`BasicBenchThing`].
     #[command(flatten)]
-    pub basic_bench_thing: BasicBenchThing,
+    pub bbt: BasicBenchThing,
 }
 
 /// The current Public Suffix List data.
@@ -50,14 +49,14 @@ impl Args {
 
 
 
-            let burl = self.basic_bench_thing.bench(|| better_url::util::get_domain_suffix(&line));
+            let burl = self.bbt.bench(|| better_url::util::get_domain_suffix(&line));
             burl_total += burl;
 
             print!("\t{burl:.2}");
 
 
 
-            let psl = self.basic_bench_thing.bench(|| psl::suffix(line.as_bytes()));
+            let psl = self.bbt.bench(|| psl::suffix(line.as_bytes()));
             psl_total += psl;
 
             let factor       = psl       / burl      ;
@@ -67,7 +66,7 @@ impl Args {
 
 
 
-            let public_suffix = self.basic_bench_thing.bench(|| dyn_list.suffix(line.as_bytes()));
+            let public_suffix = self.bbt.bench(|| dyn_list.suffix(line.as_bytes()));
             public_suffix_total += public_suffix;
 
             let factor       = public_suffix       / burl      ;

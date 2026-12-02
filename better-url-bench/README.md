@@ -10,7 +10,7 @@ https://www.gnu.org/licenses/agpl-3.0.html
 
 # Findings
 
-Please note that this is comparing against Servo's URL crate (`url`) at version 2.5.8 and Ada's URL crate (`ada-url`) at version 4.0.0.
+Please note that this is comparing against Servo's URL crate (`url`) at version 2.5.9 and Ada's URL crate (`ada-url`) at a prerelease version of 4.1.1.
 
 Presumably future versions of those crates will have optimizations that make the below numbers wrong.
 
@@ -24,27 +24,27 @@ Presumably future versions of those crates will have optimizations that make the
 
 |top100  |    BURL|   Servo|  Servo+|     Ada|    Ada+|
 |:-------|-------:|-------:|-------:|-------:|-------:|
-|Sum     | 15.90ms| 53.77ms| 58.17ms| 20.55ms| 25.88ms|
-|Min     |  9.71ns| 19.40ns| 18.45ns| 47.09ns| 47.51ns|
-|Max     |  1.03µs|  5.75µs|  5.80µs|  2.77µs|  2.83µs|
-|Mean    |158.91ns|537.50ns|581.55ns|205.41ns|258.72ns|
-|Factor  |   1.000|   3.383|   3.660|   1.293|   1.628|
+|Sum     | 16.02ms| 54.34ms| 59.35ms| 10.73ms| 14.32ms|
+|Min     |  8.33ns| 20.07ns| 19.10ns| 45.88ns| 48.16ns|
+|Max     |  1.05µs|  5.97µs|  6.04µs|  2.93µs|  2.91µs|
+|Mean    |160.13ns|543.18ns|593.31ns|107.30ns|143.17ns|
+|Factor  |   1.000|   3.392|   3.705|   0.670|   0.894|
 
 |wikipedia_100k|    BURL|   Servo|  Servo+|     Ada|    Ada+|
 |:-------------|-------:|-------:|-------:|-------:|-------:|
-|Sum           | 13.94ms| 40.91ms| 45.92ms| 16.35ms| 21.70ms|
-|Min           | 14.73ns| 25.37ns| 27.24ns| 59.58ns| 58.79ns|
-|Max           |689.89ns|  3.04µs|  3.08µs|613.24ns|820.63ns|
-|Mean          |139.43ns|409.07ns|459.16ns|163.50ns|216.98ns|
-|Factor        |   1.000|   2.934|   3.293|   1.173|   1.556|
+|Sum           | 13.91ms| 41.51ms| 46.00ms| 11.27ms| 14.73ms|
+|Min           | 15.59ns| 28.09ns| 29.88ns| 64.65ns| 69.10ns|
+|Max           |635.78ns|  3.14µs|  3.20µs|908.59ns|626.98ns|
+|Mean          |139.10ns|415.12ns|460.04ns|112.74ns|147.28ns|
+|Factor        |   1.000|   2.984|   3.307|   0.810|   1.059|
 
 |reddit  |    BURL|   Servo|  Servo+|     Ada|    Ada+|
 |:-------|-------:|-------:|-------:|-------:|-------:|
-|Sum     |145.38ms|437.25ms|484.67ms|162.15ms|214.23ms|
-|Min     | 12.56ns| 25.50ns| 32.51ns| 53.83ns| 54.32ns|
-|Max     | 10.63µs| 48.15µs| 48.17µs| 20.41µs| 20.46µs|
-|Mean    |145.38ns|437.25ns|484.67ns|162.15ns|214.23ns|
-|Factor  |   1.000|   3.008|   3.334|   1.115|   1.474|
+|Sum     |145.69ms|438.21ms|481.62ms|104.53ms|138.80ms|
+|Min     | 12.05ns| 27.17ns| 28.52ns| 53.98ns| 56.74ns|
+|Max     | 10.65µs| 45.02µs| 45.15µs|  3.63µs|  3.68µs|
+|Mean    |145.69ns|438.21ns|481.62ns|104.53ns|138.80ns|
+|Factor  |   1.000|   3.008|   3.306|   0.717|   0.953|
 
 ## Methodology
 

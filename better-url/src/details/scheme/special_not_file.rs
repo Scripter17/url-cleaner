@@ -6,12 +6,13 @@ use crate::prelude::*;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[repr(u8)]
 pub enum SpecialNotFileSchemeDetails {
-    /** `http`.  */ Http ,
-    /** `https`. */ Https,
-    /** `ws`.    */ Ws   ,
-    /** `wss`.   */ Wss  ,
-    /** `ftp`.   */ Ftp  ,
+    /** `http`.  */ Http  = 0,
+    /** `https`. */ Https = 1,
+    /** `ws`.    */ Ws    = 2,
+    /** `wss`.   */ Wss   = 3,
+    /** `ftp`.   */ Ftp   = 4,
 }
 
 impl SpecialNotFileSchemeDetails {
@@ -76,36 +77,14 @@ impl SpecialNotFileSchemeDetails {
 
 
 
-    /// The default [`Port`].
-    pub const fn default_port(self) -> Port {
-        match self {
-            Self::Http  => Port::DEFAULT_HTTP ,
-            Self::Https => Port::DEFAULT_HTTPS,
-            Self::Ws    => Port::DEFAULT_WS   ,
-            Self::Wss   => Port::DEFAULT_WSS  ,
-            Self::Ftp   => Port::DEFAULT_FTP  ,
-        }
-    }
-
-    /// The default port as a [`u16`].
-    pub const fn default_port_num(self) -> u16 {
-        match self {
-            Self::Http  | Self::Ws  =>  80,
-            Self::Https | Self::Wss => 443,
-            Self::Ftp               =>  21,
-        }
-    }
-
-    /// The default port as a [`str`].
-    pub const fn default_port_str(self) -> &'static str {
-        match self {
-            Self::Http  | Self::Ws  =>  "80",
-            Self::Https | Self::Wss => "443",
-            Self::Ftp               =>  "21",
-        }
-    }
+    /** The default [`Port`].          */ pub const fn default_port    (self) -> Port         { PORT    [self as usize] }
+    /** The default port as a [`u16`]. */ pub const fn default_port_num(self) -> u16          { PORT_NUM[self as usize] }
+    /** The default port as a [`str`]. */ pub const fn default_port_str(self) -> &'static str { PORT_STR[self as usize] }
 }
 
+/** The default [`Port`] for each [`SpecialNotFileSchemeDetails`].          */ const PORT    : [Port; 5] = [Port::DEFAULT_HTTP, Port::DEFAULT_HTTPS, Port::DEFAULT_WS, Port::DEFAULT_WSS, Port::DEFAULT_FTP];
+/** The default port for each [`SpecialNotFileSchemeDetails`] as a [`u16`]. */ const PORT_NUM: [ u16; 5] = [80, 443, 80, 443, 21];
+/** The default port for each [`SpecialNotFileSchemeDetails`] as a [`str`]. */ const PORT_STR: [&str; 5] = ["80", "443", "80", "443", "21"];
 
 
 impl FromStr for SpecialNotFileSchemeDetails {

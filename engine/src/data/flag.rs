@@ -45,7 +45,7 @@ impl FromStr for FlagSource {
     type Err = std::convert::Infallible;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(Self::Params(s.into()))
+        Ok(s.into())
     }
 }
 
@@ -78,11 +78,11 @@ impl<'de> Deserialize<'de> for FlagSource {
             }
 
             fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_bool<E: de::Error>(self, x: bool) -> Result<Self::Value, E> {

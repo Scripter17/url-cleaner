@@ -5,8 +5,8 @@ use regex::Regex;
 
 use crate::prelude::*;
 
-mod apply_temp;
-mod apply_long;
+mod temp;
+mod long;
 
 /// Modify a string.
 ///

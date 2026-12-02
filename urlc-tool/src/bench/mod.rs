@@ -1,21 +1,24 @@
 //! Benchmarking.
 
-use super::prelude::*;
+use crate::prelude::*;
 
 pub mod suite;
 pub mod cli;
 pub mod site;
 pub mod site_client;
 
-pub mod util;
+mod tool;
 
 /// Prelude module for importing everything here better.
 pub mod prelude {
-    pub use super::super::prelude::*;
+    pub use crate::prelude::*;
 
-    pub use super::{cli, site, site_client};
+    pub use super::tool::*;
 
-    pub use super::util::*;
+    /// The out directory.
+    pub const OUT: &str = "urlc-tool/out/bench";
+    /// The tmp directory.
+    pub const TMP: &str = "urlc-tool/tmp/bench";
 }
 
 /// Benchmarking.

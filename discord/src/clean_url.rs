@@ -11,8 +11,6 @@ impl Bot {
 
         let cleaner = self.profiled_cleaner.get(profile).expect("Only valid profiles to be accepted");
 
-        let response = CreateInteractionResponseMessage::new().ephemeral(true);
-
         let job = Job {
             cleaner,
             context     : Default::default(),
@@ -28,10 +26,12 @@ impl Bot {
             cache_config:  self.cache_config,
         };
 
-        let response = match job.r#do(url) {
-            Ok ((_, url)) => response.content(String::from(url)),
-            Err(e       ) => response.content(format!("-{e:?}")),
-        };
+        let response = tokio::task::block_in_place(|| {
+            match job.r#do(url) {
+                Ok ((_, url)) => CreateInteractionResponseMessage::new().ephemeral(true).content(String::from(url)),
+                Err(e       ) => CreateInteractionResponseMessage::new().ephemeral(true).content(format!("-{e:?}")),
+            }
+        });
 
         command.create_response(&context.http, CreateInteractionResponse::Message(response)).await.expect("Sending the response to work.");
     }

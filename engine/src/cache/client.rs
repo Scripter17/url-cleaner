@@ -2,8 +2,6 @@
 
 use std::time::Duration;
 
-use sqlx::Row;
-
 use crate::prelude::*;
 
 /// A connection to a SQLite cache.
@@ -54,6 +52,32 @@ pub struct CacheClient {
     pub pool: sqlx::SqlitePool,
 }
 
+/// A wrapper for [`std::time::Duration`] to add SQL compatibility via [`f64`].
+#[derive(Debug)]
+struct DurationWrapper(std::time::Duration);
+
+impl<'r, DB: sqlx::Database> sqlx::Decode<'r, DB> for DurationWrapper where f64: sqlx::Decode<'r, DB> {
+    fn decode(value: <DB as sqlx::Database>::ValueRef<'r>) -> Result<DurationWrapper, Box<dyn std::error::Error + 'static + Send + Sync>> {
+        Ok(Self(std::time::Duration::try_from_secs_f64(<f64 as sqlx::Decode<'r, DB>>::decode(value)?)?))
+    }
+}
+
+impl<'q, DB: sqlx::Database> sqlx::Encode<'q, DB> for DurationWrapper where f64: sqlx::Encode<'q, DB> {
+    fn encode_by_ref(&self, buf: &mut <DB as sqlx::Database>::ArgumentBuffer) -> Result<sqlx::encode::IsNull, Box<dyn std::error::Error + Sync + Send>> {
+        <f64 as sqlx::Encode<'q, DB>>::encode_by_ref(&self.0.as_secs_f64(), buf)
+    }
+}
+
+impl<DB: sqlx::Database> sqlx::Type<DB> for DurationWrapper where f64: sqlx::Type<DB> {
+    fn type_info() -> <DB as sqlx::Database>::TypeInfo {
+        <f64 as sqlx::Type<DB>>::type_info()
+    }
+
+    fn compatible(ty: &<DB as sqlx::Database>::TypeInfo) -> bool {
+        <f64 as sqlx::Type<DB>>::compatible(ty)
+    }
+}
+
 impl CacheClient {
     /// The query to initialize the database.
     pub const INIT: &str = r#"CREATE TABLE IF NOT EXISTS cache (
@@ -68,7 +92,7 @@ impl CacheClient {
     pub const READ: &str = r#"SELECT value, duration FROM cache WHERE subject = $1 AND "key" = $2"#;
 
     /// The query to write to the database.
-    pub const WRITE: &str = r#"INSERT INTO cache (subject, "key", value, duration) VALUES ($1, $2, $3, $4)"#;
+    pub const WRITE: &str = r#"INSERT INTO cache VALUES ($1, $2, $3, $4);"#;
 
 
 
@@ -99,11 +123,9 @@ impl CacheClient {
 
         let start = std::time::Instant::now();
 
-        Ok(match sqlx::query(Self::READ).bind(subject).bind(key).fetch_optional(&self.pool).await? {
-            Some(row) => {
-                let (duration, value) = (row.try_get("duration")?, row.try_get("value")?);
-
-                if config.hide && let Some(remainder) = Duration::try_from_secs_f64(duration).map_err(|e| sqlx::Error::Decode(e.into()))?.checked_sub(start.elapsed()) {
+        Ok(match sqlx::query_as(Self::READ).bind(subject).bind(key).fetch_optional(&self.pool).await? {
+            Some((value, DurationWrapper(duration))) => {
+                if config.hide && let Some(remainder) = duration.checked_sub(start.elapsed()) {
                     tokio::time::sleep(remainder).await;
                 }
 
@@ -124,7 +146,7 @@ impl CacheClient {
         }
 
         sqlx::query(Self::WRITE)
-            .bind(subject).bind(key).bind(value).bind(duration.as_secs_f64())
+            .bind(subject).bind(key).bind(value).bind(DurationWrapper(duration))
             .execute(&self.pool).await?;
 
         Ok(())

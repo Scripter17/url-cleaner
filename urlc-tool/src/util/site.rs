@@ -2,32 +2,7 @@
 
 use crate::prelude::*;
 
-/// Start Site, waiting for it to be ready.
-pub fn start_site(tls: bool) -> TerminateOnDrop {
-    assert_no_site();
-
-    let mut cmd = Command::new("target/release/url-cleaner-site");
-
-    cmd.args(["run", "--port", "9148"]);
-
-    if tls {
-        cmd.args([
-            "--key", "urlcs-tls-stuff/urlcs.key",
-            "--cert", "urlcs-tls-stuff/urlcs.crt"
-        ]);
-    }
-
-    cmd.stdout(std::process::Stdio::null());
-    cmd.stderr(std::process::Stdio::null());
-
-    let mut child = cmd.spawn().unwrap();
-
-    await_site(&mut child);
-
-    TerminateOnDrop(child)
-}
-
-/// Assert no Site.
+/// Assert Site is offline.
 pub fn assert_no_site() {
     if std::net::TcpStream::connect("127.0.0.1:9148").is_ok() {
         panic!("Site is already started.");
@@ -46,14 +21,10 @@ pub fn await_site(child: &mut std::process::Child) {
 /// The protocol to use.
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum Protocol {
-    /// HTTP.
-    Http,
-    /// HTTPS.
-    Https,
-    /// WebSocket.
-    Ws,
-    /// Secure WebSocket.
-    Wss,
+    /** HTTP.  */ Http ,
+    /** HTTPS. */ Https,
+    /** WS.    */ Ws   ,
+    /** WSS.   */ Wss  ,
 }
 
 impl Protocol {

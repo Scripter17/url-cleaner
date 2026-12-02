@@ -1,8 +1,6 @@
 //! Get stats about benchmarks.
 
-use clap::Parser;
-
-use crate::util::*;
+use crate::prelude::*;
 
 /// Get stats about benchmarks.
 #[derive(Debug, Parser, Default)]

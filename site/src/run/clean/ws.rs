@@ -51,7 +51,9 @@ pub async fn clean_ws(state: &'static State, job: Job<'static>, brief_unchanged:
 
                 match tokio::time::timeout(std::time::Duration::from_millis(1), or.recv()).await.map(Option::unwrap) {
                     Ok(x) => {
-                        if !buf.is_empty() {buf.push('\n');}
+                        if !buf.is_empty() {
+                            buf.push('\n');
+                        }
                         buf.push_str(&x);
                     },
                     Err(_) => {

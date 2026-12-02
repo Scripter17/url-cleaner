@@ -54,7 +54,7 @@ pub enum SetSource {
         map: Box<Map<Self>>
     },
     /// The [`Set`].
-    Literal(Set<String>),
+    Literal(Box<Set<String>>),
     /// [`Params::sets`].
     Params(#[suitable(assert = set_source_params)] StringSource),
     /// The [`FunctionArgs::sets`].
@@ -107,7 +107,8 @@ impl From<&str        > for SetSource {fn from(value: &str        ) -> Self {Sel
 impl From<String      > for SetSource {fn from(value: String      ) -> Self {Self::Params(value.into())}}
 impl From<StringSource> for SetSource {fn from(value: StringSource) -> Self {Self::Params(value       )}}
 
-
+impl From<FxHashSet<String>> for SetSource {fn from(value: FxHashSet<String>) -> Self {Self::Literal(Box::new(value.into()))}}
+impl From<Set      <String>> for SetSource {fn from(value: Set      <String>) -> Self {Self::Literal(Box::new(value       ))}}
 
 impl Serialize for SetSource {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -136,21 +137,15 @@ impl<'de> Deserialize<'de> for SetSource {
             }
 
             fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-                let mut ret = Set::default();
-
-                while let Some(x) = seq.next_element()? {
-                    ret.insert(x);
-                }
-
-                Ok(Self::Value::Literal(ret))
+                Ok(Self::Value::Literal(Box::new(std::iter::from_fn(|| seq.next_element::<Option<String>>().transpose()).collect::<Result<_, _>>()?)))
             }
 
             fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {

@@ -24,6 +24,12 @@ pub struct Args {
     /// Don't run anything.
     #[arg(long)]
     pub no_run: bool,
+    /// Debug mode.
+    #[arg(long)]
+    pub debug: bool,
+    /// Output only the tables.
+    #[arg(long)]
+    pub brief: bool,
 }
 
 /// A table.
@@ -31,22 +37,17 @@ pub struct Args {
 pub enum Table {
     /// [`cli::Args`].
     Cli {
-        /// [`cli::Args::tool`].
-        tool: ClientTool,
+        /** [`cli::Args::tool`]. */ tool: ClientTool,
     },
     /// [`site::Args`].
     Site {
-        /// [`site::Args::protocol`].
-        protocol: Protocol,
-        /// [`site::Args::tool`].
-        tool: ServerTool,
+        /** [`site::Args::protocol`]. */ protocol: Protocol  ,
+        /** [`site::Args::tool`].     */ tool    : ServerTool,
     },
     /// [`site_client::Args`].
     SiteClient {
-        /// [`site_client::Args::protocol`].
-        protocol: Protocol,
-        /// [`site_client::Args::tool`].
-        tool: ClientTool,
+        /** [`site_client::Args::protocol`]. */ protocol: Protocol  ,
+        /** [`site_client::Args::tool`].     */ tool    : ClientTool,
     },
 }
 
@@ -115,38 +116,41 @@ impl Args {
             }
         }
 
-        println!("# Benchmarks");
-        println!();
+        if !self.brief {
+            println!("# Benchmarks");
+            println!();
 
-        println!("## As seen on");
-        println!();
+            println!("## As seen on");
+            println!();
 
-        println!("```");
-        assert_eq!(
-            Command::new("neofetch")
-                .args(["distro", "kernel", "model", "cpu", "memory"])
-                .spawn().unwrap().wait().unwrap().code(),
-            Some(0)
-        );
-        println!("```");
-        println!();
+            println!("```");
+            assert_eq!(
+                Command::new("neofetch")
+                    .args(["distro", "kernel", "model", "cpu", "memory"])
+                    .spawn().unwrap().wait().unwrap().code(),
+                Some(0)
+            );
+            println!("```");
+            println!();
 
-        println!("## Tasks");
-        println!();
+            println!("## Tasks");
+            println!();
 
-        println!("|Name|Task|ParamsDiff|");
-        println!("|:--|:--|:--|");
-        for (name, task, params_diff) in &tasks {
-            print!("|{name:<name_width$}|`{task}`|");
-            match params_diff {
-                Some(params_diff) => println!("`{params_diff}`|"),
-                None              => println!("None|"),
+            println!("|Name|Task|ParamsDiff|");
+            println!("|:--|:--|:--|");
+            for (name, task, params_diff) in &tasks {
+                print!("|{name:<name_width$}|`{task}`|");
+                match params_diff {
+                    Some(params_diff) => println!("`{params_diff}`|"),
+                    None              => println!("None|"),
+                }
             }
-        }
-        println!();
+            println!();
 
-        println!("## Tables");
-        println!();
+            println!("## Tables");
+            println!();
+        }
+
 
         let mut lines_time = std::time::Duration::default();
 
@@ -154,21 +158,24 @@ impl Args {
             println!("### {table}");
             println!();
 
-            println!("{}", match table {
-                Table::Cli        {tool, ..} => tool.description(),
-                Table::Site       {tool, ..} => tool.description(),
-                Table::SiteClient {tool, ..} => tool.description(),
-            });
-            println!();
+            if !self.brief {
+                println!("{}", match table {
+                    Table::Cli        {tool, ..} => tool.description(),
+                    Table::Site       {tool, ..} => tool.description(),
+                    Table::SiteClient {tool, ..} => tool.description(),
+                });
+                println!();
+            }
 
-            print!("|Task|");
+            print!("|{:<name_width$}|", "Task");
             for &num in &self.nums {
-                print!("`{}`|", format_int(num));
+                print!("{}|", format_u64_cell(num));
             }
             println!();
-            print!("|:--|");
+
+            print!("|{:-<name_width$}|", ":-");
             for _ in &self.nums {
-                print!("--:|");
+                print!("-----------:|");
             }
             println!();
 
@@ -180,12 +187,12 @@ impl Args {
 
                 for num in self.nums.iter().copied() {
                     if self.no_run {
-                        print!("`...`|");
+                        print!("       `...`|");
                     } else {
-                        print!("`{}`|", match table {
-                            Table::Cli        {          tool} => tool.get_entry(cli        ::Args {name: name.into(), task: task.into(), num, params_diff: params_diff.map(Into::into),           tool}.r#do()),
-                            Table::Site       {protocol, tool} => tool.get_entry(site       ::Args {name: name.into(), task: task.into(), num, params_diff: params_diff.map(Into::into), protocol, tool}.r#do()),
-                            Table::SiteClient {protocol, tool} => tool.get_entry(site_client::Args {name: name.into(), task: task.into(), num, params_diff: params_diff.map(Into::into), protocol, tool}.r#do()),
+                        print!("{}|", match table {
+                            Table::Cli        {          tool} => tool.get_entry(cli        ::Args {name: name.into(), task: task.into(), num, params_diff: params_diff.map(Into::into),           tool, debug: self.debug}.r#do()),
+                            Table::Site       {protocol, tool} => tool.get_entry(site       ::Args {name: name.into(), task: task.into(), num, params_diff: params_diff.map(Into::into), protocol, tool, debug: self.debug}.r#do()),
+                            Table::SiteClient {protocol, tool} => tool.get_entry(site_client::Args {name: name.into(), task: task.into(), num, params_diff: params_diff.map(Into::into), protocol, tool, debug: self.debug}.r#do()),
                         });
                     }
                     std::io::stdout().flush().unwrap();

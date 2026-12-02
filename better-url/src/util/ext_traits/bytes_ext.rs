@@ -9,6 +9,6 @@ pub(crate) trait BytesExt {
 }
 
 impl BytesExt for [u8] {
-    fn memchr (&self, b: u8) -> Option<usize> {memchr (self, b)}
-    fn memrchr(&self, b: u8) -> Option<usize> {memrchr(self, b)}
+    #[inline] fn memchr (&self, b: u8) -> Option<usize> {memchr (self, b)}
+    #[inline] fn memrchr(&self, b: u8) -> Option<usize> {memrchr(self, b)}
 }

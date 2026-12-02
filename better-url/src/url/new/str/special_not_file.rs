@@ -6,9 +6,7 @@ use crate::prelude::*;
 impl BetterUrl {
     /// [`SchemeType::SpecialNotFile`].
     pub(super) fn new_special_not_file_str(scheme: Scheme<'_>, mut rest: &str) -> Result<Self, InvalidUrl> {
-        while matches!(rest.as_bytes(), [b'/' | b'\\', ..]) {
-            rest = unsafe {rest.get_unchecked(1..)};
-        }
+        rest = strip_leading_forward_and_back_slashes(rest);
 
         let (rest, fragment) = pop_fragment    (rest);
         let (rest, query   ) = pop_query       (rest);
@@ -23,12 +21,19 @@ impl BetterUrl {
             Some(x)                     => Some(Userinfo::new(x)),
         };
 
-        let host     = SpecialNotFileHost::new(host)?;
-        let mut port = MaybePort         ::new(port.filter(|x| !x.is_empty()))?;
+        let host = SpecialNotFileHost::new(host)?;
+        let port = match port {
+            None | Some("") => MaybePort(None),
+            Some(port) => {
+                let mut port = MaybePort::new(port)?;
 
-        if port.as_num() == scheme.default_port_num() {
-            port = MaybePort(None);
-        }
+                if port.as_num() == scheme.default_port_num() {
+                    port = MaybePort(None);
+                }
+
+                port
+            },
+        };
 
         let path     = SpecialNotFilePath::new(path    );
         let query    = MaybeSpecialQuery ::new(query   );

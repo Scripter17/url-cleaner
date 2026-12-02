@@ -19,15 +19,18 @@ use prelude::*;
 pub mod get;
 pub mod clean;
 
-#[expect(rustdoc::bare_urls, reason = "It'd look bad in the console.")]
-/// URL Cleaner Site CLIent.
-///
-/// Licensed under the Affero GNU Public License version 3.0 or later.
-///
-/// https://www.gnu.org/licenses/agpl-3.0.html
-///
-/// https://github.com/Scripter17/url-cleaner
+/// The lines of help text.
+const HELP_LINES: &[&str] = &[
+    const_str::format!("URL Cleaner Site CLIent - v{}", env!("CARGO_PKG_VERSION")),
+    "A CLI client to URL Cleaner Site",
+    "Licensed under the Affero General Public License V3 or later",
+    "https://www.gnu.org/licenses/agpl-3.0.html",
+    env!("CARGO_PKG_REPOSITORY"),
+];
+
+/// The args.
 #[derive(Debug, Parser)]
+#[command(about = HELP_LINES[0], long_about = const_str::join!(HELP_LINES, "\n\n"))]
 #[expect(missing_docs, reason = "Makes clap inherit the docs.")]
 pub enum Args {
     Get  (get  ::Args),

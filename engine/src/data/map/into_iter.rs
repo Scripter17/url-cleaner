@@ -8,7 +8,7 @@ pub struct MapIntoIter<T> {
     /// The [`Some`]s.
     map: std::collections::hash_map::IntoIter<String, T>,
     /// The [`None`].
-    none: Option<T>
+    none: Option<Box<T>>
 }
 
 impl<T> IntoIterator for Map<T> {
@@ -29,7 +29,7 @@ impl<T> Iterator for MapIntoIter<T> {
     fn next(&mut self) -> Option<Self::Item> {
         match self.map.next() {
             Some((k, v)) => Some((Some(k), v)),
-            None => Some((None, self.none.take()?))
+            None => Some((None, *self.none.take()?))
         }
     }
 }

@@ -211,8 +211,6 @@ impl Args {
                     type Addr = std::net::SocketAddr;
 
                     async fn accept(&mut self) -> (Self::Io, Self::Addr) {
-                        // This is a very odd API design, but it seems you're meant to infinitely loop until a connection succeeds?
-                        // The docs don't say anything but the implementation does.
                         loop {
                             let (stream, addr) = axum::serve::Listener::accept(&mut self.listener).await;
 

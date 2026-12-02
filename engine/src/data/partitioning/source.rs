@@ -17,6 +17,44 @@ pub enum PartitioningSource {
     /// The default.
     #[default]
     None,
+    /// If [`Self::If::if`], [`Self::If::then`]. Otherwise [`Self::If::else`].
+    If {
+        /// The if.
+        r#if: Box<Condition>,
+        /// The then.
+        r#then: Box<Self>,
+        /// The else.
+        ///
+        /// Defaulted.
+        #[serde(default, skip_serializing_if = "is_default")]
+        r#else: Box<Self>
+    },
+    /// Index [`Self::StringMap::map`] with [`Self::StringMap::value`] and use that [`Self`].
+    ///
+    /// If [`Map::get`] returns [`None`], returns [`None`].
+    StringMap {
+        /// The index.
+        value: StringSource,
+        /// The [`Map`].
+        ///
+        /// Flattened.
+        #[serde(flatten)]
+        map: Box<Map<Self>>
+    },
+    /// Index [`Self::PartMap::map`] with [`Self::PartMap::part`] and use that [`Self`].
+    ///
+    /// If [`Map::get`] returns [`None`], returns [`None`].
+    PartMap {
+        /// The index.
+        part: UrlPart,
+        /// The [`Map`].
+        ///
+        /// Flattened
+        #[serde(flatten)]
+        map: Box<Map<Self>>
+    },
+    /// The [`Partitioning`].
+    Literal(Box<Partitioning>),
     /// [`Params::partitionings`]
     Params(#[suitable(assert = partitioning_source_params)] StringSource),
 }
@@ -37,6 +75,16 @@ impl PartitioningSource {
     pub fn get<'job: 'long, 'long>(&'job self, ts: &TaskState<'job, 'long>, args: Option<&'job FunctionArgs>) -> Result<Option<&'long Partitioning>, PartitioningSourceError> {
         Ok(match self {
             Self::None => None,
+            Self::If {r#if, r#then, r#else} => if r#if.check(ts, args)? {r#then} else {r#else}.get(ts, args)?,
+            Self::StringMap {value, map} => match map.get(value.get_temp(ts, args)?.as_deref()) {
+                Some(source) => source.get(ts, args)?,
+                None         => None
+            },
+            Self::PartMap {part, map} => match map.get(part.get(&ts.url).as_deref()) {
+                Some(source) => source.get(ts, args)?,
+                None         => None
+            },
+            Self::Literal    (x) => Some(x),
             Self::Params(name) => ts.job.cleaner.params.partitionings.get(&*name.get_some_temp(ts, args)??),
         })
     }
@@ -56,6 +104,7 @@ impl From<&str        > for PartitioningSource {fn from(value: &str        ) -> 
 impl From<String      > for PartitioningSource {fn from(value: String      ) -> Self {Self::Params(value.into())}}
 impl From<StringSource> for PartitioningSource {fn from(value: StringSource) -> Self {Self::Params(value       )}}
 
+impl From<Partitioning> for PartitioningSource {fn from(value: Partitioning) -> Self {Self::Literal(Box::new(value))}}
 
 
 impl Serialize for PartitioningSource {
@@ -85,11 +134,11 @@ impl<'de> Deserialize<'de> for PartitioningSource {
             }
 
             fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {

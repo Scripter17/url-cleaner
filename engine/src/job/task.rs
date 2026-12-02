@@ -7,11 +7,11 @@ use crate::prelude::*;
 #[serde(deny_unknown_fields)]
 #[serde(remote = "Self")]
 pub struct Task {
-    /// The [`BetterUrl`] to modify.
+    /// The [`BetterUrl`].
     pub url: BetterUrl,
-    /// The context.
+    /// The [`TaskContext`].
     ///
-    /// Defaults to [`TaskContext::default`].
+    /// Defaulted.
     #[serde(default, skip_serializing_if = "is_default")]
     pub context: TaskContext,
 }

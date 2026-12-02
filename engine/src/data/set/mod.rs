@@ -87,6 +87,17 @@ impl<T: Hash + Eq> Eq for Set<T> {}
 
 
 
+impl<T> From<FxHashSet<T>> for Set<T> {
+    fn from(value: FxHashSet<T>) -> Self {
+        Self {
+            set: value,
+            if_none: false,
+        }
+    }
+}
+
+
+
 impl<T: Eq + Hash> FromIterator<T> for Set<T> {
     fn from_iter<I: IntoIterator<Item = T>>(iter: I) -> Self{
         Self {

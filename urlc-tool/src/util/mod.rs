@@ -4,22 +4,17 @@ mod site;
 mod fs;
 mod process;
 
+mod stdin;
+mod params_diff;
+
 pub use site::*;
 pub use fs::*;
 pub use process::*;
 
-use crate::prelude::*;
+pub use stdin::*;
+pub use params_diff::*;
 
-/// Format an integer.
-pub fn format_int(x: u64) -> String {
-    let mut ret = x.to_string();
-    let mut i = ret.len();
-    while i > 3 {
-        i -= 3;
-        ret.insert(i, ',');
-    }
-    ret
-}
+use crate::prelude::*;
 
 /// Returns [`true`] if `x` is the default value.
 pub fn is_default<T: Default + PartialEq>(x: &T) -> bool {

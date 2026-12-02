@@ -4,8 +4,8 @@ use super::*;
 
 /// `/clean` HTTP.
 pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchanged: bool, brief_error: bool, body: Body) -> Response {
-    let (iss,     irs) = (0..state.threads.get()).map(|_| tokio::sync::mpsc::channel::<Bytes            >(512)).collect::<(Vec<_>, Vec<_>)>();
-    let (oss, mut ors) = (0..state.threads.get()).map(|_| tokio::sync::mpsc::channel::<Cow<'static, str>>(512)).collect::<(Vec<_>, Vec<_>)>();
+    let (iss,     irs) = (0..state.threads.get()).map(|_| tokio::sync::mpsc::channel::<Bytes            >(256)).collect::<(Vec<_>, Vec<_>)>();
+    let (oss, mut ors) = (0..state.threads.get()).map(|_| tokio::sync::mpsc::channel::<Cow<'static, str>>(256)).collect::<(Vec<_>, Vec<_>)>();
 
     let job = Arc::new(job);
 
@@ -39,8 +39,6 @@ pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchange
             }
         }
 
-        buf.pop_if(|b| *b == b'\r');
-
         if !buf.is_empty() {
             iss[i].send(buf.into()).await.expect("The in receiver to still exist");
         }
@@ -48,6 +46,7 @@ pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchange
 
     for (mut ir, os) in irs.into_iter().zip(oss) {
         let job = job.clone();
+
         std::thread::spawn(move || {
             while let Some(task) = ir.blocking_recv() {
                 os.blocking_send(match job.r#do(&*task) {
@@ -63,11 +62,10 @@ pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchange
 
     Body::from_stream(stream!(
         let mut buf = String::new();
-        let mut ori = (0..ors.len()).cycle();
-        let mut or  = ors.get_mut(ori.next().expect("???")).expect("???");
+        let mut i = 0;
 
         loop {
-            match tokio::time::timeout(std::time::Duration::from_millis(1), or.recv()).await {
+            match tokio::time::timeout(std::time::Duration::from_millis(1), ors[i].recv()).await {
                 Ok(Some(x)) => {
                     buf.push_str(&x);
                     buf.push('\n');
@@ -77,7 +75,7 @@ pub async fn clean_http(state: &'static State, job: Job<'static>, brief_unchange
                         buf = String::new();
                     }
 
-                    or = ors.get_mut(ori.next().expect("???")).expect("???");
+                    i = (i + 1) % ors.len();
                 }
                 Ok(None) => {
                     if !buf.is_empty() {

@@ -126,9 +126,9 @@ pub(crate) fn suitability_derive(mut input: DeriveInput) -> TokenStream {
                     };
 
                     match fields {
-                        Fields::Named  (_) => quote!{#[allow(unused_variables)] Self::#variant {#(#members),*} => #body,},
-                        Fields::Unnamed(_) => quote!{#[allow(unused_variables)] Self::#variant (#(#members),*) => #body,},
-                        Fields::Unit       => quote!{                           Self::#variant                 => #body,},
+                        Fields::Named  (_) => quote!{Self::#variant {#(#members),*} => #body,},
+                        Fields::Unnamed(_) => quote!{Self::#variant (#(#members),*) => #body,},
+                        Fields::Unit       => quote!{Self::#variant                 => #body,},
                     }
                 });
 
@@ -150,6 +150,7 @@ pub(crate) fn suitability_derive(mut input: DeriveInput) -> TokenStream {
 
     quote! {
         impl #impl_generics crate::prelude::Suitability for #name #ty_generics #where_clause {
+            #[allow(unused_variables, reason = "It's a macro.")]
             fn assert_suitability(&self, cleaner: &crate::prelude::Cleaner) {
                 #logic
             }

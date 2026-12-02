@@ -3,7 +3,6 @@
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use hyper::{Request, body::Frame};
 use http_body_util::BodyExt;
-use futures_util::StreamExt;
 use bytes::Bytes;
 
 use hyper_util::{client::legacy::{Client, connect::HttpConnector}, rt::TokioExecutor};
@@ -36,25 +35,26 @@ pub async fn r#do(instance: BetterUrl) {
 
     // Building an HttpsConnector is very expensive, and so should only be done when needed.
 
-    let res = match instance.scheme_str() {
-        "http"  => Client::builder(TokioExecutor::new()).build(HttpConnector ::new()).request(Request::builder().uri(instance.as_str()).method("POST").body(body).unwrap()),
+    let mut res = match instance.scheme_str() {
+        "http"  => Client::builder(TokioExecutor::new()).build(HttpConnector ::new()).request(Request::builder().uri(instance.as_str()).method("POST").body(body).unwrap()).await.unwrap(),
         "https" => {
-            let connector = hyper_rustls::HttpsConnectorBuilder::new().with_native_roots().expect("No native root CA certificates found.").https_only().enable_all_versions().build();
+            let connector = hyper_rustls::HttpsConnectorBuilder::new().with_native_roots().expect("No native root CA certificates found.").https_only().enable_http1().build();
 
-            Client::builder(TokioExecutor::new()).build(connector).request(Request::builder().uri(instance.as_str()).method("POST").body(body).unwrap())
+            Client::builder(TokioExecutor::new()).build(connector).request(Request::builder().uri(instance.as_str()).method("POST").body(body).unwrap()).await.unwrap()
         },
         _ => unreachable!()
-    }.await.unwrap();
+    };
 
     assert_eq!(res.status(), 200);
 
     let receiver = tokio::spawn(async move {
         let mut stdout = tokio::io::stdout();
-        let mut data = res.into_body().into_data_stream();
 
-        while let Some(buf) = data.next().await {
-            stdout.write_all(&buf.unwrap()).await.unwrap();
-            stdout.flush().await.unwrap();
+        while let Some(frame) = res.body_mut().frame().await {
+            if let Ok(chunk) = frame.unwrap().into_data() {
+                stdout.write_all(&chunk).await.unwrap();
+                stdout.flush().await.unwrap();
+            }
         }
     });
 

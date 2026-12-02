@@ -381,6 +381,8 @@ pub enum Action {
     /// Read and return or create a [`CacheClient`] entry.
     ///
     /// PLEASE note that before using this, [`Self::AcquireThreadLock`] should be used.
+    /// # Panics
+    /// If [`tokio::runtime::Handle::block_on`] panics, that panic is propagated.
     #[cfg(feature = "cache")]
     Cache {
         /** The subject.  */ subject: StringSource,

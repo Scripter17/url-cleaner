@@ -1,4 +1,4 @@
-//! URL Cleaner CLI - Explicit non-consent to URL spytext.
+//! URL Cleaner CLI.
 //!
 //! Licensed under the Affero GNU Public License version 3.0 or later.
 //!
@@ -20,25 +20,34 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use url_cleaner_engine::prelude::*;
 
-#[expect(rustdoc::bare_urls, reason = "It'd look bad in the console.")]
-/// URL Cleaner CLI - Explicit non-consent to URL spytext.
-///
-/// Licensed under the Affero GNU Public License version 3.0 or later.
-///
-/// https://www.gnu.org/licenses/agpl-3.0.html
-///
-/// https://github.com/Scripter17/url-cleaner
-///
-/// Enabled features:
-#[cfg_attr(feature = "bundled-cleaner", doc = "bundled-cleaner")]
-#[cfg_attr(feature = "http"           , doc = "http"           )]
-#[cfg_attr(feature = "cache"          , doc = "cache"          )]
-///
-/// Disabled features:
-#[cfg_attr(not(feature = "bundled-cleaner"), doc = "bundled-cleaner")]
-#[cfg_attr(not(feature = "http"           ), doc = "http"           )]
-#[cfg_attr(not(feature = "cache"          ), doc = "cache"          )]
+/// The enabled features.
+const ENABLED: &str = const_str::join!(&[
+    #[cfg(feature = "bundled-cleaner")] "bundled-cleaner",
+    #[cfg(feature = "http"           )] "http"           ,
+    #[cfg(feature = "cache"          )] "cache"          ,
+], ", ");
+
+/// The disabled features.
+const DISABLED: &str = const_str::join!(&[
+    #[cfg(not(feature = "bundled-cleaner"))] "bundled-cleaner",
+    #[cfg(not(feature = "http"           ))] "http"           ,
+    #[cfg(not(feature = "cache"          ))] "cache"          ,
+], ", ");
+
+/// The lines of help text.
+const HELP_LINES: &[&str] = &[
+    const_str::format!("URL Cleaner CLI - v{}", env!("CARGO_PKG_VERSION")),
+    "A CLI frontend for URL Cleaner",
+    "Licensed under the Affero General Public License V3 or later",
+    "https://www.gnu.org/licenses/agpl-3.0.html",
+    env!("CARGO_PKG_REPOSITORY"),
+    const_str::format!("Enabled features: {ENABLED}"),
+    const_str::format!("Disabled features: {DISABLED}"),
+];
+
+/// The args.
 #[derive(Debug, Parser)]
+#[command(about = HELP_LINES[0], long_about = const_str::join!(HELP_LINES, "\n\n"))]
 struct Args {
     /// Task lines to do before STDIN.
     tasks: Vec<String>,
@@ -62,6 +71,11 @@ struct Args {
     /// The ParamsDiff to apply on top of the profile.
     #[arg(long, value_name = "PATH")]
     params_diff: Option<PathBuf>,
+
+    /// Print the Bundled Cleaner and exit.
+    #[cfg(feature = "bundled-cleaner")]
+    #[arg(long)]
+    export_bundled_cleaner: bool,
 
     /// Flags to apply on top of the ParamsDiff.
     #[arg(long, short = 'f')]
@@ -136,6 +150,13 @@ pub enum CliError {
 #[tokio::main]
 async fn main() -> Result<(), CliError> {
     let args = Args::parse();
+
+    #[cfg(feature = "bundled-cleaner")]
+    if args.export_bundled_cleaner {
+        println!("{}", url_cleaner_engine::cleaner::BUNDLED_CLEANER_STR);
+
+        return Ok(());
+    }
 
     let (_, mut cleaner) = cfg_select! {
         feature = "bundled-cleaner" => Cleaner::load_or_new_bundled(args.cleaner)?,

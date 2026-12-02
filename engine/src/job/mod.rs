@@ -48,8 +48,13 @@ impl<'a> Job<'a> {
     ///
     /// If [`Cleaner::apply`] returns an error, that error is returned.
     /// # Panics
-    /// If called inside a Tokio runtime, will panic upon attempting any HTTP requests to cache reads/writes.
+    /// If called in a thread inside Tokio runtime, may ot may not panic.
+    ///
+    /// Use [`std::thread::spawn`]/[`std::thread::scope`].
     pub fn r#do<T: TryInto<Task>>(&self, task: T) -> Result<(bool, BetterUrl), DoTaskError> where MakeTaskError: From<T::Error> {
+        #[cfg(all(debug_assertions, feature = "tokio"))]
+        self.runtime_handle.block_on(async {});
+
         let Task {url, context} = task.try_into().map_err(MakeTaskError::from)?;
 
         let mut task_state = TaskState {

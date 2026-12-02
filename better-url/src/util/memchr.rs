@@ -1,6 +1,7 @@
 //! Memchr.
 
 /// A simple wrapper around [`libc::memchr`].
+#[inline]
 pub fn memchr(haystack: &[u8], needle: u8) -> Option<usize> {
     unsafe {libc::memchr(
         haystack.as_ptr() as _,
@@ -10,6 +11,7 @@ pub fn memchr(haystack: &[u8], needle: u8) -> Option<usize> {
 }
 
 /// A simple wrapper around [`libc`]'s memrchr.
+#[inline]
 pub fn memrchr(haystack: &[u8], needle: u8) -> Option<usize> {
     cfg_select! {
         target_os = "linux" => {

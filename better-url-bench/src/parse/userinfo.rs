@@ -1,12 +1,6 @@
 //! Userinfo.
 
-use std::io::BufRead;
-
-use clap::Parser;
-
-use better_url::prelude::*;
-
-use crate::util::BasicBenchThing;
+use crate::prelude::*;
 
 /// Userinfo.
 ///
@@ -23,7 +17,7 @@ use crate::util::BasicBenchThing;
 pub struct Args {
     /// The [`BasicBenchThing`].
     #[command(flatten)]
-    pub basic_bench_thing: BasicBenchThing,
+    pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -32,9 +26,9 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| Userinfo::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| Username::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| Password::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| Userinfo::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| Username::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| Password::new(&*value)));
 
             println!();
         }

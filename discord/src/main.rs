@@ -1,4 +1,4 @@
-//! URL Cleaner Discord - Explicit non-consent to URL spytext.
+//! URL Cleaner Discord.
 //!
 //! Licensed under the Affero GNU Public License version 3.0 or later.
 //!
@@ -22,31 +22,36 @@ mod clean_url;
 mod clean_urls;
 mod get_urls;
 
-/// The introduction to the /help message.
-const INFO: &str = concat!(r#"URL Cleaner Discord
-Licensed under the Affero General Public License V3 or later
-https://www.gnu.org/licenses/agpl-3.0.html
-"#, env!("CARGO_PKG_REPOSITORY"));
+/// The enabled features.
+const ENABLED: &str = const_str::join!(&[
+    #[cfg(feature = "bundled-cleaner")] "bundled-cleaner",
+    #[cfg(feature = "http"           )] "http"           ,
+    #[cfg(feature = "cache"          )] "cache"          ,
+], ", ");
 
-#[expect(rustdoc::bare_urls, reason = "It'd look bad in the console.")]
-/// URL Cleaner Discord - Explicit non-consent to URL spytext.
-///
-/// Licensed under the Affero GNU Public License version 3.0 or later.
-///
-/// https://www.gnu.org/licenses/agpl-3.0.html
-///
-/// https://github.com/Scripter17/url-cleaner
-///
-/// Enabled features:
-#[cfg_attr(feature = "bundled-cleaner", doc = "bundled-cleaner")]
-#[cfg_attr(feature = "http"           , doc = "http"           )]
-#[cfg_attr(feature = "cache"          , doc = "cache"          )]
-///
-/// Disabled features:
-#[cfg_attr(not(feature = "bundled-cleaner"), doc = "bundled-cleaner")]
-#[cfg_attr(not(feature = "http"           ), doc = "http"           )]
-#[cfg_attr(not(feature = "cache"          ), doc = "cache"          )]
+/// The disabled features.
+const DISABLED: &str = const_str::join!(&[
+    #[cfg(not(feature = "bundled-cleaner"))] "bundled-cleaner",
+    #[cfg(not(feature = "http"           ))] "http"           ,
+    #[cfg(not(feature = "cache"          ))] "cache"          ,
+], ", ");
+
+/// The lines of help text.
+const HELP_LINES: &[&str] = &[
+    const_str::format!("URL Cleaner Discord - v{}", env!("CARGO_PKG_VERSION")),
+    "A discord bot frontend for URL Cleaner",
+    "Licensed under the Affero General Public License V3 or later",
+    "https://www.gnu.org/licenses/agpl-3.0.html",
+    env!("CARGO_PKG_REPOSITORY"),
+    const_str::format!("Enabled features: {ENABLED}"),
+    const_str::format!("Disabled features: {DISABLED}"),
+    "Use either the `clean_url` slash command or the various \"Clean URLs\" context menu commands to clean URLs.",
+    "Uses the URLCD_TOKEN environment variable to log in",
+];
+
+/// The args.
 #[derive(Debug, Parser)]
+#[command(about = HELP_LINES[0], long_about = const_str::join!(HELP_LINES, "\n\n"))]
 struct Args {
     /// The Cleaner to use.
     #[cfg(feature = "bundled-cleaner")]
@@ -60,6 +65,11 @@ struct Args {
     /// The ProfilesConfig to use.
     #[arg(long, value_name = "PATH")]
     profiles: Option<PathBuf>,
+
+    /// Print the Bundled Cleaner and exit.
+    #[cfg(feature = "bundled-cleaner")]
+    #[arg(long)]
+    export_bundled_cleaner: bool,
 
     /// The Secrets to use.
     #[arg(long, value_name = "PATH")]
@@ -113,7 +123,7 @@ pub struct Bot {
 
 /// [`main`].
 #[derive(Debug, Error)]
-enum DiscordError {
+enum UrlCleanerDiscordError {
     /** [`LoadCleanerError`].        */ #[error(transparent)] LoadCleanerError       (#[from] LoadCleanerError       ),
     /** [`LoadProfilesConfigError`]. */ #[error(transparent)] LoadProfilesConfigError(#[from] LoadProfilesConfigError),
     /** [`LoadSecretsError`].        */ #[error(transparent)] LoadSecretsError       (#[from] LoadSecretsError       ),
@@ -122,53 +132,64 @@ enum DiscordError {
 }
 
 #[tokio::main]
-async fn main() -> Result<(), DiscordError> {
-    let args = Args::parse();
+async fn main() -> Result<(), UrlCleanerDiscordError> {
+    Args::parse().r#do().await
+}
 
-    println!("{INFO}");
+impl Args {
+    /// Do the command.
+    pub async fn r#do(self) -> Result<(), UrlCleanerDiscordError> {
+        #[cfg(feature = "bundled-cleaner")]
+        if self.export_bundled_cleaner {
+            println!("{}", url_cleaner_engine::cleaner::BUNDLED_CLEANER_STR);
 
-    let (cleaner_string , cleaner ) = cfg_select! {
-        feature = "bundled-cleaner" => Cleaner::load_or_get_bundled(args.cleaner)?,
-        _                           => {{let (x, y) = Cleaner::load(args.cleaner)?; (x.into(), y)}}
-    };
-    let (profiles_string, profiles) = ProfilesConfig::load_or_default(args.profiles)?;
+            return Ok(());
+        }
 
-    let cleaner_bytes = match cleaner_string {
-        Cow::Owned   (x) => Bytes::from(x),
-        Cow::Borrowed(x) => Bytes::from(x),
-    };
+        let (cleaner_string, cleaner) = cfg_select! {
+            feature = "bundled-cleaner" => Cleaner::load_or_get_bundled(self.cleaner)?,
+            _                           => {{let (x, y) = Cleaner::load(self.cleaner)?; (Cow::<str>::Owned(x), y)}},
+        };
 
-    let profiles_bytes = match profiles_string {
-        Cow::Owned   (x) => Bytes::from(x),
-        Cow::Borrowed(x) => Bytes::from(x),
-    };
+        let cleaner_bytes = match cleaner_string {
+            Cow::Owned   (x) => Bytes::from(x),
+            Cow::Borrowed(x) => Bytes::from(x),
+        };
 
-    #[cfg(feature = "http" )] let http_client  = HttpClient::default();
-    #[cfg(feature = "cache")] let cache_client = CacheClient::new(args.cache).await;
+        let (profiles_string, profiles) = ProfilesConfig::load_or_default(self.profiles)?;
 
-    let bot = Bot {
-        cleaner_file : CreateAttachment::bytes(cleaner_bytes , "cleaner.json" ).description("The Cleaner"       ),
-        profiles_file: CreateAttachment::bytes(profiles_bytes, "profiles.json").description("The ProfilesConfig"),
-        profiled_cleaner: profiles.make(Box::leak(Box::new(cleaner))),
-        secrets: Secrets::load_or_default(args.secrets)?,
-        #[cfg(feature = "http")]
-        http_client: (!args.no_http).then_some(http_client),
-        #[cfg(feature = "cache")]
-        cache_client,
-        #[cfg(feature = "cache")]
-        cache_config: CacheConfig {
-            read : !args.no_read_cache ,
-            write: !args.no_write_cache,
-            hide :  args.hide_cache    ,
-        },
-    };
+        let profiles_bytes = match profiles_string {
+            Cow::Owned   (x) => Bytes::from(x),
+            Cow::Borrowed(x) => Bytes::from(x),
+        };
 
-    ClientBuilder::new(Token::from_env("URLCD_TOKEN")?, GatewayIntents::non_privileged())
-        .event_handler(Arc::new(bot))
-        .activity(serenity::gateway::ActivityData::custom(env!("CARGO_PKG_REPOSITORY")))
-        .await?.start().await?;
+        #[cfg(feature = "http" )] let http_client  = HttpClient::default();
+        #[cfg(feature = "cache")] let cache_client = CacheClient::new(self.cache).await;
 
-    Ok(())
+        let bot = Bot {
+            cleaner_file : CreateAttachment::bytes(cleaner_bytes , "cleaner.json" ).description("The Cleaner"       ),
+            profiles_file: CreateAttachment::bytes(profiles_bytes, "profiles.json").description("The ProfilesConfig"),
+            profiled_cleaner: profiles.make(Box::leak(Box::new(cleaner))),
+            secrets: Secrets::load_or_default(self.secrets)?,
+            #[cfg(feature = "http")]
+            http_client: (!self.no_http).then_some(http_client),
+            #[cfg(feature = "cache")]
+            cache_client,
+            #[cfg(feature = "cache")]
+            cache_config: CacheConfig {
+                read : !self.no_read_cache ,
+                write: !self.no_write_cache,
+                hide :  self.hide_cache    ,
+            },
+        };
+
+        ClientBuilder::new(Token::from_env("URLCD_TOKEN")?, GatewayIntents::non_privileged())
+            .event_handler(Arc::new(bot))
+            .activity(serenity::gateway::ActivityData::custom(env!("CARGO_PKG_REPOSITORY")))
+            .await?.start().await?;
+
+        Ok(())
+    }
 }
 
 #[serenity::async_trait]
@@ -176,42 +197,43 @@ impl EventHandler for Bot {
     async fn dispatch(&self, context: &Context, event: &FullEvent) {
         match event {
             FullEvent::Ready {data_about_bot, ..} => {
-                println!();
-                println!("Connected!");
-                println!();
-                println!("Install to your account: https://discord.com/oauth2/authorize?client_id={0}"          , data_about_bot.application.id);
-                println!("Install to a server    : https://discord.com/oauth2/authorize?client_id={0}&scope=bot", data_about_bot.application.id);
+                println!("https://discord.com/oauth2/authorize?client_id={0}"          , data_about_bot.application.id);
+                println!("https://discord.com/oauth2/authorize?client_id={0}&scope=bot", data_about_bot.application.id);
 
-                let mut profile = CreateCommandOption::new(CommandOptionType::String, "profile", "The profile");
+                let mut commands = Vec::new();
+
+                commands.push(CreateCommand::new("help").description("Help").kind(CommandType::ChatInput));
+
+                let mut profile_option = CreateCommandOption::new(CommandOptionType::String, "profile", "The profile");
 
                 for name in self.profiled_cleaner.named.keys() {
-                    profile = profile.add_string_choice(name, name);
+                    profile_option = profile_option.add_string_choice(name, name);
                 }
 
-                context.http.create_global_command(&CreateCommand::new("clean_url")
+                commands.push(CreateCommand::new("clean_url")
                     .description("Clean a URL")
                     .kind(CommandType::ChatInput)
                     .add_option(CreateCommandOption::new(CommandOptionType::String, "url", "The URL to clean").required(true))
-                    .add_option(profile)
-                ).await.expect("Creating the clean_url command to work.");
+                    .add_option(profile_option));
 
+                commands.push(CreateCommand::new("Clean URLs").kind(CommandType::Message));
 
                 for name in self.profiled_cleaner.named.keys() {
-                    context.http.create_global_command(&CreateCommand::new(format!("Clean URLs ({name})"))
-                        .kind(CommandType::Message)
-                    ).await.expect("Creating every Clean URLs command to work.");
+                    commands.push(CreateCommand::new(format!("Clean URLs ({name})")).kind(CommandType::Message));
                 }
 
-                context.http.create_global_command(&CreateCommand::new("help").description("Help").kind(CommandType::ChatInput)).await.expect("Creating the help command to work.");
+                let new_commands = context.http.create_global_commands(&commands).await.expect("Creating global commands to work");
+
+                for old_command in context.http.get_global_commands().await.expect("Getting global commands to work") {
+                    if !new_commands.iter().any(|new_command| new_command.name == old_command.name) {
+                        context.http.delete_global_command(old_command.id).await.expect("Deleting old global commands to work.");
+                    }
+                }
             },
-            FullEvent::InteractionCreate {interaction: Interaction::Command(command), ..} => match command.data.name.as_str() {
-                "help"       => self.help      (context, command      ).await,
-                "clean_url"  => self.clean_url (context, command      ).await,
-                "Clean URLs" => self.clean_urls(context, command, None).await,
-                x if let Some(y) = x.strip_prefix("Clean URLs (") && let Some(z) = y.strip_suffix(")") => self.clean_urls(context, command, Some(z)).await,
-                _ => unreachable!()
-            },
-            _ => {}
+            FullEvent::InteractionCreate {interaction: Interaction::Command(command), ..} if command.data.name == "help"                                => self.help      (context, command                              ).await,
+            FullEvent::InteractionCreate {interaction: Interaction::Command(command), ..} if command.data.name == "clean_url"                           => self.clean_url (context, command                              ).await,
+            FullEvent::InteractionCreate {interaction: Interaction::Command(command), ..} if let Some(x) = command.data.name.strip_prefix("Clean URLs") => self.clean_urls(context, command, x.strip_circumfix(" (", ")")).await,
+            _ => {},
         }
     }
 }

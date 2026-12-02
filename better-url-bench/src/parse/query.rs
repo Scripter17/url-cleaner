@@ -1,12 +1,6 @@
 //! Query.
 
-use std::io::BufRead;
-
-use clap::Parser;
-
-use better_url::prelude::*;
-
-use crate::util::BasicBenchThing;
+use crate::prelude::*;
 
 /// Query.
 ///
@@ -37,7 +31,7 @@ use crate::util::BasicBenchThing;
 pub struct Args {
     /// The [`BasicBenchThing`].
     #[command(flatten)]
-    pub basic_bench_thing: BasicBenchThing,
+    pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -46,20 +40,20 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQuery          ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQuery       ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| SpecialQuery          ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQuery       ::new(&*value)));
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQuerySegment   ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQuerySegment::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| SpecialQuerySegment   ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQuerySegment::new(&*value)));
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQueryName      ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQueryName   ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| SpecialQueryName      ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQueryName   ::new(&*value)));
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| SpecialQueryValue     ::new(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| NonSpecialQueryValue  ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| SpecialQueryValue     ::new(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQueryValue  ::new(&*value)));
 
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| better_url::util::encode_query_part(&*value)));
-            print!("\t{:.2}", self.basic_bench_thing.bench(|| better_url::util::decode_query_part(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| better_url::util::encode_query_part(&*value)));
+            print!("\t{:.2}", self.bbt.bench(|| better_url::util::decode_query_part(&*value)));
 
             println!();
         }

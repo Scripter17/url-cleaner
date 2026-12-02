@@ -22,7 +22,7 @@ pub struct Map<T> {
     ///
     /// Defaulted.
     #[serde(default = "Option::default", skip_serializing_if = "Option::is_none")]
-    pub if_none: Option<T>,
+    pub if_none: Option<Box<T>>,
 }
 
 impl<T> Map<T> {
@@ -38,7 +38,7 @@ impl<T> Map<T> {
     pub fn insert(&mut self, key: Option<String>, value: T) -> Option<T> {
         match key {
             Some(key) => self.map    .insert(key, value),
-            None      => self.if_none.replace(value),
+            None      => self.if_none.replace(value.into()).map(|x| *x),
         }
     }
 
@@ -50,7 +50,7 @@ impl<T> Map<T> {
     pub fn get<'a>(&'a self, key: Option<&str>) -> Option<&'a T> {
         match key {
             Some(key) => self.map.get(key),
-            None      => self.if_none.as_ref(),
+            None      => self.if_none.as_deref(),
         }
     }
 
@@ -58,7 +58,7 @@ impl<T> Map<T> {
     pub fn remove(&mut self, key: Option<&str>) -> Option<T> {
         match key {
             Some(key) => self.map.remove(key),
-            None      => self.if_none.take(),
+            None      => self.if_none.take().map(|x| *x),
         }
     }
 
@@ -77,6 +77,17 @@ impl<T> Default for Map<T> {
         Self {
             map    : Default::default(),
             if_none: Default::default(),
+        }
+    }
+}
+
+
+
+impl<T> From<FxHashMap<String, T>> for Map<T> {
+    fn from(value: FxHashMap<String, T>) -> Self {
+        Self {
+            map: value,
+            if_none: None,
         }
     }
 }
@@ -113,7 +124,7 @@ impl<T> Extend<(Option<String>, T)> for Map<T> {
         for (k, v) in iter {
             match k {
                 Some(k) => {self.map.insert(k, v);},
-                None => self.if_none = Some(v)
+                None => self.if_none = Some(v.into())
             }
         }
     }

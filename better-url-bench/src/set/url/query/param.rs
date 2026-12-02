@@ -1,12 +1,6 @@
 //! Benchmark setting a query parameter.
 
-use std::io::BufRead;
-
-use clap::Parser;
-
-use better_url::prelude::*;
-
-use crate::util::*;
+use crate::prelude::*;
 
 /// Benchmark setting a URL's query parameter.
 ///
@@ -47,7 +41,7 @@ pub struct Args {
     #[arg(long)]
     pub value: Option<Option<String>>,
 
-    /** The [`BasicBenchThing`]. */ #[command(flatten)] pub basic_bench_thing: BasicBenchThing,
+    /** The [`BasicBenchThing`]. */ #[command(flatten)] pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -73,7 +67,7 @@ impl Args {
 
                     let value = value.map(|x| MaybeQueryValue::new(x, r#type));
 
-                    let burl = self.basic_bench_thing.bench_with_input(|mut url| url.set_query_param(name, index, value.as_ref()), url);
+                    let burl = self.bbt.bench_with_input(|mut url| url.set_query_param(name, index, value.as_ref()), url);
                     burl_total += burl;
 
                     print!("\t{burl:.2}");
@@ -83,7 +77,7 @@ impl Args {
                     if servo {
                         match url::Url::parse(&line) {
                             Ok(url) => {
-                                let servo = self.basic_bench_thing.bench_with_input(|mut url| {
+                                let servo = self.bbt.bench_with_input(|mut url| {
                                     let mut query = unsafe {MaybeQuery::new_unchecked(url.query(), r#type)};
 
                                     if let Ok(true) = query.set(name, index, value.as_ref()) {
@@ -104,7 +98,7 @@ impl Args {
                     if ada {
                         match ada_url::Url::parse(&*line, None) {
                             Ok(url) => {
-                                let ada = self.basic_bench_thing.bench_with_input(|mut url| {
+                                let ada = self.bbt.bench_with_input(|mut url| {
                                     let mut query = unsafe {MaybeQuery::new_unchecked(url.search().strip_prefix('?'), r#type)};
 
                                     if let Ok(true) = query.set(name, index, value.as_ref()) {

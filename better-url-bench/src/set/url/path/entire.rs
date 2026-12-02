@@ -1,12 +1,6 @@
 //! Benchmark setting a path.
 
-use std::io::BufRead;
-
-use clap::Parser;
-
-use better_url::prelude::*;
-
-use crate::util::*;
+use crate::prelude::*;
 
 /// Benchmark setting a URL's path.
 ///
@@ -55,7 +49,7 @@ pub struct Args {
     #[arg(long)]
     pub value: String,
 
-    /** The [`BasicBenchThing`]. */ #[command(flatten)] pub basic_bench_thing: BasicBenchThing,
+    /** The [`BasicBenchThing`]. */ #[command(flatten)] pub bbt: BasicBenchThing,
 }
 
 impl Args {
@@ -78,14 +72,14 @@ impl Args {
                 Ok(url) => {
                     let value = Path::new(&self.value, url.path_type());
 
-                    let burl = self.basic_bench_thing.bench_with_input(|mut url| url.set_path(&value), url.clone());
+                    let burl = self.bbt.bench_with_input(|mut url| url.set_path(&value), url.clone());
                     burl_total += burl;
 
                     print!("\t{burl:.2}");
 
 
 
-                    let burl_untyped = self.basic_bench_thing.bench_with_input(|mut url| url.set_path(&self.value), url);
+                    let burl_untyped = self.bbt.bench_with_input(|mut url| url.set_path(&self.value), url);
                     burl_untyped_total += burl_untyped;
 
                     let factor       = burl_untyped       / burl      ;
@@ -98,7 +92,7 @@ impl Args {
                     if servo {
                         match url::Url::parse(&line) {
                             Ok(url) => {
-                                let servo = self.basic_bench_thing.bench_with_input(|mut url| url.set_path(value.as_str()), url.clone());
+                                let servo = self.bbt.bench_with_input(|mut url| url.set_path(value.as_str()), url.clone());
                                 servo_total += servo;
 
                                 let factor       = servo       / burl      ;
@@ -108,7 +102,7 @@ impl Args {
 
 
 
-                                let servo_untyped = self.basic_bench_thing.bench_with_input(|mut url| url.set_path(&self.value), url);
+                                let servo_untyped = self.bbt.bench_with_input(|mut url| url.set_path(&self.value), url);
                                 servo_untyped_total += servo_untyped;
 
                                 let factor       = servo_untyped       / burl_untyped      ;
@@ -125,7 +119,7 @@ impl Args {
                     if ada {
                         match ada_url::Url::parse(&line, None) {
                             Ok(url) => {
-                                let ada = self.basic_bench_thing.bench_with_input(|mut url| url.set_pathname(Some(value.as_str())), url.clone());
+                                let ada = self.bbt.bench_with_input(|mut url| url.set_pathname(Some(value.as_str())), url.clone());
                                 ada_total += ada;
 
                                 let factor       = ada       / burl      ;
@@ -135,7 +129,7 @@ impl Args {
 
 
 
-                                let ada_untyped = self.basic_bench_thing.bench_with_input(|mut url| url.set_pathname(Some(&self.value)), url);
+                                let ada_untyped = self.bbt.bench_with_input(|mut url| url.set_pathname(Some(&self.value)), url);
                                 ada_untyped_total += ada_untyped;
 
                                 let factor       = ada_untyped       / burl_untyped      ;

@@ -54,7 +54,7 @@ pub enum MapSource {
         map: Box<Map<Self>>
     },
     /// The [`Map`].
-    Literal(Map<String>),
+    Literal(Box<Map<String>>),
     /// [`Params::maps`].
     Params(#[suitable(assert = map_source_params)] StringSource),
     /// [`FunctionArgs::maps`].
@@ -107,6 +107,9 @@ impl From<&str        > for MapSource {fn from(value: &str        ) -> Self {Sel
 impl From<String      > for MapSource {fn from(value: String      ) -> Self {Self::Params(value.into())}}
 impl From<StringSource> for MapSource {fn from(value: StringSource) -> Self {Self::Params(value       )}}
 
+impl From<FxHashMap<String, String>> for MapSource {fn from(value: FxHashMap<String, String>) -> Self {Self::Literal(Box::new(value.into()))}}
+impl From<Map      <        String>> for MapSource {fn from(value: Map      <        String>) -> Self {Self::Literal(Box::new(value       ))}}
+
 
 
 impl Serialize for MapSource {
@@ -135,11 +138,11 @@ impl<'de> Deserialize<'de> for MapSource {
             }
 
             fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {

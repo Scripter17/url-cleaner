@@ -54,7 +54,7 @@ pub enum ListSource {
         map: Box<Map<Self>>
     },
     /// The [`List`].
-    Literal(List<String>),
+    Literal(Box<List<String>>),
     /// [`Params::lists`].
     Params(#[suitable(assert = list_source_params)] StringSource),
     /// [`FunctionArgs::lists`].
@@ -107,6 +107,8 @@ impl From<&str        > for ListSource {fn from(value: &str        ) -> Self {Se
 impl From<String      > for ListSource {fn from(value: String      ) -> Self {Self::Params(value.into())}}
 impl From<StringSource> for ListSource {fn from(value: StringSource) -> Self {Self::Params(value       )}}
 
+impl From<Vec <String>> for ListSource {fn from(value: Vec <String>) -> Self {Self::Literal(Box::new(value.into()))}}
+impl From<List<String>> for ListSource {fn from(value: List<String>) -> Self {Self::Literal(Box::new(value       ))}}
 
 
 impl Serialize for ListSource {
@@ -136,21 +138,15 @@ impl<'de> Deserialize<'de> for ListSource {
             }
 
             fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-                Ok(Self::Value::Params(v.into()))
+                Ok(v.into())
             }
 
             fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-                let mut ret = Vec::with_capacity(seq.size_hint().unwrap_or(8));
-
-                while let Some(x) = seq.next_element()? {
-                    ret.push(x);
-                }
-
-                Ok(Self::Value::Literal(List(ret)))
+                Ok(Self::Value::Literal(Box::new(std::iter::from_fn(|| seq.next_element().transpose()).collect::<Result<_, _>>()?)))
             }
 
             fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {

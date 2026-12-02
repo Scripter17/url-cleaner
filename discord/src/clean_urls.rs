@@ -26,29 +26,7 @@ impl Bot {
 
             let mut ret = String::new();
 
-            for url in crate::get_urls::get_urls(&msg.content) {
-                match job.r#do(url) {
-                    Ok ((_, x)) => writeln!(ret, "{x}"   ).expect("???"),
-                    Err(e     ) => writeln!(ret, "-{e:?}").expect("???"),
-                }
-            }
-
-            for (i, embed) in (1..).zip(&msg.embeds) {
-                if let Some(description) = embed.description.as_deref() {
-                    let mut temp = String::new();
-
-                    for url in crate::get_urls::get_urls(description) {
-                        match job.r#do(url) {
-                            Ok ((_, x)) => writeln!(temp, "{x}"   ).expect("???"),
-                            Err(e     ) => writeln!(temp, "-{e:?}").expect("???"),
-                        }
-                    }
-
-                    if !temp.is_empty() {
-                        writeln!(ret, "Embed {i}:\n{temp}").expect("???")
-                    }
-                }
-            }
+            tokio::task::block_in_place(|| clean_message(msg, &job, &mut ret));
 
             if ret.is_empty() {
                 ret = "No URLs found".into();
@@ -57,6 +35,60 @@ impl Bot {
             }
 
             command.create_response(&context.http, CreateInteractionResponse::Message(CreateInteractionResponseMessage::new().ephemeral(true).content(ret))).await.expect("Sending the response to work.");
+        }
+    }
+}
+
+/// Clean the URLs in a [`Message`] and output them to `out`.
+fn clean_message(message: &Message, job: &Job<'_>, out: &mut String) {
+    clean_str(&message.content, job, out);
+
+    for (i, embed) in (1..).zip(&message.embeds) {
+        let mut temp = String::new();
+
+        clean_embed(embed, job, &mut temp);
+
+        if !temp.is_empty() {
+            writeln!(out, "Embed {i}:\n{temp}").expect("???");
+        }
+    }
+}
+
+/// Clean the URLs in an [`Embed`] and output them to `out`.
+fn clean_embed(embed: &Embed, job: &Job<'_>, out: &mut String) {
+    if let Some(description) = embed.description.as_deref() {
+        clean_str(description, job, out);
+    }
+
+    for component in &embed.components {
+        clean_component(component, job, out);
+    }
+}
+
+/// Clean the URLs in a [`Component`] and output them to `out`.
+fn clean_component(component: &Component, job: &Job<'_>, out: &mut String) {
+    match component {
+        Component::TextDisplay(text     ) => clean_str      (&text.content, job, out),
+        Component::Container  (container) => clean_container(container    , job, out),
+        _ => {}
+    }
+}
+
+/// Clean the URLs in a [`Container`] and output them to `out`.
+fn clean_container(container: &Container, job: &Job<'_>, out: &mut String) {
+    for component in &container.components {
+        if let ContainerComponent::TextDisplay(text) = component {
+            clean_str(&text.content, job, out);
+        }
+    }
+}
+
+/// Clean the URLs in a [`str`] and output them to `out`.
+fn clean_str(text: &str, job: &Job<'_>, out: &mut String) {
+    for url in crate::get_urls::get_urls(text) {
+        match job.r#do(url) {
+            Ok ((_, x)) => writeln!(out, "{x}"   ).expect("???"),
+            Err(e     ) => writeln!(out, "-{e:?}").expect("???"),
         }
     }
 }

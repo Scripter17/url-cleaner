@@ -8,8 +8,8 @@ use regex::Regex;
 
 use crate::prelude::*;
 
-mod get_temp;
-mod get_long;
+mod temp;
+mod long;
 
 /// Get a string.
 ///
@@ -165,6 +165,8 @@ pub enum StringSource {
     /// [`HttpClient::do_long`] / [`HttpClient::do_temp`].
     ///
     /// PLEASE note that before using this, [`Action::AcquireThreadLock`] should be used.
+    /// # Panics
+    /// If [`tokio::runtime::Handle::block_on`] panics, that panic is propagated.
     #[cfg(feature = "http")]
     HttpRequest {
         /// The [`HttpRequestSource`].
@@ -181,6 +183,8 @@ pub enum StringSource {
     /// Read and return or create a [`CacheClient`] entry.
     ///
     /// PLEASE note that before using this, [`Action::AcquireThreadLock`] should be used.
+    /// # Panics
+    /// If [`tokio::runtime::Handle::block_on`] panics, that panic is propagated.
     #[cfg(feature = "cache")]
     Cache {
         /** The subject. */ subject: Box<Self>,
@@ -238,7 +242,7 @@ impl From<UrlPart> for StringSource {
 impl Serialize for StringSource {
     fn serialize<S: serde::ser::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
-            Self::None => serializer.serialize_none(),
+            Self::None      => serializer.serialize_none(),
             Self::String(x) => serializer.serialize_str(x),
             _ => StringSource::serialize(self, serializer),
         }

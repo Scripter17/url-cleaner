@@ -20,7 +20,7 @@ To allow other computers on your local network to use your instance of Site, run
 
 ## TLS
 
-See the output of `url-cleaner-site keygen --help` for a basic guide on generating and using TLS.
+See the output of `url-cleaner-site keygen --help` for a basic guide on generating the keys and certs needed for TLS.
 
 ### Installing the certificate
 
@@ -76,15 +76,9 @@ Next, to get Site Userscript, you can either:
 
 Afterwards, add the userscript to your userscript manager.
 
-## Known problems
 
-### Ios
 
-Because apple doesn't know how to do anything, [Userscripts] is unable to connect to HTTP instances of URL Cleaner Site on HTTPS websites.
-
-The solution is to make URL Cleaner Site use TLS. Sorry.
-
-### Privacy
+# Privacy
 
 In addition to the normal privacy concerns detailed [here](../README.md#privacy):
 
@@ -99,6 +93,26 @@ In addition to the normal privacy concerns detailed [here](../README.md#privacy)
   - Cache hiding makes reading from the cache take at about as long as the initial operation.
 
     - This prevents websites from knowing you've seen certain redirect URLs before.
+
+
+
+# Known problems
+
+## Ios
+
+Because apple doesn't know how to do anything, [Userscripts] is unable to connect to HTTP instances of URL Cleaner Site on HTTPS websites.
+
+The solution is to make URL Cleaner Site use TLS. Sorry.
+
+## WebSocket API
+
+When using `/clean` as a WebSocket, you may find that Site responded to every task line with a result line, but did not correctly respond to your close frame.
+
+This is an issue in Tungstenite, the WebSocket library Site uses, that'll be fixed by [tungstenite-rs#563](https://github.com/snapview/tungstenite-rs/pull/563).
+
+Until then, clients using `/clean` as a WebSocket need to count the number of task lines sent and result lines recieved to ensure an unclean close can be ignored.
+
+See [the standard format](../format.md) for details on what spec to write your parser to.
 
 
 

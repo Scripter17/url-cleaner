@@ -18,7 +18,7 @@ impl<'a, T> IntoIterator for &'a Map<T> {
     fn into_iter(self) -> Self::IntoIter {
         MapIter {
             map: self.map.iter(),
-            none: self.if_none.as_ref()
+            none: self.if_none.as_deref()
         }
     }
 }
