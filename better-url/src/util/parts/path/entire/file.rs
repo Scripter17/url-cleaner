@@ -7,35 +7,34 @@ use crate::prelude::*;
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(make_file_path(""            ), (true, "/"        .into()));
+/// assert_eq!(make_file_path(""            .into()), (true, "/"        .into()));
 ///
-/// assert_eq!(make_file_path("abc"         ), (true, "/abc"     .into()));
+/// assert_eq!(make_file_path("abc"         .into()), (true, "/abc"     .into()));
 ///
-/// assert_eq!(make_file_path("/abc/."      ), (true, "/abc/"    .into()));
-/// assert_eq!(make_file_path("/abc/.."     ), (true, "/"        .into()));
-/// assert_eq!(make_file_path("/abc/./ghi/" ), (true, "/abc/ghi/".into()));
-/// assert_eq!(make_file_path("/abc/../ghi/"), (true, "/ghi/"    .into()));
+/// assert_eq!(make_file_path("/abc/."      .into()), (true, "/abc/"    .into()));
+/// assert_eq!(make_file_path("/abc/.."     .into()), (true, "/"        .into()));
+/// assert_eq!(make_file_path("/abc/./ghi/" .into()), (true, "/abc/ghi/".into()));
+/// assert_eq!(make_file_path("/abc/../ghi/".into()), (true, "/ghi/"    .into()));
 ///
-/// assert_eq!(make_file_path("/c:/."       ), (true, "/c:/"     .into()));
-/// assert_eq!(make_file_path("/c:/.."      ), (true, "/c:/"     .into()));
-/// assert_eq!(make_file_path("/c:/./ghi/"  ), (true, "/c:/ghi/" .into()));
-/// assert_eq!(make_file_path("/c:/../ghi/" ), (true, "/c:/ghi/" .into()));
+/// assert_eq!(make_file_path("/c:/."       .into()), (true, "/c:/"     .into()));
+/// assert_eq!(make_file_path("/c:/.."      .into()), (true, "/c:/"     .into()));
+/// assert_eq!(make_file_path("/c:/./ghi/"  .into()), (true, "/c:/ghi/" .into()));
+/// assert_eq!(make_file_path("/c:/../ghi/" .into()), (true, "/c:/ghi/" .into()));
 ///
-/// assert_eq!(make_file_path("/c|/."       ), (true, "/c:/"     .into()));
-/// assert_eq!(make_file_path("/c|/.."      ), (true, "/c:/"     .into()));
-/// assert_eq!(make_file_path("/c|/./ghi/"  ), (true, "/c:/ghi/" .into()));
-/// assert_eq!(make_file_path("/c|/../ghi/" ), (true, "/c:/ghi/" .into()));
+/// assert_eq!(make_file_path("/c|/."       .into()), (true, "/c:/"     .into()));
+/// assert_eq!(make_file_path("/c|/.."      .into()), (true, "/c:/"     .into()));
+/// assert_eq!(make_file_path("/c|/./ghi/"  .into()), (true, "/c:/ghi/" .into()));
+/// assert_eq!(make_file_path("/c|/../ghi/" .into()), (true, "/c:/ghi/" .into()));
 /// ```
-pub fn make_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn make_file_path<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     make_file_path_bytes(cow_str_to_bytes(value))
 }
 
 
 
 /// Encode a [`FilePath`] from bytes.
-pub fn make_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
-    let value = value.into();
-
+pub fn make_file_path_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     if value.is_empty() {
         return (true, "/".into());
     }
@@ -50,12 +49,12 @@ pub fn make_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<
 
     if class & 1 == 1 {
         for &b in &*value {
-            to_encode += PATH.contains(b) as usize;
+            to_encode += SEGMENTED_PATH.contains(b) as usize;
         }
     }
 
 
-    #[cold]
+    #[inline(never)]
     fn outline<'a>(value: Cow<'a, [u8]>, to_encode: usize, prepend_slash: bool) -> Cow<'a, str> {
         match to_encode {
             0 => match prepend_slash {
@@ -77,7 +76,7 @@ pub fn make_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<
 
                 unsafe {
                     for &b in &*value {
-                        if PATH.contains(b) {
+                        if SEGMENTED_PATH.contains(b) {
                             *ret.as_mut_ptr().add(w    ) = b'%';
                             *ret.as_mut_ptr().add(w + 1) = NIBBLES[b as usize >> 4];
                             *ret.as_mut_ptr().add(w + 2) = NIBBLES[b as usize & 15];
@@ -112,6 +111,7 @@ pub fn make_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<
 
 
 /// [`resolve_non_special_path_range`] with the full range.
+#[inline]
 pub fn resolve_file_path(value: &mut Cow<'_, str>) -> bool {
     resolve_file_path_range(value, ..)
 }
@@ -213,9 +213,7 @@ pub fn resolve_file_path_range<B: RangeBounds<usize>>(value: &mut Cow<'_, str>, 
 
 
 /// Convert a [`SpecialNotFilePath`] into a [`FilePath`].
-pub fn special_not_file_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
-
+pub fn special_not_file_path_to_file_path<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     match value.as_bytes() {
         [b'/', x, b'|'] | [b'/', x, b'|', b'/', ..] if x.is_ascii_alphabetic() => {
             unsafe {
@@ -232,15 +230,13 @@ pub fn special_not_file_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(non_special_path_to_file_path("/abc/def"     ), (false, "/abc/def".into()));
-/// assert_eq!(non_special_path_to_file_path("/abc\\def"    ), (true , "/abc/def".into()));
-/// assert_eq!(non_special_path_to_file_path("/abc\\.\\def" ), (true , "/abc/def".into()));
-/// assert_eq!(non_special_path_to_file_path("/abc\\..\\def"), (true , "/def"    .into()));
-/// assert_eq!(non_special_path_to_file_path("/c:\\..\\def" ), (true , "/c:/def" .into()));
+/// assert_eq!(non_special_path_to_file_path("/abc/def"     .into()), (false, "/abc/def".into()));
+/// assert_eq!(non_special_path_to_file_path("/abc\\def"    .into()), (true , "/abc/def".into()));
+/// assert_eq!(non_special_path_to_file_path("/abc\\.\\def" .into()), (true , "/abc/def".into()));
+/// assert_eq!(non_special_path_to_file_path("/abc\\..\\def".into()), (true , "/def"    .into()));
+/// assert_eq!(non_special_path_to_file_path("/c:\\..\\def" .into()), (true , "/c:/def" .into()));
 /// ```
-pub fn non_special_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
-
+pub fn non_special_path_to_file_path<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     let had_backslashes = forward_slashes(&mut value);
 
     match value.as_bytes() {
@@ -266,8 +262,8 @@ pub fn non_special_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bo
 }
 
 /// Convert an [`OpaquePath`] into a [`FilePath`].
-pub fn opaque_path_to_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into().with_insert_str(0, "/");
+pub fn opaque_path_to_file_path<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
+    value = value.with_insert_str(0, "/");
 
     forward_slashes(&mut value);
 

@@ -128,6 +128,10 @@ impl SuccessTest {
             None => BetterUrl::new(self.input).expect("Input to be a valid URL.")
         };
 
+        println!("{url}");
+
+        assert_eq!(RefBetterUrl::new(url.as_str()).unwrap().details(), url.details());
+
         assert_eq!(url.canon_get_href    (), self.href    , "href"    );
         assert_eq!(url.canon_get_protocol(), self.protocol, "protocol");
         assert_eq!(url.canon_get_username(), self.username, "username");

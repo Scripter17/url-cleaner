@@ -22,6 +22,17 @@ impl NonSpecialHostDetails {
         })
     }
 
+    /// Parse a [`NonSpecialHost`] literal.
+    /// # Errors
+    /// If `value` is not a valid [`NonSpecialHost`] literal, returns the error [`InvalidNonSpecialHost`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidNonSpecialHost> {
+        Ok(match value {
+            b""        => EmptyHostDetails                      .into(),
+            [b'[', ..] => Ipv6HostDetails  ::parse_bytes(value)?.into(),
+            _          => OpaqueHostDetails::parse_bytes(value)?.into(),
+        })
+    }
+
     /** If it's [`Self::ipv6`].   */ pub fn is_ipv6  (self) -> bool {matches!(self, Self::Ipv6  (_))}
     /** If it's [`Self::Opaque`]. */ pub fn is_opaque(self) -> bool {matches!(self, Self::Opaque(_))}
     /** If it's [`Self::Empty`].  */ pub fn is_empty (self) -> bool {matches!(self, Self::Empty (_))}

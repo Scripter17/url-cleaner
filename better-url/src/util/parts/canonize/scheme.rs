@@ -3,8 +3,7 @@
 use crate::prelude::*;
 
 /// Canonize the input for the protocol setter to a form parsable by [`Scheme`].
-pub fn canonize_scheme_setter<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
+pub fn canonize_scheme_setter<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     let mut changed = false;
 
     if let Some(i) = value.memchr(b':') {

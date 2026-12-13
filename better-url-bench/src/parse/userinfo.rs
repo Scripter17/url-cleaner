@@ -26,9 +26,9 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2}", self.bbt.bench(|| Userinfo::new(&*value)));
-            print!("\t{:.2}", self.bbt.bench(|| Username::new(&*value)));
-            print!("\t{:.2}", self.bbt.bench(|| Password::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| Userinfo::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| Username::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| Password::new(&*value)));
 
             println!();
         }

@@ -15,10 +15,18 @@ impl SchemeDetails {
     /// Parse a [`Scheme`] literal.
     /// # Errors
     /// If `value` is not a valid schme literal, returns the error [`InvalidScheme`].
+    #[inline]
     pub const fn parse(value: &str) -> Result<Self, InvalidScheme> {
-        match SpecialSchemeDetails::parse(value) {
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse a [`Scheme`] literal.
+    /// # Errors
+    /// If `value` is not a valid schme literal, returns the error [`InvalidScheme`].
+    pub const fn parse_bytes(value: &[u8]) -> Result<Self, InvalidScheme> {
+        match SpecialSchemeDetails::parse_bytes(value) {
             Ok(d) => Ok(Self::Special(d)),
-            Err(_) => match Self::check(value) {
+            Err(_) => match Self::check_bytes(value) {
                 Ok (()) => Ok(Self::NON_SPECIAL),
                 Err(e ) => Err(e),
             }
@@ -41,10 +49,18 @@ impl SchemeDetails {
     /// assert_eq!(SchemeDetails::parse_input("non-special").unwrap(), (false, SchemeDetails::NON_SPECIAL));
     /// assert_eq!(SchemeDetails::parse_input("NON-SPECIAL").unwrap(), (true , SchemeDetails::NON_SPECIAL));
     /// ```
+    #[inline]
     pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidScheme> {
-        match SpecialSchemeDetails::parse_input(value) {
+        Self::parse_input_bytes(value.as_bytes())
+    }
+
+    /// Parse a [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid schme input, returns the error [`InvalidScheme`].
+    pub const fn parse_input_bytes(value: &[u8]) -> Result<(bool, Self), InvalidScheme> {
+        match SpecialSchemeDetails::parse_input_bytes(value) {
             Ok((c, d)) => Ok((c, Self::Special(d))),
-            Err(_) => match Self::check_input(value) {
+            Err(_) => match Self::check_input_bytes(value) {
                 Ok (c) => Ok((c, Self::NON_SPECIAL)),
                 Err(e) => Err(e),
             }
@@ -54,8 +70,16 @@ impl SchemeDetails {
     /// Check if `value` is a valid scheme literal.
     /// # Errors
     /// If `value` is not a valid schme literal, returns the error [`InvalidScheme`].
+    #[inline]
     pub const fn check(value: &str) -> Result<(), InvalidScheme> {
-        match value.as_bytes() {
+        Self::check_bytes(value.as_bytes())
+    }
+
+    /// Check if `value` is a valid scheme literal.
+    /// # Errors
+    /// If `value` is not a valid schme literal, returns the error [`InvalidScheme`].
+    pub const fn check_bytes(value: &[u8]) -> Result<(), InvalidScheme> {
+        match value {
             [] => Err(InvalidScheme),
             &[first, ref rest @ ..] => {
                 let mut class = SCHEME_PATH_BYTE_CLASS_DATA[first as usize];
@@ -82,8 +106,16 @@ impl SchemeDetails {
     /// Check if `value` is a valid scheme input and if it needs to be lowercased.
     /// # Errors
     /// If `value` is not a valid schme input, returns the error [`InvalidScheme`].
+    #[inline]
     pub const fn check_input(value: &str) -> Result<bool, InvalidScheme> {
-        match value.as_bytes() {
+        Self::check_input_bytes(value.as_bytes())
+    }
+
+    /// Check if `value` is a valid scheme input and if it needs to be lowercased.
+    /// # Errors
+    /// If `value` is not a valid schme input, returns the error [`InvalidScheme`].
+    pub const fn check_input_bytes(value: &[u8]) -> Result<bool, InvalidScheme> {
+        match value {
             [] => Err(InvalidScheme),
             &[first, ref rest @ ..] => {
                 let mut class = SCHEME_PATH_BYTE_CLASS_DATA[first as usize];

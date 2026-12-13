@@ -14,7 +14,7 @@ impl Args {
     /// Do the command.
     pub fn r#do(self) {
         for line in std::io::stdin().lines().map(Result::unwrap) {
-            match better_url::util::domain_host_to_ascii(line, self.strict) {
+            match better_url::util::domain_host_to_ascii(line.into(), self.strict) {
                 Ok((raw, ascii)) => println!("{}", ascii.map_or(raw, Into::into)),
                 Err(_) => println!(),
             }

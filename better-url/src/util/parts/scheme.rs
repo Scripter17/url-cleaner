@@ -5,8 +5,8 @@ use crate::prelude::*;
 /// Make a scheme.
 /// # Errors
 /// If the scheme is invalid, returns the error [`InvalidScheme`].
-pub fn make_scheme<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>, SchemeDetails), InvalidScheme> {
-    let mut value = value.into();
+#[inline]
+pub fn make_scheme<'a>(mut value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>, SchemeDetails), InvalidScheme> {
     let (changed, details) = SchemeDetails::parse_input(&value)?;
 
     if let Some(value) = details.as_known_str() {
@@ -33,9 +33,8 @@ pub fn make_scheme<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a,
 /// Make a scheme from bytes.
 /// # Errors
 /// If the scheme is invalid, returns the error [`InvalidScheme`].
-pub fn make_scheme_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<(bool, Cow<'a, str>, SchemeDetails), InvalidScheme> {
-    let value = value.into();
-
+#[inline]
+pub fn make_scheme_bytes<'a>(value: Cow<'a, [u8]>) -> Result<(bool, Cow<'a, str>, SchemeDetails), InvalidScheme> {
     if !value.is_ascii() {
         Err(InvalidScheme)?;
     }

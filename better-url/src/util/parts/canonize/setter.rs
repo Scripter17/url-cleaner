@@ -8,7 +8,7 @@ const KEEPS: ByteSet = ByteSet::new().add_many(b"\t\n\r").invert();
 /// General canonizer for most part setters.
 ///
 /// You should use dedicated canonizers where applicable.
-pub fn canonize_part_setter<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+pub fn canonize_part_setter<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     let (changed, value) = canonize_part_setter_bytes(cow_str_to_bytes(value));
 
     (changed, unsafe {cow_bytes_to_str_unchecked(value)})
@@ -17,8 +17,7 @@ pub fn canonize_part_setter<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'
 /// General canonizer for most part setters.
 ///
 /// You should use dedicated canonizers where applicable.
-pub fn canonize_part_setter_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, [u8]>) {
-    let mut value = value.into();
+pub fn canonize_part_setter_bytes<'a>(mut value: Cow<'a, [u8]>) -> (bool, Cow<'a, [u8]>) {
     let mut changed = false;
 
     if memchr::memchr3(b'\t', b'\r', b'\n', &value).is_some() {

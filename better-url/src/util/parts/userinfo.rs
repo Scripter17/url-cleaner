@@ -3,36 +3,39 @@
 use crate::prelude::*;
 
 /// Make a [`Username`].
-pub fn make_username<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn make_username<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     make_username_bytes(cow_str_to_bytes(value))
 }
 
 /// Make a [`Password`].
-pub fn make_password<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn make_password<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     make_password_bytes(cow_str_to_bytes(value))
 }
 
 /// Make a [`Userinfo`].
-pub fn make_userinfo<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
+#[inline]
+pub fn make_userinfo<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
     make_userinfo_bytes(cow_str_to_bytes(value))
 }
 
 
 
 /// Make a [`Username`] from bytes.
-pub fn make_username_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn make_username_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     percent_encode_bytes(value, &USERINFO)
 }
 
 /// Make a [`Password`] from bytes.
-pub fn make_password_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn make_password_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     percent_encode_bytes(value, &USERINFO)
 }
 
 /// Make a [`Userinfo`] from bytes.
-pub fn make_userinfo_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
-    let mut value = value.into();
-
+pub fn make_userinfo_bytes<'a>(mut value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
     let colon = match value.memchr(b':') {
         Some(i) if i + 1 == value.len() => {
             unsafe {
@@ -101,5 +104,5 @@ pub fn make_userinfo_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'
         value.set_len(value.len() + to_reserve);
     }
 
-    (true, unsafe {cow_bytes_to_str_unchecked(value)}, password_start)
+    (true, unsafe {String::from_utf8_unchecked(value)}.into(), password_start)
 }

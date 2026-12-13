@@ -31,7 +31,7 @@ fn do_idna_tests(data: &str) {
             '{' => x.push(i),
             '}' => if let Ok(test) = serde_json::from_str::<Test>(&data[x.pop().unwrap() ..= i]) {
                 println!("{test:?}");
-                match make_domain_host(test.input) {
+                match make_domain_host(test.input.into()) {
                     Ok ((_, encoded, _)) => assert_eq!(encoded, test.output.unwrap()),
                     Err(_              ) => assert!(test.output.is_none_or(|x| x.is_empty())),
                 }
@@ -46,7 +46,7 @@ fn ada_to_unicode() {
     let mut lines = ADA_TO_UNICODE.lines();
 
     while let Some((input, output)) = lines.next().zip(lines.next()) {
-        match domain_host_to_unicode(input) {
+        match domain_host_to_unicode(input.into()) {
             Ok ((raw, new, _)) => assert_eq!(new.map_or(raw, Cow::from), output),
             Err(_            ) => assert_eq!(input                     , output),
         }
@@ -58,7 +58,7 @@ fn ada_to_ascii() {
     let mut lines = ADA_TO_ASCII.lines();
 
     while let Some((input, output)) = lines.next().zip(lines.next()) {
-        match domain_host_to_ascii(input, false) {
+        match domain_host_to_ascii(input.into(), false) {
             Ok ((raw, value)) => assert_eq!(value.map_or(raw, Into::into), output),
             Err(_           ) => assert_eq!(input                        , output),
         }
@@ -68,6 +68,6 @@ fn ada_to_ascii() {
 #[test]
 fn ada_to_ascii_invalid() {
     for line in ADA_TO_ASCII_INVALID.lines() {
-        domain_host_to_ascii(line, false).unwrap_err();
+        domain_host_to_ascii(line.into(), false).unwrap_err();
     }
 }

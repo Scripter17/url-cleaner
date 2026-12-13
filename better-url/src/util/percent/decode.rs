@@ -9,9 +9,7 @@ use crate::prelude::*;
 /// If [`try_cow_bytes_to_str`] returns an error, that error is returned.
 #[expect(clippy::type_complexity, reason = "It's fine.")]
 #[inline]
-pub fn try_percent_decode<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>), (std::str::Utf8Error, Cow<'a, [u8]>)> {
-    let value = value.into();
-
+pub fn try_percent_decode<'a>(value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>), (std::str::Utf8Error, Cow<'a, [u8]>)> {
     Ok(match value.memchr(b'%') {
         Some(r) => (true , try_cow_bytes_to_str(_percent_decode(value, r))?),
         None    => (false, value),
@@ -23,9 +21,7 @@ pub fn try_percent_decode<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, 
 /// If [`try_cow_bytes_to_str`] returns an error, that error is returned.
 #[expect(clippy::type_complexity, reason = "It's fine.")]
 #[inline]
-pub fn try_percent_decode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<(bool, Cow<'a, str>), (std::str::Utf8Error, Cow<'a, [u8]>)> {
-    let value = value.into();
-
+pub fn try_percent_decode_bytes<'a>(value: Cow<'a, [u8]>) -> Result<(bool, Cow<'a, str>), (std::str::Utf8Error, Cow<'a, [u8]>)> {
     Ok(match value.memchr(b'%') {
         Some(r) => (true , try_cow_bytes_to_str(_percent_decode_bytes(value, r))?),
         None    => (false, try_cow_bytes_to_str(value)?),
@@ -36,9 +32,7 @@ pub fn try_percent_decode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<
 
 /// Lossily percent decode.
 #[inline]
-pub fn lossy_percent_decode<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let value = value.into();
-
+pub fn lossy_percent_decode<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     match value.memchr(b'%') {
         Some(r) => (true , lossy_cow_bytes_to_str(_percent_decode(value, r))),
         None    => (false, value),
@@ -47,9 +41,7 @@ pub fn lossy_percent_decode<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'
 
 /// Lossily percent decode bytes.
 #[inline]
-pub fn lossy_percent_decode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
-    let value = value.into();
-
+pub fn lossy_percent_decode_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     match value.memchr(b'%') {
         Some(r) => (true , lossy_cow_bytes_to_str(_percent_decode_bytes(value, r))),
         None    => (false, lossy_cow_bytes_to_str(value)),
@@ -60,7 +52,7 @@ pub fn lossy_percent_decode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool
 
 /// [`percent_decode_bytes`] but accepting a string.
 #[inline]
-pub fn percent_decode<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, [u8]>) {
+pub fn percent_decode<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, [u8]>) {
     percent_decode_bytes(cow_str_to_bytes(value))
 }
 
@@ -69,15 +61,13 @@ pub fn percent_decode<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, [u8
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(percent_decode_bytes(b"abc"     ), (false, b"abc" .into()));
-/// assert_eq!(percent_decode_bytes(b"%20"     ), (true , b" "   .into()));
-/// assert_eq!(percent_decode_bytes(b"%41=%61" ), (true , b"A=a" .into()));
-/// assert_eq!(percent_decode_bytes(b"%41=%61+"), (true , b"A=a+".into()));
+/// assert_eq!(percent_decode_bytes(b"abc"     .into()), (false, b"abc" .into()));
+/// assert_eq!(percent_decode_bytes(b"%20"     .into()), (true , b" "   .into()));
+/// assert_eq!(percent_decode_bytes(b"%41=%61" .into()), (true , b"A=a" .into()));
+/// assert_eq!(percent_decode_bytes(b"%41=%61+".into()), (true , b"A=a+".into()));
 /// ```
 #[inline]
-pub fn percent_decode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, [u8]>) {
-    let value = value.into();
-
+pub fn percent_decode_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, [u8]>) {
     match value.memchr(b'%') {
         Some(r) => (true , _percent_decode_bytes(value, r)),
         None    => (false, value)
@@ -87,13 +77,12 @@ pub fn percent_decode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<
 
 
 /// [`percent_decode`] without a fast path for not containing a `%`.
-fn _percent_decode<'a, T: Into<Cow<'a, str>>>(value: T, r: usize) -> Cow<'a, [u8]> {
+fn _percent_decode<'a>(value: Cow<'a, str>, r: usize) -> Cow<'a, [u8]> {
     _percent_decode_bytes(cow_str_to_bytes(value), r)
 }
 
 /// [`percent_decode`] without a fast path for not containing a `%`.
-fn _percent_decode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T, mut r: usize) -> Cow<'a, [u8]> {
-    let mut value = value.into();
+fn _percent_decode_bytes<'a>(mut value: Cow<'a, [u8]>, mut r: usize) -> Cow<'a, [u8]> {
     let mut w = r;
 
     let x = value.to_mut();

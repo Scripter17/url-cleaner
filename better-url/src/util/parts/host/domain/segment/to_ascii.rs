@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// Please note that this may return values that are later rejected by [`make_domain_segment`].
 /// # Errors
 /// If [`uts46_domain_segment_to_ascii`] returns an error, that error is returned.
-pub fn domain_segment_to_ascii<'a, T: Into<Cow<'a, str>>>(value: T, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegment> {
+pub fn domain_segment_to_ascii<'a>(value: Cow<'a, str>, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegment> {
     let (_, value, class) = uts46_classify_map_normalize(value);
 
     // If the output contained no [`INVALID_DOMAIN_SEGMENT_INPUT`], no Unicode, and no ASCII numbers, then it's a valid [`DomainSegment`] literal.
@@ -29,9 +29,7 @@ pub fn domain_segment_to_ascii<'a, T: Into<Cow<'a, str>>>(value: T, be_strict: b
 /// If `value` is either non-ASCII or was decoded into being non-ASCII:
 ///
 /// - If [`mostly_validate_uts46_domain_segment_unicode`] returns [`false`], returns the error [`InvalidDomainSegment`].
-pub fn uts46_domain_segment_to_ascii<'a, T: Into<Cow<'a, str>>>(value: T, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegment> {
-    let mut value = value.into();
-
+pub fn uts46_domain_segment_to_ascii<'a>(mut value: Cow<'a, str>, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegment> {
     if be_strict {
         (value, _, _) = uts46_domain_segment_to_unicode(value).map_err(|_| InvalidDomainSegment)?;
     }

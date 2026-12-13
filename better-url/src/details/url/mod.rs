@@ -2,6 +2,9 @@
 
 use crate::prelude::*;
 
+mod bytes;
+mod str;
+
 /// Details for a [`BetterUrl`].
 ///
 /// Please note that [`BetterUrl`]s actually use [`DenseUrlDetails`] in order to save 8 bytes of stack space, but this is safe and easier to work with.
@@ -19,4 +22,28 @@ pub struct UrlDetails {
     /** The [`SchemeDetails`].             */ pub scheme        : SchemeDetails,
     /** The [`HostDetails`].               */ pub host          : Option<HostDetails>,
     /** The port.                          */ pub port          : u16,
+}
+
+impl FromStr for UrlDetails {
+    type Err = InvalidUrlLiteral;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::parse(s)
+    }
+}
+
+impl TryFrom<&str> for UrlDetails {
+    type Error = InvalidUrlLiteral;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::parse(value)
+    }
+}
+
+impl TryFrom<&[u8]> for UrlDetails {
+    type Error = InvalidUrlLiteral;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        Self::parse_bytes(value)
+    }
 }

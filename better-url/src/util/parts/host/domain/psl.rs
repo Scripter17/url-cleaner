@@ -23,7 +23,7 @@ use crate::prelude::*;
 pub fn get_domain_suffix(value: &str) -> &str {
     let value = value.my_trim_suffix(".");
 
-    let len = psl::List.find(SplitDots(Some(value)).rev().map(str::as_bytes)).len;
+    let len = psl::List.find(SplitDotsBytes(Some(value.as_bytes())).rev()).len;
 
     unsafe {value.get_unchecked(value.len() - len ..)}
 }

@@ -66,7 +66,7 @@ impl BetterUrl {
 
     /// The query segments named `name` as [`str`]s.
     pub fn query_param_strs<'a>(&'a self, name: &str) -> impl DoubleEndedIterator<Item = &'a str> {
-        self.query_segment_strs().filter(move |&x| lossy_decode_query_part(x.split_once('=').map_or(x, |(x, _)| x)).1 == name)
+        self.query_segment_strs().filter(move |&x| lossy_decode_query_part(x.split_once('=').map_or(x, |(x, _)| x).into()).1 == name)
     }
 
     /// The query segments named `name` as [`str`]s.

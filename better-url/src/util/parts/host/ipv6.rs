@@ -16,19 +16,17 @@ use crate::prelude::*;
 ///
 /// use better_url::util::*;
 ///
-/// assert_matches!(make_ipv6_host("[1:2::3]"  ).unwrap(), (false, Cow::Borrowed(x), _) if x == "[1:2::3]");
-/// assert_matches!(make_ipv6_host("[1:2:0::3]").unwrap(), (true , Cow::Owned   (x), _) if x == "[1:2::3]");
+/// assert_matches!(make_ipv6_host("[1:2::3]"  .into()).unwrap(), (false, Cow::Borrowed(x), _) if x == "[1:2::3]");
+/// assert_matches!(make_ipv6_host("[1:2:0::3]".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "[1:2::3]");
 ///
 /// // The URL spec and Rust's standard library differ here.
 ///
-/// assert_matches!(make_ipv6_host("[::ffff:127.0.0.1]").unwrap(), (true, Cow::Owned(x), _) if x == "[::ffff:7f00:1]");
+/// assert_matches!(make_ipv6_host("[::ffff:127.0.0.1]".into()).unwrap(), (true, Cow::Owned(x), _) if x == "[::ffff:7f00:1]");
 ///
 /// assert_eq!(format!("[{}]", "::ffff:127.0.0.1".parse::<std::net::Ipv6Addr>().unwrap()), "[::ffff:127.0.0.1]");
 /// ```
 #[expect(clippy::missing_panics_doc, reason = "Shouldn't be possible.")]
-pub fn make_ipv6_host<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>, Ipv6HostDetails), InvalidIpv6Host> {
-    let value = value.into();
-
+pub fn make_ipv6_host<'a>(value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>, Ipv6HostDetails), InvalidIpv6Host> {
     let addr = match value.as_bytes() {
         [b'[', addr @ .., b']'] => unsafe {str::from_utf8_unchecked(addr)}.parse::<Ipv6Addr>().map_err(|_| InvalidIpv6Host)?,
         _ => Err(InvalidIpv6Host)?,
@@ -56,19 +54,17 @@ pub fn make_ipv6_host<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<
 ///
 /// use better_url::util::*;
 ///
-/// assert_matches!(make_ipv6_host_bytes(b"[1:2::3]"  ).unwrap(), (false, Cow::Borrowed(x), _) if x == "[1:2::3]");
-/// assert_matches!(make_ipv6_host_bytes(b"[1:2:0::3]").unwrap(), (true , Cow::Owned   (x), _) if x == "[1:2::3]");
+/// assert_matches!(make_ipv6_host_bytes(b"[1:2::3]"  .into()).unwrap(), (false, Cow::Borrowed(x), _) if x == "[1:2::3]");
+/// assert_matches!(make_ipv6_host_bytes(b"[1:2:0::3]".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "[1:2::3]");
 ///
 /// // The URL spec and Rust's standard library differ here.
 ///
-/// assert_matches!(make_ipv6_host_bytes(b"[::ffff:127.0.0.1]").unwrap(), (true, Cow::Owned(x), _) if x == "[::ffff:7f00:1]");
+/// assert_matches!(make_ipv6_host_bytes(b"[::ffff:127.0.0.1]".into()).unwrap(), (true, Cow::Owned(x), _) if x == "[::ffff:7f00:1]");
 ///
 /// assert_eq!(format!("[{}]", "::ffff:127.0.0.1".parse::<std::net::Ipv6Addr>().unwrap()), "[::ffff:127.0.0.1]");
 /// ```
 #[expect(clippy::missing_panics_doc, reason = "Shouldn't be possible.")]
-pub fn make_ipv6_host_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<(bool, Cow<'a, str>, Ipv6HostDetails), InvalidIpv6Host> {
-    let value = value.into();
-
+pub fn make_ipv6_host_bytes<'a>(value: Cow<'a, [u8]>) -> Result<(bool, Cow<'a, str>, Ipv6HostDetails), InvalidIpv6Host> {
     if !value.is_ascii() {
         Err(InvalidIpv6Host)?;
     }

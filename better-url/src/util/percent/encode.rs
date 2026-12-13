@@ -3,17 +3,17 @@
 use crate::prelude::*;
 
 /// Nibbles.
-pub(crate) const NIBBLES: &[u8; 16] = b"0123456789ABCDEF";
+pub(crate) const NIBBLES: [u8; 16] = *b"0123456789ABCDEF";
 
 /// Percent encode a string.
-pub fn percent_encode<'a, T: Into<Cow<'a, str>>>(value: T, set: &PercentEncodeSet) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn percent_encode<'a>(value: Cow<'a, str>, set: &PercentEncodeSet) -> (bool, Cow<'a, str>) {
     percent_encode_bytes(cow_str_to_bytes(value), set)
 }
 
 /// Percent encode bytes.
-pub fn percent_encode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T, set: &PercentEncodeSet) -> (bool, Cow<'a, str>) {
-    let value = value.into();
-
+#[inline]
+pub fn percent_encode_bytes<'a>(value: Cow<'a, [u8]>, set: &PercentEncodeSet) -> (bool, Cow<'a, str>) {
     let mut to_encode = 0;
 
     for &b in &*value {
@@ -23,8 +23,8 @@ pub fn percent_encode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T, set: &PercentE
     match to_encode {
         0 => (false, unsafe {cow_bytes_to_str_unchecked(value)}),
         to_encode => {
-            #[cold]
-            fn outline<'a>(value: Cow<'a, [u8]>, set: &PercentEncodeSet, to_encode: usize) -> String {
+            #[inline(never)]
+            fn outline<'a>(value: Cow<'a, [u8]>, set: &PercentEncodeSet, to_encode: usize) -> (bool, Cow<'a, str>) {
                 let mut ret = String::with_capacity(value.len() + to_encode * 2);
 
                 let mut w = 0;
@@ -47,10 +47,10 @@ pub fn percent_encode_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T, set: &PercentE
                     ret.as_mut_vec().set_len(value.len() + to_encode * 2);
                 }
 
-                ret
+                (true, ret.into())
             }
 
-            (true, outline(value, set, to_encode).into())
+            outline(value, set, to_encode)
         },
     }
 }

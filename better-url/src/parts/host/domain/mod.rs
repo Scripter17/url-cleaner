@@ -142,7 +142,7 @@ impl<'a> DomainHost<'a> {
     /// # Errors
     /// If [`Self::new_normalized`] returns an error, that error is returned.
     pub unsafe fn new_percent_decoded<T: Into<Cow<'a, str>>>(value: T) -> Result<Self, InvalidDomainHost> {
-        let (_, value, class) = uts46_classify_map_normalize(value);
+        let (_, value, class) = uts46_classify_map_normalize(value.into());
 
         Ok(if class & 0b0001_0100 == 0b0001_0000 {
             Err(InvalidDomainHost)?
@@ -180,7 +180,7 @@ impl<'a> DomainHost<'a> {
     ///
     /// If the UTS46 mapped and normalized value is empty, returns the error [`InvalidDomainHost`].
     pub unsafe fn new_not_eian<T: Into<Cow<'a, str>>>(value: T) -> Result<Self, InvalidDomainHost> {
-        let (raw, ascii) = uts46_domain_host_to_ascii(value, false)?;
+        let (raw, ascii) = uts46_domain_host_to_ascii(value.into(), false)?;
 
         let value = ascii.map_or(raw, Into::into);
 
@@ -255,7 +255,7 @@ impl<'a> DomainHost<'a> {
     /// If [`uts46_domain_host_to_unicode`] returns an error, that error is returned.
     #[expect(clippy::type_complexity, reason = "It's fine.")]
     pub fn to_unicode(&self) -> Result<(Cow<'_, str>, Option<String>, BidiDetail), (Cow<'_, str>, Option<String>)> {
-        uts46_domain_host_to_unicode(self.as_str())
+        uts46_domain_host_to_unicode(self.as_str().into())
     }
 
     /// Turn into an owned [`Self`].

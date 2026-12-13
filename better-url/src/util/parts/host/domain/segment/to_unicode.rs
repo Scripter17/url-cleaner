@@ -14,13 +14,13 @@ use crate::prelude::*;
 /// use better_url::prelude::*;
 /// use better_url::util::*;
 ///
-/// assert_eq!(domain_segment_to_unicode("abc"    ), Ok(("abc"    .into(), None             , BidiDetail::Ltr     )));
-/// assert_eq!(domain_segment_to_unicode("123"    ), Ok(("123"    .into(), None             , BidiDetail::ForceLtr)));
-/// assert_eq!(domain_segment_to_unicode("⭐"     ), Ok(("⭐"     .into(), None             , BidiDetail::ForceLtr)));
-/// assert_eq!(domain_segment_to_unicode("xn--f7i"), Ok(("xn--f7i".into(), Some("⭐".into()), BidiDetail::ForceLtr)));
+/// assert_eq!(domain_segment_to_unicode("abc"    .into()), Ok(("abc"    .into(), None             , BidiDetail::Ltr     )));
+/// assert_eq!(domain_segment_to_unicode("123"    .into()), Ok(("123"    .into(), None             , BidiDetail::ForceLtr)));
+/// assert_eq!(domain_segment_to_unicode("⭐"     .into()), Ok(("⭐"     .into(), None             , BidiDetail::ForceLtr)));
+/// assert_eq!(domain_segment_to_unicode("xn--f7i".into()), Ok(("xn--f7i".into(), Some("⭐".into()), BidiDetail::ForceLtr)));
 /// ```
 #[expect(clippy::type_complexity, reason = "It's fine.")]
-pub fn domain_segment_to_unicode<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(Cow<'a, str>, Option<String>, BidiDetail), (Cow<'a, str>, Option<String>)> {
+pub fn domain_segment_to_unicode<'a>(value: Cow<'a, str>) -> Result<(Cow<'a, str>, Option<String>, BidiDetail), (Cow<'a, str>, Option<String>)> {
     let (_, value) = uts46_map_normalize(value);
 
     uts46_domain_segment_to_unicode(value)
@@ -32,9 +32,7 @@ pub fn domain_segment_to_unicode<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<
 ///
 /// Note that, per the spec, the decoded value is still returned. It's just done in a way where you can't ignore errors.
 #[expect(clippy::type_complexity, reason = "It's fine.")]
-pub fn uts46_domain_segment_to_unicode<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(Cow<'a, str>, Option<String>, BidiDetail), (Cow<'a, str>, Option<String>)> {
-    let value = value.into();
-
+pub fn uts46_domain_segment_to_unicode<'a>(value: Cow<'a, str>) -> Result<(Cow<'a, str>, Option<String>, BidiDetail), (Cow<'a, str>, Option<String>)> {
     match value.strip_prefix("xn--") {
         None => match BidiDetail::parse_ascii(&value) {
             Some(bidi_detail) => Ok((value, None, bidi_detail)),
@@ -62,9 +60,7 @@ pub fn uts46_domain_segment_to_unicode<'a, T: Into<Cow<'a, str>>>(value: T) -> R
 /// [`uts46_domain_segment_to_unicode`] without any validity checks.
 ///
 /// Used during ToUnicoding multiple domain segments after validity already failed, resulting in no need for further checks.
-pub fn unchecked_uts46_domain_segment_to_unicode<'a, T: Into<Cow<'a, str>>>(value: T) -> (Cow<'a, str>, Option<String>) {
-    let value = value.into();
-
+pub fn unchecked_uts46_domain_segment_to_unicode<'a>(value: Cow<'a, str>) -> (Cow<'a, str>, Option<String>) {
     match value.strip_prefix("xn--") {
         None => (value, None),
         Some(punycode) => match decode_punycode(punycode) {

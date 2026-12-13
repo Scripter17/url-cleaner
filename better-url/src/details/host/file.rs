@@ -17,8 +17,9 @@ impl FileHostDetails {
     /// If `value` is not a valid [`FileHost`] literal, returns the error [`InvalidFileHost`].
     pub fn parse(value: &str) -> Result<Self, InvalidFileHost> {
         Ok(match value.as_bytes() {
-            b""        => EmptyHostDetails               .into(),
-            [b'[', ..] => Ipv6HostDetails ::parse(value)?.into(),
+            b""          => EmptyHostDetails.into(),
+            b"localhost" => Err(InvalidFileHost)?,
+            [b'[', ..]   => Ipv6HostDetails::parse(value)?.into(),
             _ => {
                 let class = value.bytes().fold(0, |acc, b| acc | DOMAIN_BYTE_CLASS_DATA[b as usize]);
 
@@ -26,10 +27,34 @@ impl FileHostDetails {
                     Err(InvalidFileHost)?;
                 }
 
-                if class & 0b0000_0010 != 0 && ends_in_a_number(value) {
+                if class & 0b0000_0010 != 0 && make_cold(|| ends_in_a_number(value)) {
                     Ipv4HostDetails::parse(value)?.into()
                 } else {
                     DomainHostDetails::parse_unchecked(value).into()
+                }
+            }
+        })
+    }
+
+    /// Parse a [`FileHost`] literal.
+    /// # Errors
+    /// If `value` is not a valid [`FileHost`] literal, returns the error [`InvalidFileHost`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidFileHost> {
+        Ok(match value {
+            b""          => EmptyHostDetails.into(),
+            b"localhost" => Err(InvalidFileHost)?,
+            [b'[', ..]   => Ipv6HostDetails::parse_bytes(value)?.into(),
+            _ => {
+                let class = value.iter().fold(0, |acc, &b| acc | DOMAIN_BYTE_CLASS_DATA[b as usize]);
+
+                if class & 0b0001_0101 != 0 {
+                    Err(InvalidFileHost)?;
+                }
+
+                if class & 0b0000_0010 != 0 && make_cold(|| bytes_ends_in_a_number(value)) {
+                    Ipv4HostDetails::parse(unsafe {str::from_utf8_unchecked(value)})?.into()
+                } else {
+                    DomainHostDetails::parse_unchecked(unsafe {str::from_utf8_unchecked(value)}).into()
                 }
             }
         })

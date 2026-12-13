@@ -3,11 +3,6 @@
 use crate::prelude::*;
 
 /// Details for an [`OpaqueHost`].
-///
-/// Please note that while the [official algorithm](https://url.spec.whatwg.org/#concept-opaque-host-parser) implicitly allows the empty string,
-/// the [opaque host type itself](https://url.spec.whatwg.org/#opaque-host) is specified to not be empty.
-///
-/// Therefore, at least for now, I have chosen to have the empty string return an error.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -17,19 +12,19 @@ impl OpaqueHostDetails {
     /// Parse an [`OpaqueHost`] literal.
     /// # Errors
     /// If the host is an invalid opaque host, returns the error [`InvalidOpaqueHost`].
-    ///
-    /// Please note that while the [opaque host parser](https://url.spec.whatwg.org/#concept-opaque-host-parser) implicitly allows the empty string,
-    /// the [opaque host type itself](https://url.spec.whatwg.org/#opaque-host) is specified to not be empty.
-    ///
-    /// Therefore, empty opaque hosts are rejected.
-    ///
-    /// See [whatwg/url#908](https://github.com/whatwg/url/issues/908) for discussion.
     pub fn parse(value: &str) -> Result<Self, InvalidOpaqueHost> {
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse an [`OpaqueHost`] literal.
+    /// # Errors
+    /// If the host is an invalid opaque host, returns the error [`InvalidOpaqueHost`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidOpaqueHost> {
         if value.is_empty() {
             Err(InvalidOpaqueHost)?;
         }
 
-        if value.bytes().any(|b| FORBIDDEN_HOST_LITERAL.contains(b)) {
+        if value.iter().any(|&b| FORBIDDEN_OPAQUE_HOST_LITERAL.contains(b)) {
             Err(InvalidOpaqueHost)?;
         }
 
@@ -52,6 +47,14 @@ impl TryFrom<&str> for OpaqueHostDetails {
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         Self::parse(value)
+    }
+}
+
+impl TryFrom<&[u8]> for OpaqueHostDetails {
+    type Error = InvalidOpaqueHost;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        Self::parse_bytes(value)
     }
 }
 

@@ -4,19 +4,22 @@ use crate::prelude::*;
 
 /// Convert a `Cow<'_, str>` into a `Cow<'_, [u8]>`.
 #[inline]
-pub fn cow_str_to_bytes<'a, T: Into<Cow<'a, str>>>(value: T) -> Cow<'a, [u8]> {
-    match value.into() {
-        Cow::Owned   (x) => Cow::Owned   (x.into    ()),
-        Cow::Borrowed(x) => Cow::Borrowed(x.as_bytes()),
-    }
+pub fn cow_str_to_bytes<'a>(value: Cow<'a, str>) -> Cow<'a, [u8]> {
+    // TODO: https://github.com/rust-lang/rust/issues/162793
+
+    unsafe {std::mem::transmute(value)}
+
+    // match value {
+    //     Cow::Owned   (x) => Cow::Owned   (x.into    ()),
+    //     Cow::Borrowed(x) => Cow::Borrowed(x.as_bytes()),
+    // }
 }
 
 /// Try to convert a `Cow<'_, [u8]>` into a `Cow<'_, str>`.
 /// # Errors
 /// If [`str::from_utf8`] returns an error, that error and the `value` are returned.
-pub fn try_cow_bytes_to_str<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<Cow<'a, str>, (std::str::Utf8Error, Cow<'a, [u8]>)> {
-    let value = value.into();
-
+#[inline]
+pub fn try_cow_bytes_to_str<'a>(value: Cow<'a, [u8]>) -> Result<Cow<'a, str>, (std::str::Utf8Error, Cow<'a, [u8]>)> {
     // TODO: Find a faster UTF-8 validator.
 
     match str::from_utf8(&value) {
@@ -29,19 +32,22 @@ pub fn try_cow_bytes_to_str<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<Cow<
 /// # Safety
 /// `value` must be valid UTF-8.
 #[inline]
-pub unsafe fn cow_bytes_to_str_unchecked<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Cow<'a, str> {
-    match value.into() {
-        Cow::Borrowed(x) => unsafe {str   ::from_utf8_unchecked(x)}.into(),
-        Cow::Owned   (x) => unsafe {String::from_utf8_unchecked(x)}.into(),
-    }
+pub unsafe fn cow_bytes_to_str_unchecked<'a>(value: Cow<'a, [u8]>) -> Cow<'a, str> {
+    // TODO: https://github.com/rust-lang/rust/issues/162793
+
+    unsafe {std::mem::transmute(value)}
+
+    // match value {
+    //     Cow::Owned   (x) => Cow::Owned   (unsafe {String::from_utf8_unchecked(x)}),
+    //     Cow::Borrowed(x) => Cow::Borrowed(unsafe {str   ::from_utf8_unchecked(x)}),
+    // }
 }
 
 /// Lossily a `Cow<'a, [u8]>` into a `Cow<'a, str>`.
-pub fn lossy_cow_bytes_to_str<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Cow<'a, str> {
-    let value = value.into();
-
+#[inline]
+pub fn lossy_cow_bytes_to_str<'a>(value: Cow<'a, [u8]>) -> Cow<'a, str> {
     match String::from_utf8_lossy(&value) {
-        Cow::Borrowed(_) => unsafe {cow_bytes_to_str_unchecked(value)},
         Cow::Owned   (x) => Cow::Owned(x),
+        Cow::Borrowed(_) => unsafe {cow_bytes_to_str_unchecked(value)},
     }
 }

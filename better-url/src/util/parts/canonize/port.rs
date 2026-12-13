@@ -3,9 +3,7 @@
 use crate::prelude::*;
 
 /// Canonize the input for the port setter to a form parsable by [`MaybePort`].
-pub fn canonize_port_setter<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Option<Cow<'a, str>>) {
-    let value = value.into();
-
+pub fn canonize_port_setter<'a>(value: Cow<'a, str>) -> (bool, Option<Cow<'a, str>>) {
     if value.is_empty() {
         return (false, None);
     }

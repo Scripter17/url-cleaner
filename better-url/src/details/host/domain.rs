@@ -36,21 +36,32 @@ impl DomainHostDetails {
     ///
     /// If `value`'s class under [`DOMAIN_BYTE_CLASS_DATA`] has the second lowest bit set and `value` [`ends_in_a_number`], returns the error [`InvalidDomainHost`].
     pub fn parse(value: &str) -> Result<Self, InvalidDomainHost> {
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse a [`DomainHost`] literal.
+    /// # Errors
+    /// If `value` is empty, returns the error [`InvalidDomainHost`].
+    ///
+    /// If `value`'s class under [`DOMAIN_BYTE_CLASS_DATA`] has the lowest, third lowest, and/or fifth lowest bits set, returns the error [`InvalidDomainHost`].
+    ///
+    /// If `value`'s class under [`DOMAIN_BYTE_CLASS_DATA`] has the second lowest bit set and `value` [`ends_in_a_number`], returns the error [`InvalidDomainHost`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidDomainHost> {
         if value.is_empty() {
             Err(InvalidDomainHost)?;
         }
 
-        let class = value.bytes().fold(0, |acc, b| acc | DOMAIN_BYTE_CLASS_DATA[b as usize]);
+        let class = value.iter().fold(0, |acc, &b| acc | DOMAIN_BYTE_CLASS_DATA[b as usize]);
 
         if class & 0b0001_0101 != 0 {
             Err(InvalidDomainHost)?;
         }
 
-        if class & 0b0000_0010 != 0 && ends_in_a_number(value) {
+        if class & 0b0000_0010 != 0 && bytes_ends_in_a_number(value) {
             Err(InvalidDomainHost)?;
         }
 
-        Ok(Self::parse_unchecked(value))
+        Ok(Self::parse_unchecked(unsafe {str::from_utf8_unchecked(value)}))
     }
 
     /// Parse a [`DomainHost`] literal without checking if every byte is valid, if it ends in a number, or if it is empty.
@@ -64,18 +75,28 @@ impl DomainHostDetails {
                     _ => unsafe {value.get_unchecked(..data2 - 1)}.memrchr(b'.').map_or(0, |x| x + 1)
                 };
 
-                data1 |= ((unsafe {value.get_unchecked(..data1)} == "www.") as usize) << (usize::BITS - 1);
-                data2 |= (value.ends_with('.') as usize) << (usize::BITS - 1);
+                if unsafe {value.get_unchecked(..data1) == "www."} {
+                    data1 |= 1 << (usize::BITS - 1);
+                }
+
+                if value.ends_with('.') {
+                    data2 |= 1 << (usize::BITS - 1);
+                }
 
                 Self {
                     data1,
                     data2,
                 }
             },
-            _ => {
+            _ => if value.ends_with('.') {
                 Self {
                     data1: 0,
-                    data2: (value.ends_with('.') as usize) << (usize::BITS - 1),
+                    data2: 1 << (usize::BITS - 1),
+                }
+            } else {
+                Self {
+                    data1: 0,
+                    data2: 0,
                 }
             }
         }
@@ -115,6 +136,14 @@ impl TryFrom<&str> for DomainHostDetails {
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         Self::parse(value)
+    }
+}
+
+impl TryFrom<&[u8]> for DomainHostDetails {
+    type Error = InvalidDomainHost;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        Self::parse_bytes(value)
     }
 }
 

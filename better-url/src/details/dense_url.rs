@@ -63,6 +63,22 @@ impl std::fmt::Debug for HostData {
 }
 
 impl DenseUrlDetails {
+    /// [`UrlDetails::parse`].
+    /// # Errors
+    /// If [`UrlDetails::parse`] returns an error, that error is returned.
+    #[inline]
+    pub fn parse(value: &str) -> Result<Self, InvalidUrlLiteral> {
+        UrlDetails::parse(value).map(Into::into)
+    }
+
+    /// [`UrlDetails::parse_bytes`].
+    /// # Errors
+    /// If [`UrlDetails::parse_bytes`] returns an error, that error is returned.
+    #[inline]
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidUrlLiteral> {
+        UrlDetails::parse_bytes(value).map(Into::into)
+    }
+
     /// The [`HostType`].
     pub fn host_type(self) -> Option<HostType> {
         self.host_type
@@ -100,6 +116,14 @@ impl DenseUrlDetails {
     /** If the host is [`OpaqueHost`]. */ pub fn host_is_opaque(&self) -> bool {self.host_type == Some(HostType::Opaque)}
     /** If the host is [`EmptyHost`].  */ pub fn host_is_empty (&self) -> bool {self.host_type == Some(HostType::Empty )}
 }
+
+impl PartialEq for DenseUrlDetails {
+    fn eq(&self, other: &Self) -> bool {
+        UrlDetails::from(*self) == UrlDetails::from(*other)
+    }
+}
+
+impl Eq for DenseUrlDetails {}
 
 impl std::fmt::Debug for DenseUrlDetails {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -154,5 +178,29 @@ impl From<DenseUrlDetails> for UrlDetails {
             host                                ,
             port          : value.port          ,
         }
+    }
+}
+
+impl FromStr for DenseUrlDetails {
+    type Err = InvalidUrlLiteral;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::parse(s)
+    }
+}
+
+impl TryFrom<&str> for DenseUrlDetails {
+    type Error = InvalidUrlLiteral;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::parse(value)
+    }
+}
+
+impl TryFrom<&[u8]> for DenseUrlDetails {
+    type Error = InvalidUrlLiteral;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        Self::parse_bytes(value)
     }
 }

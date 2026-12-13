@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// The doubling is to prevent accidentally setting the port to [`None`] when it shouldn't be.
 /// # Errors
 /// If the host would be empty, returns the error [`CantBeEmpty`].
-pub fn canonize_host_setter<'a, T: Into<Cow<'a, str>>>(value: T, scheme_type: SchemeType) -> Result<(Cow<'a, str>, Option<Option<u16>>), CantBeEmpty> {
+pub fn canonize_host_setter<'a>(value: Cow<'a, str>, scheme_type: SchemeType) -> Result<(Cow<'a, str>, Option<Option<u16>>), CantBeEmpty> {
     let (_, mut value) = canonize_part_setter(value);
 
     if value.starts_with(':') {
@@ -30,7 +30,7 @@ pub fn canonize_host_setter<'a, T: Into<Cow<'a, str>>>(value: T, scheme_type: Sc
             b']' => in_brackets = false,
 
             b':' if !in_brackets => {
-                let (_, p) = canonize_port_setter(&value[i+1..]);
+                let (_, p) = canonize_port_setter(value[i+1..].into());
 
                 let p = p.and_then(|x| x.parse().ok()).map(Some);
                 unsafe {

@@ -28,10 +28,10 @@ impl Args {
         for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            let burl = self.bbt.bench(|| better_url::util::uts46_map_normalize(&*line));
+            let burl = self.bbt.bench(|| better_url::util::uts46_map_normalize((*line).into()));
             burl_total += burl;
 
-            print!("\t{burl:.2}");
+            print!("\t{burl:.3}");
 
 
             if self.icu4x {
@@ -41,7 +41,7 @@ impl Args {
                 let factor       = icu4x       / burl      ;
                 let factor_total = icu4x_total / burl_total;
 
-                print!("\t{icu4x:.2}\t{factor:.2}\t{factor_total:.2}");
+                print!("\t{icu4x:.3}\t{factor:.3}\t{factor_total:.3}");
             }
 
 

@@ -16,7 +16,7 @@ impl Args {
         for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2}", self.bbt.bench(|| BidiDetail::parse(&line)));
+            print!("\t{:.3}", self.bbt.bench(|| BidiDetail::parse(&line)));
 
             println!();
         }

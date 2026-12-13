@@ -4,7 +4,7 @@ use crate::prelude::*;
 
 /// A classification of each byte whose bits, from lowest to highest, are:
 ///
-/// 1. If it's in [`PATH`].
+/// 1. If it's in [`SEGMENTED_PATH`].
 ///
 /// 2. If it's `\`.
 ///
@@ -27,7 +27,7 @@ const fn get_scheme_path_byte_class_data() -> [u8; 256] {
 
     let mut i = 0;
     while i < 256 {
-        if PATH.contains(i as u8) {ret[i as usize] |= 1;}
+        if SEGMENTED_PATH.contains(i as u8) {ret[i as usize] |= 1;}
 
         match i as u8 {
             b'a'..=b'z'                      => ret[i as usize] |= 0b0000_0000,

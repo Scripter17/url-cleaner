@@ -1,5 +1,7 @@
 //! [`Ipv6HostDetails`].
 
+use std::fmt::Write;
+
 use crate::prelude::*;
 
 /// Details for an [`Ipv6Host`].
@@ -14,14 +16,53 @@ pub struct Ipv6HostDetails {
 impl Ipv6HostDetails {
     /// Parse an [`Ipv6Host`] literal.
     /// # Errors
-    /// If [`Ipv6Addr::from_str`] returns an error, returns the error [`InvalidIpv6Host`].
+    /// If `value` is not an [`Ipv6Host`] literal, returns the error [`InvalidIpv6Host`].
     pub fn parse(value: &str) -> Result<Self, InvalidIpv6Host> {
+        let mut normalization_checker = NormalizationChecker::new(value);
+
+        let ret = Self::parse_input(value)?;
+
+        write!(normalization_checker, "[{}]", ret.parsed).map_err(|_| InvalidIpv6Host)?;
+
+        if !normalization_checker.is_done() {
+            Err(InvalidIpv6Host)?;
+        }
+
+        Ok(ret)
+    }
+
+    /// Parse an [`Ipv6Host`] literal.
+    /// # Errors
+    /// If `value` is not an [`Ipv6Host`] literal, returns the error [`InvalidIpv6Host`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidIpv6Host> {
+        if !value.is_ascii() {
+            Err(InvalidIpv6Host)?;
+        }
+
+        Self::parse(unsafe {str::from_utf8_unchecked(value)})
+    }
+
+    /// Parse an [`Ipv6Host`] input.
+    /// # Errors
+    /// If [`Ipv6Addr::from_str`] returns an error, returns the error [`InvalidIpv6Host`].
+    pub fn parse_input(value: &str) -> Result<Self, InvalidIpv6Host> {
         Ok(Self {
             parsed: value
                 .strip_prefix('[').ok_or(InvalidIpv6Host)?
                 .strip_suffix(']').ok_or(InvalidIpv6Host)?
                 .parse().map_err(|_| InvalidIpv6Host)?
         })
+    }
+
+    /// Parse an [`Ipv6Host`] input.
+    /// # Errors
+    /// If `value` is not an [`Ipv6Host`] literal, returns the error [`InvalidIpv6Host`].
+    pub fn parse_input_bytes(value: &[u8]) -> Result<Self, InvalidIpv6Host> {
+        if !value.is_ascii() {
+            Err(InvalidIpv6Host)?;
+        }
+
+        Self::parse_input(unsafe {str::from_utf8_unchecked(value)})
     }
 
     /// [`Ipv6Addr::is_loopback`].
@@ -65,6 +106,14 @@ impl TryFrom<&str> for Ipv6HostDetails {
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         Self::parse(value)
+    }
+}
+
+impl TryFrom<&[u8]> for Ipv6HostDetails {
+    type Error = InvalidIpv6Host;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        Self::parse_bytes(value)
     }
 }
 

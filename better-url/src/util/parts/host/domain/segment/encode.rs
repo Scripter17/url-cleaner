@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// If [`uts46_domain_segment_to_ascii`] returns an error, that error is returned.
 ///
 /// If `value` is otherwise not a valid [`DomainSegment`], returns the error [`InvalidDomainSegment`]
-pub fn make_domain_segment<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>), InvalidDomainSegment> {
+pub fn make_domain_segment<'a>(value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>), InvalidDomainSegment> {
     let (a, value       ) = try_percent_decode          (value).map_err(|_| InvalidDomainSegment)?;
     let (b, value, class) = uts46_classify_map_normalize(value);
 
@@ -44,7 +44,7 @@ pub fn make_domain_segment<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool,
 /// If [`uts46_domain_segment_to_ascii`] returns an error, that error is returned.
 ///
 /// If `value` is otherwise not a valid [`DomainSegment`], returns the error [`InvalidDomainSegment`]
-pub fn make_domain_segment_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<(bool, Cow<'a, str>), InvalidDomainSegment> {
+pub fn make_domain_segment_bytes<'a>(value: Cow<'a, [u8]>) -> Result<(bool, Cow<'a, str>), InvalidDomainSegment> {
     let (a, value       ) = try_percent_decode_bytes    (value).map_err(|_| InvalidDomainSegment)?;
     let (b, value, class) = uts46_classify_map_normalize(value);
 

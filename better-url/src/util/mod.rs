@@ -6,6 +6,7 @@ mod parts;
 mod percent;
 mod byte_set;
 mod normalizer;
+mod normalization_checker;
 mod memchr;
 mod url_string;
 mod macros;
@@ -17,6 +18,7 @@ pub use parts::*;
 pub use percent::*;
 pub use byte_set::*;
 pub use normalizer::*;
+pub use normalization_checker::*;
 pub use memchr::*;
 pub use url_string::*;
 
@@ -24,6 +26,12 @@ pub(crate) use macros::*;
 pub(crate) use ext_traits::*;
 
 use std::borrow::Cow;
+
+/// Call `f` with the `cold` attribute.
+#[cold]
+pub(crate) fn make_cold<F: FnOnce() -> T, T>(f: F) -> T {
+    f()
+}
 
 /// Strip leading `/` and `\` efficiently.
 pub fn strip_leading_forward_and_back_slashes(rest: &str) -> &str {

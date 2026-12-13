@@ -13,6 +13,13 @@ impl EmptyHostDetails {
     /// # Errors
     /// If `value` isn't empty, returns the error [`InvalidEmptyHost`].
     pub fn parse(value: &str) -> Result<Self, InvalidEmptyHost> {
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse the [`EmptyHost`] literal.
+    /// # Errors
+    /// If `value` isn't empty, returns the error [`InvalidEmptyHost`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidEmptyHost> {
         if !value.is_empty() {
             Err(InvalidEmptyHost)?;
         }
@@ -36,6 +43,14 @@ impl TryFrom<&str> for EmptyHostDetails {
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         Self::parse(value)
+    }
+}
+
+impl TryFrom<&[u8]> for EmptyHostDetails {
+    type Error = InvalidEmptyHost;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        Self::parse_bytes(value)
     }
 }
 

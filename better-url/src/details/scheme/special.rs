@@ -11,37 +11,42 @@ pub enum SpecialSchemeDetails {
     /** [`SpecialNotFileSchemeDetails`]. */ SpecialNotFile(SpecialNotFileSchemeDetails),
 }
 
+/** Match codegen helper for the `file`  scheme. */ const THING_FILE : u64 = u64::from_ne_bytes([b'f', b'i', b'l', b'e', 0xFF, 0xFF, 0xFF, 0x24]);
+/** Match codegen helper for the `http`  scheme. */ const THING_HTTP : u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', 0xFF, 0xFF, 0xFF, 0x24]);
+/** Match codegen helper for the `https` scheme. */ const THING_HTTPS: u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', b's', 0xFF, 0xFF, 0x25]);
+/** Match codegen helper for the `ws`    scheme. */ const THING_WS   : u64 = u64::from_ne_bytes([b'w', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x22]);
+/** Match codegen helper for the `wss`   scheme. */ const THING_WSS  : u64 = u64::from_ne_bytes([b'w', b's', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0x23]);
+/** Match codegen helper for the `ftp`   scheme. */ const THING_FTP  : u64 = u64::from_ne_bytes([b'f', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF, 0x23]);
+
 impl SpecialSchemeDetails {
     /// Parse a special [`Scheme`] literal.
     /// # Errors
     /// If `value` is not a valid special schme literal, returns the error [`InvalidSpecialScheme`].
+    #[inline]
     pub const fn parse(value: &str) -> Result<Self, InvalidSpecialScheme> {
-        let temp = match *value.as_bytes() {
-            [a, b         ] => u64::from_ne_bytes([a, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
-            [a, b, c      ] => u64::from_ne_bytes([a, b, c   , 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
-            [a, b, c, d   ] => u64::from_ne_bytes([a, b, c   , d   , 0xFF, 0xFF, 0xFF, 0xFF]),
-            [a, b, c, d, e] => u64::from_ne_bytes([a, b, c   , d   , e   , 0xFF, 0xFF, 0xFF]),
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse a special [`Scheme`] literal.
+    /// # Errors
+    /// If `value` is not a valid special schme literal, returns the error [`InvalidSpecialScheme`].
+    pub const fn parse_bytes(value: &[u8]) -> Result<Self, InvalidSpecialScheme> {
+        // As of Rust 1.100.1 this gets better codegen than a simple match expression.
+
+        let temp = match *value {
+            [a, b, c, d, e] => u64::from_ne_bytes([a, b, c   , d   , e   , 0xFF, 0xFF, 0x25]),
+            [a, b, c, d   ] => u64::from_ne_bytes([a, b, c   , d   , 0xFF, 0xFF, 0xFF, 0x24]),
+            [a, b, c      ] => u64::from_ne_bytes([a, b, c   , 0xFF, 0xFF, 0xFF, 0xFF, 0x23]),
+            [a, b         ] => u64::from_ne_bytes([a, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x22]),
             _ => return Err(InvalidSpecialScheme),
         };
 
-        // The values of `temp` for valid inputs.
-        // 1. If `value` is longer than 8 bytes, it's rejected above.
-        // 1. If `value` contains a 0xFF byte, it's already UB.
-        // 2. If `value` contains a non-ASCII byte, it won't become ASCII when bitwise OR'd with 0x20.
-        const THING_FILE : u64 = u64::from_ne_bytes([b'f', b'i', b'l', b'e', 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_HTTP : u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_HTTPS: u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', b's', 0xFF, 0xFF, 0xFF]);
-        const THING_WS   : u64 = u64::from_ne_bytes([b'w', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_WSS  : u64 = u64::from_ne_bytes([b'w', b's', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_FTP  : u64 = u64::from_ne_bytes([b'f', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
-
-        // Get really good codegen.
         match temp {
-            THING_FILE  => Ok(Self::FILE ),
-            THING_HTTP  => Ok(Self::HTTP ),
             THING_HTTPS => Ok(Self::HTTPS),
-            THING_WS    => Ok(Self::WS   ),
+            THING_HTTP  => Ok(Self::HTTP ),
             THING_WSS   => Ok(Self::WSS  ),
+            THING_WS    => Ok(Self::WS   ),
+            THING_FILE  => Ok(Self::FILE ),
             THING_FTP   => Ok(Self::FTP  ),
             _ => Err(InvalidSpecialScheme),
         }
@@ -63,12 +68,20 @@ impl SpecialSchemeDetails {
     /// SpecialSchemeDetails::parse_input("non-special").unwrap_err();
     /// SpecialSchemeDetails::parse_input("NON-SPECIAL").unwrap_err();
     /// ```
+    #[inline]
     pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidSpecialScheme> {
-        let mut temp = match *value.as_bytes() {
-            [a, b         ] => u64::from_ne_bytes([a, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
-            [a, b, c      ] => u64::from_ne_bytes([a, b, c   , 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
-            [a, b, c, d   ] => u64::from_ne_bytes([a, b, c   , d   , 0xFF, 0xFF, 0xFF, 0xFF]),
-            [a, b, c, d, e] => u64::from_ne_bytes([a, b, c   , d   , e   , 0xFF, 0xFF, 0xFF]),
+        Self::parse_input_bytes(value.as_bytes())
+    }
+
+    /// Parse a special [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid special schme input, returns the error [`InvalidSpecialScheme`].
+    pub const fn parse_input_bytes(value: &[u8]) -> Result<(bool, Self), InvalidSpecialScheme> {
+        let mut temp = match *value {
+            [a, b, c, d, e] => u64::from_ne_bytes([a, b, c   , d   , e   , 0xFF, 0xFF, 0x25]),
+            [a, b, c, d   ] => u64::from_ne_bytes([a, b, c   , d   , 0xFF, 0xFF, 0xFF, 0x24]),
+            [a, b, c      ] => u64::from_ne_bytes([a, b, c   , 0xFF, 0xFF, 0xFF, 0xFF, 0x23]),
+            [a, b         ] => u64::from_ne_bytes([a, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x22]),
             _ => return Err(InvalidSpecialScheme),
         };
 
@@ -77,24 +90,13 @@ impl SpecialSchemeDetails {
         // Make all ASCII bytes lowercase.
         temp |= 0x2020202020202020;
 
-        // The values of `temp` for valid inputs.
-        // 1. If `value` is longer than 8 bytes, it's rejected above.
-        // 1. If `value` contains a 0xFF byte, it's already UB.
-        // 2. If `value` contains a non-ASCII byte, it won't become ASCII when bitwise OR'd with 0x20.
-        const THING_FILE : u64 = u64::from_ne_bytes([b'f', b'i', b'l', b'e', 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_HTTP : u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_HTTPS: u64 = u64::from_ne_bytes([b'h', b't', b't', b'p', b's', 0xFF, 0xFF, 0xFF]);
-        const THING_WS   : u64 = u64::from_ne_bytes([b'w', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_WSS  : u64 = u64::from_ne_bytes([b'w', b's', b's', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
-        const THING_FTP  : u64 = u64::from_ne_bytes([b'f', b't', b'p', 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
-
         // Get really good codegen.
         match temp {
-            THING_FILE  => Ok((has_upper, Self::FILE )),
-            THING_HTTP  => Ok((has_upper, Self::HTTP )),
             THING_HTTPS => Ok((has_upper, Self::HTTPS)),
-            THING_WS    => Ok((has_upper, Self::WS   )),
+            THING_HTTP  => Ok((has_upper, Self::HTTP )),
             THING_WSS   => Ok((has_upper, Self::WSS  )),
+            THING_WS    => Ok((has_upper, Self::WS   )),
+            THING_FILE  => Ok((has_upper, Self::FILE )),
             THING_FTP   => Ok((has_upper, Self::FTP  )),
             _ => Err(InvalidSpecialScheme),
         }

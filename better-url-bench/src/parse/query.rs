@@ -40,20 +40,20 @@ impl Args {
         for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            print!("\t{:.2}", self.bbt.bench(|| SpecialQuery          ::new(&*value)));
-            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQuery       ::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| SpecialQuery          ::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| NonSpecialQuery       ::new(&*value)));
 
-            print!("\t{:.2}", self.bbt.bench(|| SpecialQuerySegment   ::new(&*value)));
-            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQuerySegment::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| SpecialQuerySegment   ::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| NonSpecialQuerySegment::new(&*value)));
 
-            print!("\t{:.2}", self.bbt.bench(|| SpecialQueryName      ::new(&*value)));
-            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQueryName   ::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| SpecialQueryName      ::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| NonSpecialQueryName   ::new(&*value)));
 
-            print!("\t{:.2}", self.bbt.bench(|| SpecialQueryValue     ::new(&*value)));
-            print!("\t{:.2}", self.bbt.bench(|| NonSpecialQueryValue  ::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| SpecialQueryValue     ::new(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| NonSpecialQueryValue  ::new(&*value)));
 
-            print!("\t{:.2}", self.bbt.bench(|| better_url::util::encode_query_part(&*value)));
-            print!("\t{:.2}", self.bbt.bench(|| better_url::util::decode_query_part(&*value)));
+            print!("\t{:.3}", self.bbt.bench(|| better_url::util::encode_query_part((&*value).into())));
+            print!("\t{:.3}", self.bbt.bench(|| better_url::util::decode_query_part((&*value).into())));
 
             println!();
         }

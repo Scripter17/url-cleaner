@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// If [`uts46_domain_host_to_ascii`] returns an error, that error is returned.
 ///
 /// If `value` is otherwise not a valid [`DomainHost`], returns the error [`InvalidDomainHost`].
-pub fn make_domain_host<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>, DomainHostDetails), InvalidDomainHost> {
+pub fn make_domain_host<'a>(value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>, DomainHostDetails), InvalidDomainHost> {
     let (a, value       ) = try_percent_decode          (value).map_err(|_| InvalidDomainHost)?;
     let (b, value, class) = uts46_classify_map_normalize(value);
 
@@ -58,7 +58,7 @@ pub fn make_domain_host<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Co
 /// If [`uts46_domain_host_to_ascii`] returns an error, that error is returned.
 ///
 /// If `value` is otherwise not a valid [`DomainHost`], returns the error [`InvalidDomainHost`].
-pub fn make_domain_host_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<(bool, Cow<'a, str>, DomainHostDetails), InvalidDomainHost> {
+pub fn make_domain_host_bytes<'a>(value: Cow<'a, [u8]>) -> Result<(bool, Cow<'a, str>, DomainHostDetails), InvalidDomainHost> {
     let (a, value       ) = try_percent_decode_bytes    (value).map_err(|_| InvalidDomainHost)?;
     let (b, value, class) = uts46_classify_map_normalize(value);
 

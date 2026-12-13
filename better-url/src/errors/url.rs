@@ -22,6 +22,11 @@ pub enum InvalidUrl {
     EmptyHostCantHaveUserinfoOrPort,
 }
 
+/// Returned by [`UrlDetails::parse`] when given an invalid URL literal.
+#[derive(Debug, Error)]
+#[error("Invalid URL literal.")]
+pub struct InvalidUrlLiteral;
+
 /// [`BetterUrl::join`].
 #[derive(Debug, Error)]
 pub enum InvalidJoin {

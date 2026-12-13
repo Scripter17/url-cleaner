@@ -25,10 +25,33 @@ impl SpecialNotFileHostDetails {
                     Err(InvalidSpecialNotFileHost)?;
                 }
 
-                if class & 0b0000_0010 != 0 && ends_in_a_number(value) {
+                if class & 0b0000_0010 != 0 && make_cold(|| ends_in_a_number(value)) {
                     Ipv4HostDetails::parse(value)?.into()
                 } else {
                     DomainHostDetails::parse_unchecked(value).into()
+                }
+            }
+        })
+    }
+
+    /// Parse a [`SpecialNotFileHost`] literal.
+    /// # Errors
+    /// If `value` is not a valid [`SpecialNotFileHost`] literal, returns the error [`InvalidSpecialNotFileHost`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidSpecialNotFileHost> {
+        Ok(match value {
+            b""        => Err(InvalidSpecialNotFileHost)?,
+            [b'[', ..] => Ipv6HostDetails::parse_bytes(value)?.into(),
+            _ => {
+                let class = value.iter().fold(0, |acc, &b| acc | DOMAIN_BYTE_CLASS_DATA[b as usize]);
+
+                if class & 0b0001_0101 != 0 {
+                    Err(InvalidSpecialNotFileHost)?;
+                }
+
+                if class & 0b0000_0010 != 0 && make_cold(|| bytes_ends_in_a_number(value)) {
+                    Ipv4HostDetails::parse(unsafe {str::from_utf8_unchecked(value)})?.into()
+                } else {
+                    DomainHostDetails::parse_unchecked(unsafe {str::from_utf8_unchecked(value)}).into()
                 }
             }
         })

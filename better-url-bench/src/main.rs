@@ -14,8 +14,12 @@ use clap::Parser;
 pub mod parse;
 pub mod set;
 pub mod idna;
+#[cfg(feature = "psl")]
 pub mod psl;
 pub mod monitor;
+pub mod check;
+pub mod memchr;
+pub mod sets;
 
 /// Prelude module containing re-exports of stuff needed everywhere.
 mod prelude {
@@ -41,8 +45,12 @@ pub enum Args {
     #[command(subcommand)] Parse(parse::Args),
     #[command(subcommand)] Set  (set  ::Args),
     #[command(subcommand)] Idna (idna ::Args),
-    Psl(psl::Args),
+    #[cfg(feature = "psl")]
+    Psl    (psl    ::Args),
     Monitor(monitor::Args),
+    Check  (check  ::Args),
+    Memchr (memchr ::Args),
+    Sets   (sets   ::Args),
 }
 
 impl Args {
@@ -52,8 +60,12 @@ impl Args {
             Self::Parse  (args) => args.r#do(),
             Self::Set    (args) => args.r#do(),
             Self::Idna   (args) => args.r#do(),
+            #[cfg(feature = "psl")]
             Self::Psl    (args) => args.r#do(),
             Self::Monitor(args) => args.r#do(),
+            Self::Check  (args) => args.r#do(),
+            Self::Memchr (args) => args.r#do(),
+            Self::Sets   (args) => args.r#do(),
         }
     }
 }

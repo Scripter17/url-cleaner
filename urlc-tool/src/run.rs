@@ -7,6 +7,8 @@ use super::prelude::*;
 pub struct Args {
     /** The binary to run.             */                     pub bin     : Bin,
     /** Don't build.                   */ #[arg(long)]        pub no_build: bool,
+    /** --no-default-features          */ #[arg(long)] pub no_default_features: bool,
+    /** --features                     */#[arg(long)] pub features: Option<String>,
     /** Run under a wrapper.           */ #[arg(long)]        pub wrapper : Option<Wrapper>,
     /** The arguments for the program. */ #[arg(last = true)] pub args    : Vec<String>,
 }
@@ -23,7 +25,9 @@ impl Args {
     pub fn r#do(self) {
         if !self.no_build {
             crate::build::Args {
-                bins: vec![self.bin]
+                bins: vec![self.bin],
+                no_default_features: self.no_default_features,
+                features: self.features,
             }.r#do();
         }
 

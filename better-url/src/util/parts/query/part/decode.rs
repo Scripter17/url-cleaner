@@ -9,9 +9,7 @@ use crate::prelude::*;
 /// # Errors
 /// If [`try_cow_bytes_to_str`] returns an error, that error is returned.
 #[expect(clippy::type_complexity, reason = "It's fine.")]
-pub fn try_decode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>), (std::str::Utf8Error, Cow<'a, [u8]>)> {
-    let value = value.into();
-
+pub fn try_decode_query_part<'a>(value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>), (std::str::Utf8Error, Cow<'a, [u8]>)> {
     if memchr::memchr2(b'%', b'+', value.as_bytes()).is_none() {
         return Ok((false, value));
     }
@@ -20,9 +18,7 @@ pub fn try_decode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(boo
 }
 
 /// Lossily decode a [`application/x-www-form-urlencoded`](https://url.spec.whatwg.org/#application/x-www-form-urlencoded) encoded string.
-pub fn lossy_decode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let value = value.into();
-
+pub fn lossy_decode_query_part<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     if memchr::memchr2(b'%', b'+', value.as_bytes()).is_none() {
         return (false, value);
     }
@@ -35,15 +31,13 @@ pub fn lossy_decode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Co
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(decode_query_part("abc"     ), (false, b"abc" .into()));
-/// assert_eq!(decode_query_part("a%20b"   ), (true , b"a b" .into()));
-/// assert_eq!(decode_query_part("a+b"     ), (true , b"a b" .into()));
-/// assert_eq!(decode_query_part("%41=%61" ), (true , b"A=a" .into()));
-/// assert_eq!(decode_query_part("%41=%61+"), (true , b"A=a ".into()));
+/// assert_eq!(decode_query_part("abc"     .into()), (false, b"abc" .into()));
+/// assert_eq!(decode_query_part("a%20b"   .into()), (true , b"a b" .into()));
+/// assert_eq!(decode_query_part("a+b"     .into()), (true , b"a b" .into()));
+/// assert_eq!(decode_query_part("%41=%61" .into()), (true , b"A=a" .into()));
+/// assert_eq!(decode_query_part("%41=%61+".into()), (true , b"A=a ".into()));
 /// ```
-pub fn decode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, [u8]>) {
-    let value = value.into();
-
+pub fn decode_query_part<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, [u8]>) {
     if memchr::memchr2(b'%', b'+', value.as_bytes()).is_none() {
         return (false, cow_str_to_bytes(value));
     }
@@ -56,15 +50,13 @@ pub fn decode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, 
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(decode_query_part_bytes(b"abc"     ), (false, b"abc" .into()));
-/// assert_eq!(decode_query_part_bytes(b"a%20b"   ), (true , b"a b" .into()));
-/// assert_eq!(decode_query_part_bytes(b"a+b"     ), (true , b"a b" .into()));
-/// assert_eq!(decode_query_part_bytes(b"%41=%61" ), (true , b"A=a" .into()));
-/// assert_eq!(decode_query_part_bytes(b"%41=%61+"), (true , b"A=a ".into()));
+/// assert_eq!(decode_query_part_bytes(b"abc"     .into()), (false, b"abc" .into()));
+/// assert_eq!(decode_query_part_bytes(b"a%20b"   .into()), (true , b"a b" .into()));
+/// assert_eq!(decode_query_part_bytes(b"a+b"     .into()), (true , b"a b" .into()));
+/// assert_eq!(decode_query_part_bytes(b"%41=%61" .into()), (true , b"A=a" .into()));
+/// assert_eq!(decode_query_part_bytes(b"%41=%61+".into()), (true , b"A=a ".into()));
 /// ```
-pub fn decode_query_part_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, [u8]>) {
-    let value = value.into();
-
+pub fn decode_query_part_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, [u8]>) {
     if memchr::memchr2(b'%', b'+', &value).is_none() {
         return (false, value);
     }
@@ -73,14 +65,13 @@ pub fn decode_query_part_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, C
 }
 
 /// Decode a query part str without a fast path.
-fn _decode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> Cow<'a, [u8]> {
+#[inline]
+fn _decode_query_part<'a>(value: Cow<'a, str>) -> Cow<'a, [u8]> {
     _decode_query_part_bytes(cow_str_to_bytes(value))
 }
 
 /// Decode a query part bytes without a fast path.
-fn _decode_query_part_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Cow<'a, [u8]> {
-    let mut value = value.into();
-
+fn _decode_query_part_bytes<'a>(mut value: Cow<'a, [u8]>) -> Cow<'a, [u8]> {
     let x = value.to_mut();
 
     let mut r = 0;

@@ -3,9 +3,7 @@
 use crate::prelude::*;
 
 /// Percent decode except for bytes in `set`.
-pub fn percent_decode_normalize<'a, T: Into<Cow<'a, str>>>(value: T, set: &PercentEncodeSet) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
-
+pub fn percent_decode_normalize<'a>(mut value: Cow<'a, str>, set: &PercentEncodeSet) -> (bool, Cow<'a, str>) {
     if value.memchr(b'%').is_none() {
         return (false, value);
     }
@@ -16,9 +14,7 @@ pub fn percent_decode_normalize<'a, T: Into<Cow<'a, str>>>(value: T, set: &Perce
 }
 
 /// Percent decode except for bytes in `set`.
-pub fn percent_decode_normalize_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T, set: &PercentEncodeSet) -> (bool, Cow<'a, [u8]>) {
-    let mut value = value.into();
-
+pub fn percent_decode_normalize_bytes<'a>(mut value: Cow<'a, [u8]>, set: &PercentEncodeSet) -> (bool, Cow<'a, [u8]>) {
     if value.memchr(b'%').is_none() {
         return (false, value);
     }

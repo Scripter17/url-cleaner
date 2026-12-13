@@ -75,7 +75,7 @@ impl Args {
                     let burl = self.bbt.bench_with_input(|mut url| url.set_path(&value), url.clone());
                     burl_total += burl;
 
-                    print!("\t{burl:.2}");
+                    print!("\t{burl:.3}");
 
 
 
@@ -85,7 +85,7 @@ impl Args {
                     let factor       = burl_untyped       / burl      ;
                     let total_factor = burl_untyped_total / burl_total;
 
-                    print!("\t{burl_untyped:.2}\t{factor:.2}\t{total_factor:.2}");
+                    print!("\t{burl_untyped:.3}\t{factor:.3}\t{total_factor:.3}");
 
 
 
@@ -98,7 +98,7 @@ impl Args {
                                 let factor       = servo       / burl      ;
                                 let total_factor = servo_total / burl_total;
 
-                                print!("\t{servo:.2}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{servo:.3}\t{factor:.3}\t{total_factor:.3}");
 
 
 
@@ -108,7 +108,7 @@ impl Args {
                                 let factor       = servo_untyped       / burl_untyped      ;
                                 let total_factor = servo_untyped_total / burl_untyped_total;
 
-                                print!("\t{servo:.2}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{servo:.3}\t{factor:.3}\t{total_factor:.3}");
                             },
                             Err(_) => print!("\t\t\t\t\t\t"),
                         }
@@ -125,7 +125,7 @@ impl Args {
                                 let factor       = ada       / burl      ;
                                 let total_factor = ada_total / burl_total;
 
-                                print!("\t{ada:.2}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{ada:.3}\t{factor:.3}\t{total_factor:.3}");
 
 
 
@@ -135,7 +135,7 @@ impl Args {
                                 let factor       = ada_untyped       / burl_untyped      ;
                                 let total_factor = ada_untyped_total / burl_untyped_total;
 
-                                print!("\t{ada:.2}\t{factor:.2}\t{total_factor:.2}");
+                                print!("\t{ada:.3}\t{factor:.3}\t{total_factor:.3}");
                             },
                             Err(_) => print!("\t\t\t\t\t\t"),
                         }

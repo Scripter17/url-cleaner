@@ -1,0 +1,32 @@
+//! Non-special with opaque path.
+
+use crate::prelude::*;
+
+impl UrlDetails {
+    /// Parse a non-special URL literal.
+    #[inline(never)]
+    pub(super) fn parse_non_special_opaque_path_bytes(value: &[u8], scheme_details: NonSpecialSchemeDetails, rest: &[u8]) -> Result<Self, InvalidUrlLiteral> {
+        let scheme_mark = rest.addr() - 1 - value.addr();
+
+        let (rest, fragment) = pop_fragment_bytes(rest);
+        let (path, query   ) = pop_query_bytes   (rest);
+
+        if !is_opaque_path_literal            (path    ) {Err(InvalidUrlLiteral)?;}
+        if !is_maybe_non_special_query_literal(query   ) {Err(InvalidUrlLiteral)?;}
+        if !is_maybe_fragment_literal         (fragment) {Err(InvalidUrlLiteral)?;}
+
+        Ok(Self {
+            scheme_mark   : scheme_mark as u32,
+            username_after: None,
+            host_start    : None,
+            port_mark     : None,
+            path_start    :                                           (path    .addr()     - value.addr()) as u32  ,
+            query_mark    : query   .and_then(|query   | NonZero::new((query   .addr() - 1 - value.addr()) as u32)),
+            fragment_mark : fragment.and_then(|fragment| NonZero::new((fragment.addr() - 1 - value.addr()) as u32)),
+            scheme        : scheme_details.into(),
+            host          : None,
+            port          : 0,
+        })
+    }
+}
+

@@ -1,5 +1,6 @@
 //! Parts.
 
+mod literal;
 mod classes;
 mod split;
 mod split_bytes;
@@ -12,6 +13,7 @@ mod path;
 mod query;
 mod fragment;
 
+pub use literal::*;
 pub use classes::*;
 pub use split::*;
 pub use split_bytes::*;

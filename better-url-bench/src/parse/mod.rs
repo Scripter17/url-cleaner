@@ -2,6 +2,7 @@
 
 use clap::Parser;
 
+mod literals;
 mod url;
 mod scheme;
 mod userinfo;
@@ -15,6 +16,7 @@ mod fragment;
 #[expect(missing_docs, reason = "Makes clap inherit the docs.")]
 #[derive(Debug, Parser)]
 pub enum Args {
+    Literals(literals::Args),
     Url(url::Args),
     Scheme(scheme::Args),
     Userinfo(userinfo::Args),
@@ -28,6 +30,7 @@ impl Args {
     /// Do the command.
     pub fn r#do(self) {
         match self {
+            Self::Literals(args) => args.r#do(),
             Self::Url     (args) => args.r#do(),
             Self::Scheme  (args) => args.r#do(),
             Self::Userinfo(args) => args.r#do(),

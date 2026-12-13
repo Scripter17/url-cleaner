@@ -29,10 +29,10 @@ impl Args {
         for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
             print!("{i}");
 
-            let burl = self.bbt.bench_with_input(|line| better_url::util::domain_host_to_ascii(line, false), &line);
+            let burl = self.bbt.bench_with_input(|line| better_url::util::domain_host_to_ascii(line.into(), false), &line);
             burl_total += burl;
 
-            print!("\t{burl:.2}");
+            print!("\t{burl:.3}");
 
 
 
@@ -43,7 +43,7 @@ impl Args {
                 let factor       = servo       / burl      ;
                 let factor_total = servo_total / burl_total;
 
-                print!("\t{servo:.2}\t{factor:.2}\t{factor_total:.2}");
+                print!("\t{servo:.3}\t{factor:.3}\t{factor_total:.3}");
             }
 
 
@@ -55,7 +55,7 @@ impl Args {
                 let factor       = ada       / burl      ;
                 let factor_total = ada_total / burl_total;
 
-                print!("\t{ada:.2}\t{factor:.2}\t{factor_total:.2}");
+                print!("\t{ada:.3}\t{factor:.3}\t{factor_total:.3}");
             }
 
 

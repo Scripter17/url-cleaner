@@ -3,8 +3,7 @@
 use crate::prelude::*;
 
 /// Canonize the input for the pathname setter to a form parsable by the various [`MaybeFragment`] types.
-pub fn canonize_fragment_setter<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Option<Cow<'a, str>>) {
-    let mut value = value.into();
+pub fn canonize_fragment_setter<'a>(mut value: Cow<'a, str>) -> (bool, Option<Cow<'a, str>>) {
     let mut changed = false;
 
     if value.is_empty() {

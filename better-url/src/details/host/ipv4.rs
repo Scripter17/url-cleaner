@@ -1,5 +1,7 @@
 //! [`Ipv4HostDetails`].
 
+use std::fmt::Write;
+
 use crate::prelude::*;
 
 /// Details for an [`Ipv4Host`].
@@ -14,11 +16,50 @@ pub struct Ipv4HostDetails {
 impl Ipv4HostDetails {
     /// Parse an [`Ipv4Host`] literal.
     /// # Errors
+    /// If `value` is not an [`Ipv4Host`] literal, returns the error [`InvalidIpv4Host`].
+    pub fn parse(value: &str) -> Result<Self, InvalidIpv4Host> {
+        let mut normalization_checker = NormalizationChecker::new(value);
+
+        let ret = Self::parse_input(value)?;
+
+        write!(normalization_checker, "{}", ret.parsed).map_err(|_| InvalidIpv4Host)?;
+
+        if !normalization_checker.is_done() {
+            Err(InvalidIpv4Host)?;
+        }
+
+        Ok(ret)
+    }
+
+    /// Parse an [`Ipv4Host`] literal.
+    /// # Errors
+    /// If `value` is not an [`Ipv4Host`] literal, returns the error [`InvalidIpv4Host`].
+    pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidIpv4Host> {
+        if !value.is_ascii() {
+            Err(InvalidIpv4Host)?;
+        }
+
+        Self::parse(unsafe {str::from_utf8_unchecked(value)})
+    }
+
+    /// Parse an [`Ipv4Host`] input.
+    /// # Errors
     /// If [`Ipv4Addr::from_str`] returns an error, returns the error [`InvalidIpv4Host`].
-    pub fn parse(s: &str) -> Result<Self, InvalidIpv4Host> {
+    pub fn parse_input(value: &str) -> Result<Self, InvalidIpv4Host> {
         Ok(Self {
-            parsed: s.parse().map_err(|_| InvalidIpv4Host)?
+            parsed: value.parse().map_err(|_| InvalidIpv4Host)?
         })
+    }
+
+    /// Parse an [`Ipv4Host`] input.
+    /// # Errors
+    /// If `value` is not an [`Ipv4Host`] literal, returns the error [`InvalidIpv4Host`].
+    pub fn parse_input_bytes(value: &[u8]) -> Result<Self, InvalidIpv4Host> {
+        if !value.is_ascii() {
+            Err(InvalidIpv4Host)?;
+        }
+
+        Self::parse_input(unsafe {str::from_utf8_unchecked(value)})
     }
 
     /// [`Ipv4Addr::is_broadcast`].
@@ -72,6 +113,14 @@ impl TryFrom<&str> for Ipv4HostDetails {
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         Self::parse(value)
+    }
+}
+
+impl TryFrom<&[u8]> for Ipv4HostDetails {
+    type Error = InvalidIpv4Host;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        Self::parse_bytes(value)
     }
 }
 

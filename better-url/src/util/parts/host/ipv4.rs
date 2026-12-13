@@ -18,15 +18,15 @@ use crate::prelude::*;
 ///
 /// use better_url::util::*;
 ///
-/// assert_matches!(make_ipv4_host(    "127.0.0.1").unwrap(), (false, Cow::Borrowed(x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host(        "127.1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host(     "0177.0x1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host(     "0x7f.0X1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host(   "0x7f000001").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host(     "0x7%46.1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host("%E2%91%a027.1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host(    "127.0.0.1".into()).unwrap(), (false, Cow::Borrowed(x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host(        "127.1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host(     "0177.0x1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host(     "0x7f.0X1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host(   "0x7f000001".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host(     "0x7%46.1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host("%E2%91%a027.1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
 /// ```
-pub fn make_ipv4_host<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>, Ipv4HostDetails), InvalidIpv4Host> {
+pub fn make_ipv4_host<'a>(value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>, Ipv4HostDetails), InvalidIpv4Host> {
     let (a, value) = try_percent_decode (value).map_err(|_| InvalidIpv4Host)?;
     let (b, value) = uts46_map_normalize(value);
 
@@ -54,18 +54,18 @@ pub fn make_ipv4_host<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<
 ///
 /// use better_url::util::*;
 ///
-/// assert_matches!(make_ipv4_host_bytes(    b"127.0.0.1").unwrap(), (false, Cow::Borrowed(x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host_bytes(        b"127.1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host_bytes(     b"0177.0x1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host_bytes(     b"0x7f.0X1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host_bytes(   b"0x7f000001").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host_bytes(     b"0x7%46.1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
-/// assert_matches!(make_ipv4_host_bytes(b"%E2%91%a027.1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(    b"127.0.0.1".into()).unwrap(), (false, Cow::Borrowed(x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(        b"127.1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(     b"0177.0x1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(     b"0x7f.0X1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(   b"0x7f000001".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(     b"0x7%46.1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(b"%E2%91%a027.1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
 ///
 /// // Not valid UTF-8, but when percent decoded it becomes valid.
-/// assert_matches!(make_ipv4_host_bytes(b"%E2\x91%a027.1").unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
+/// assert_matches!(make_ipv4_host_bytes(b"%E2\x91%a027.1".into()).unwrap(), (true , Cow::Owned   (x), _) if x == "127.0.0.1");
 /// ```
-pub fn make_ipv4_host_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<(bool, Cow<'a, str>, Ipv4HostDetails), InvalidIpv4Host> {
+pub fn make_ipv4_host_bytes<'a>(value: Cow<'a, [u8]>) -> Result<(bool, Cow<'a, str>, Ipv4HostDetails), InvalidIpv4Host> {
     let (a, value) = try_percent_decode_bytes(value).map_err(|_| InvalidIpv4Host)?;
     let (b, value) = uts46_map_normalize     (value);
 

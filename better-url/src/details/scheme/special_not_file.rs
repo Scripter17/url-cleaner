@@ -19,10 +19,18 @@ impl SpecialNotFileSchemeDetails {
     /// Parse a special not file [`Scheme`] literal.
     /// # Errors
     /// If `value` is not a valid special not file scheme literal, returns the error [`InvalidSpecialNotFileScheme`].
+    #[inline]
     pub const fn parse(value: &str) -> Result<Self, InvalidSpecialNotFileScheme> {
-        match Self::parse_input(value) {
-            Ok((false, x)) => Ok(x),
-            _ => Err(InvalidSpecialNotFileScheme),
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse a special not file [`Scheme`] literal.
+    /// # Errors
+    /// If `value` is not a valid special not file scheme literal, returns the error [`InvalidSpecialNotFileScheme`].
+    pub const fn parse_bytes(value: &[u8]) -> Result<Self, InvalidSpecialNotFileScheme> {
+        match SpecialSchemeDetails::parse_bytes(value) {
+            Ok(SpecialSchemeDetails::SpecialNotFile(x)) => Ok(x),
+            _                                           => Err(InvalidSpecialNotFileScheme),
         }
     }
 
@@ -42,8 +50,16 @@ impl SpecialNotFileSchemeDetails {
     /// SpecialNotFileSchemeDetails::parse_input("non-special").unwrap_err();
     /// SpecialNotFileSchemeDetails::parse_input("NON-SPECIAL").unwrap_err();
     /// ```
+    #[inline]
     pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidSpecialNotFileScheme> {
-        match SpecialSchemeDetails::parse_input(value) {
+        Self::parse_input_bytes(value.as_bytes())
+    }
+
+    /// Parse a special not file [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid special not file scheme input, returns the error [`InvalidSpecialNotFileScheme`].
+    pub const fn parse_input_bytes(value: &[u8]) -> Result<(bool, Self), InvalidSpecialNotFileScheme> {
+        match SpecialSchemeDetails::parse_input_bytes(value) {
             Ok((c, SpecialSchemeDetails::SpecialNotFile(d))) => Ok((c, d)),
             _                                                => Err(InvalidSpecialNotFileScheme),
         }

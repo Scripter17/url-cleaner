@@ -13,10 +13,18 @@ impl NonSpecialSchemeDetails {
     /// Parse a non-special [`Scheme`] literal.
     /// # Errors
     /// If `value` is not a valid non-special scheme literal, returns the error [`InvalidNonSpecialScheme`].
+    #[inline]
     pub const fn parse(value: &str) -> Result<Self, InvalidNonSpecialScheme> {
-        match Self::parse_input(value) {
-            Ok((false, x)) => Ok(x),
-            _ => Err(InvalidNonSpecialScheme),
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse a non-special [`Scheme`] literal.
+    /// # Errors
+    /// If `value` is not a valid non-special scheme literal, returns the error [`InvalidNonSpecialScheme`].
+    pub const fn parse_bytes(value: &[u8]) -> Result<Self, InvalidNonSpecialScheme> {
+        match SchemeDetails::parse_bytes(value) {
+            Ok(SchemeDetails::NonSpecial(x)) => Ok(x),
+            _                                => Err(InvalidNonSpecialScheme),
         }
     }
 
@@ -36,8 +44,16 @@ impl NonSpecialSchemeDetails {
     /// assert_eq!(NonSpecialSchemeDetails::parse_input("non-special").unwrap(), (false, NonSpecialSchemeDetails));
     /// assert_eq!(NonSpecialSchemeDetails::parse_input("NON-SPECIAL").unwrap(), (true , NonSpecialSchemeDetails));
     /// ```
+    #[inline]
     pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidNonSpecialScheme> {
-        match SchemeDetails::parse_input(value) {
+        Self::parse_input_bytes(value.as_bytes())
+    }
+
+    /// Parse a non-special [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid non-special scheme input, returns the error [`InvalidNonSpecialScheme`].
+    pub const fn parse_input_bytes(value: &[u8]) -> Result<(bool, Self), InvalidNonSpecialScheme> {
+        match SchemeDetails::parse_input_bytes(value) {
             Ok((c, SchemeDetails::NonSpecial(d))) => Ok((c, d)),
             _                                     => Err(InvalidNonSpecialScheme),
         }

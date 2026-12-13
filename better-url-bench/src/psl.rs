@@ -52,7 +52,7 @@ impl Args {
             let burl = self.bbt.bench(|| better_url::util::get_domain_suffix(&line));
             burl_total += burl;
 
-            print!("\t{burl:.2}");
+            print!("\t{burl:.3}");
 
 
 
@@ -62,7 +62,7 @@ impl Args {
             let factor       = psl       / burl      ;
             let factor_total = psl_total / burl_total;
 
-            print!("\t{psl:.2}\t{factor:.2}\t{factor_total:.2}");
+            print!("\t{psl:.3}\t{factor:.3}\t{factor_total:.3}");
 
 
 
@@ -72,7 +72,7 @@ impl Args {
             let factor       = public_suffix       / burl      ;
             let factor_total = public_suffix_total / burl_total;
 
-            print!("\t{public_suffix:.2}\t{factor:.2}\t{factor_total:.2}");
+            print!("\t{public_suffix:.3}\t{factor:.3}\t{factor_total:.3}");
 
 
 

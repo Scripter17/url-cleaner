@@ -7,7 +7,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_scheme`] returns an error, that error is returned.
     pub fn canon_set_protocol<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetSchemeError> {
-        let (_, value) = canonize_scheme_setter(value);
+        let (_, value) = canonize_scheme_setter(value.into());
 
         self.set_scheme(value)
     }
@@ -16,7 +16,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_username`] returns an error, that error is returned.
     pub fn canon_set_username<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetUsernameError> {
-        let (_, value) = canonize_set_username(value);
+        let (_, value) = canonize_set_username(value.into());
 
         self.set_username(value)
     }
@@ -25,7 +25,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_password`] returns an error, that error is returned.
     pub fn canon_set_password<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetPasswordError> {
-        let (_, value) = canonize_set_password(value);
+        let (_, value) = canonize_set_password(value.into());
 
         self.set_password(value)
     }
@@ -34,7 +34,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_host`] returns an error, that error is returned.
     pub fn canon_set_hostname<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetHostError> {
-        let (_, value) = canonize_hostname_setter(value, self.is_special());
+        let (_, value) = canonize_hostname_setter(value.into(), self.is_special());
 
         self.set_host(value)
     }
@@ -43,7 +43,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_host_port`] returns an error, that error is returned.
     pub fn canon_set_host<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetHostPortError> {
-        let (host, port) = canonize_host_setter(value, self.scheme_type())?;
+        let (host, port) = canonize_host_setter(value.into(), self.scheme_type())?;
 
         self.set_host_port(host, port)
     }
@@ -52,7 +52,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_port`] returns an error, that error is returned.
     pub fn canon_set_port<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetPortError> {
-        let (_, value) = canonize_port_setter(value);
+        let (_, value) = canonize_port_setter(value.into());
 
         self.set_port(value.as_deref())
     }
@@ -61,7 +61,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_path`] returns an error, that error is returned.
     pub fn canon_set_pathname<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetPathError> {
-        let (_, value) = canonize_part_setter(value);
+        let (_, value) = canonize_part_setter(value.into());
 
         self.set_path(value)
     }
@@ -70,7 +70,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_query`] returns an error, that error is returned.
     pub fn canon_set_search<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetQueryError> {
-        let (_, value) = canonize_query_setter(value);
+        let (_, value) = canonize_query_setter(value.into());
 
         self.set_query(value)
     }
@@ -79,7 +79,7 @@ impl BetterUrl {
     /// # Errors
     /// If [`Self::set_fragment`] returns an error, that error is returned.
     pub fn canon_set_hash<'a, T: Into<Cow<'a, str>>>(&mut self, value: T) -> Result<(), SetFragmentError> {
-        let (_, value) = canonize_fragment_setter(value);
+        let (_, value) = canonize_fragment_setter(value.into());
 
         self.set_fragment(value)
     }

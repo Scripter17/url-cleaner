@@ -7,53 +7,53 @@ use crate::prelude::*;
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(make_special_not_file_path(""            ), (true, "/"        .into()));
+/// assert_eq!(make_special_not_file_path(""            .into()), (true, "/"        .into()));
 ///
-/// assert_eq!(make_special_not_file_path("abc"         ), (true, "/abc"     .into()));
+/// assert_eq!(make_special_not_file_path("abc"         .into()), (true, "/abc"     .into()));
 ///
-/// assert_eq!(make_special_not_file_path("/abc/."      ), (true, "/abc/"    .into()));
-/// assert_eq!(make_special_not_file_path("/abc/.."     ), (true, "/"        .into()));
-/// assert_eq!(make_special_not_file_path("/abc/./ghi/" ), (true, "/abc/ghi/".into()));
-/// assert_eq!(make_special_not_file_path("/abc/../ghi/"), (true, "/ghi/"    .into()));
+/// assert_eq!(make_special_not_file_path("/abc/."      .into()), (true, "/abc/"    .into()));
+/// assert_eq!(make_special_not_file_path("/abc/.."     .into()), (true, "/"        .into()));
+/// assert_eq!(make_special_not_file_path("/abc/./ghi/" .into()), (true, "/abc/ghi/".into()));
+/// assert_eq!(make_special_not_file_path("/abc/../ghi/".into()), (true, "/ghi/"    .into()));
 ///
-/// assert_eq!(make_special_not_file_path("/."          ), (true, "/"        .into()));
-/// assert_eq!(make_special_not_file_path("/.."         ), (true, "/"        .into()));
-/// assert_eq!(make_special_not_file_path("/./ghi/"     ), (true, "/ghi/"    .into()));
-/// assert_eq!(make_special_not_file_path("/../ghi/"    ), (true, "/ghi/"    .into()));
+/// assert_eq!(make_special_not_file_path("/."          .into()), (true, "/"        .into()));
+/// assert_eq!(make_special_not_file_path("/.."         .into()), (true, "/"        .into()));
+/// assert_eq!(make_special_not_file_path("/./ghi/"     .into()), (true, "/ghi/"    .into()));
+/// assert_eq!(make_special_not_file_path("/../ghi/"    .into()), (true, "/ghi/"    .into()));
 ///
-/// assert_eq!(make_special_not_file_path("/c:/."       ), (true, "/c:/"     .into()));
-/// assert_eq!(make_special_not_file_path("/c:/.."      ), (true, "/"        .into()));
-/// assert_eq!(make_special_not_file_path("/c:/./ghi/"  ), (true, "/c:/ghi/" .into()));
-/// assert_eq!(make_special_not_file_path("/c:/../ghi/" ), (true, "/ghi/"    .into()));
+/// assert_eq!(make_special_not_file_path("/c:/."       .into()), (true, "/c:/"     .into()));
+/// assert_eq!(make_special_not_file_path("/c:/.."      .into()), (true, "/"        .into()));
+/// assert_eq!(make_special_not_file_path("/c:/./ghi/"  .into()), (true, "/c:/ghi/" .into()));
+/// assert_eq!(make_special_not_file_path("/c:/../ghi/" .into()), (true, "/ghi/"    .into()));
 /// ```
-pub fn make_special_not_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn make_special_not_file_path<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     make_special_not_file_path_bytes(cow_str_to_bytes(value))
 }
 
 /// Encode a [`SpecialNotFilePath`] from bytes.
-pub fn make_special_not_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
-    let value = value.into();
-
+pub fn make_special_not_file_path_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     if value.is_empty() {
         return (true, "/".into());
     }
 
-    let prepend_slash = !matches!(&*value, [b'/' | b'\\', ..]);
-    let mut to_encode = 0;
+    let mut changed = !matches!(&*value, [b'/' | b'\\', ..]);
     let mut class = 0;
 
     for &b in &*value {
         class |= SCHEME_PATH_BYTE_CLASS_DATA[b as usize];
     }
 
-    if class & 1 == 1 {
-        for &b in &*value {
-            to_encode += PATH.contains(b) as usize;
-        }
-    }
+    #[inline(never)]
+    fn outline<'a>(value: Cow<'a, [u8]>, class: u8, prepend_slash: bool) -> Cow<'a, str> {
+        let mut to_encode = 0;
 
-    #[cold]
-    fn outline<'a>(value: Cow<'a, [u8]>, to_encode: usize, prepend_slash: bool) -> Cow<'a, str> {
+        if class & 1 == 1 {
+            for &b in &*value {
+                to_encode += SEGMENTED_PATH.contains(b) as usize;
+            }
+        }
+
         match to_encode {
             0 => match prepend_slash {
                 true  => unsafe {cow_bytes_to_str_unchecked(value)}.with_insert_str(0, "/"),
@@ -74,7 +74,7 @@ pub fn make_special_not_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) ->
 
                 unsafe {
                     for &b in &*value {
-                        if PATH.contains(b) {
+                        if SEGMENTED_PATH.contains(b) {
                             *ret.as_mut_ptr().add(w    ) = b'%';
                             *ret.as_mut_ptr().add(w + 1) = NIBBLES[b as usize >> 4];
                             *ret.as_mut_ptr().add(w + 2) = NIBBLES[b as usize & 15];
@@ -95,15 +95,15 @@ pub fn make_special_not_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) ->
         }
     }
 
-    let mut value = match to_encode != 0 || prepend_slash {
+    let mut value = match class & 1 == 1 || changed {
         false => unsafe {cow_bytes_to_str_unchecked(value)},
-        true => outline(value, to_encode, prepend_slash),
+        true  => outline(value, class, changed),
     };
 
-    let forwarded_slashes = class & 2 != 0 && forward_slashes              (&mut value);
-    let needed_resolve    = class & 4 != 0 && resolve_special_not_file_path(&mut value);
+    changed |= class & 2 != 0 && forward_slashes              (&mut value);
+    changed |= class & 4 != 0 && resolve_special_not_file_path(&mut value);
 
-    (prepend_slash || to_encode != 0 || forwarded_slashes || needed_resolve, value)
+    (changed, value)
 }
 
 
@@ -113,15 +113,13 @@ pub fn make_special_not_file_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) ->
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(non_special_path_to_special_not_file_path("/abc/def"     ), (false, "/abc/def".into()));
-/// assert_eq!(non_special_path_to_special_not_file_path("/abc\\def"    ), (true , "/abc/def".into()));
-/// assert_eq!(non_special_path_to_special_not_file_path("/abc\\.\\def" ), (true , "/abc/def".into()));
-/// assert_eq!(non_special_path_to_special_not_file_path("/abc\\..\\def"), (true , "/def"    .into()));
-/// assert_eq!(non_special_path_to_special_not_file_path("/c:\\..\\def" ), (true , "/def"    .into()));
+/// assert_eq!(non_special_path_to_special_not_file_path("/abc/def"     .into()), (false, "/abc/def".into()));
+/// assert_eq!(non_special_path_to_special_not_file_path("/abc\\def"    .into()), (true , "/abc/def".into()));
+/// assert_eq!(non_special_path_to_special_not_file_path("/abc\\.\\def" .into()), (true , "/abc/def".into()));
+/// assert_eq!(non_special_path_to_special_not_file_path("/abc\\..\\def".into()), (true , "/def"    .into()));
+/// assert_eq!(non_special_path_to_special_not_file_path("/c:\\..\\def" .into()), (true , "/def"    .into()));
 /// ```
-pub fn non_special_path_to_special_not_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
-
+pub fn non_special_path_to_special_not_file_path<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     if forward_slashes(&mut value) {
         resolve_special_not_file_path(&mut value);
         (true, value)
@@ -133,6 +131,7 @@ pub fn non_special_path_to_special_not_file_path<'a, T: Into<Cow<'a, str>>>(valu
 
 
 /// [`resolve_non_special_path_range`] with the full range.
+#[inline]
 pub fn resolve_special_not_file_path(value: &mut Cow<'_, str>) -> bool {
     resolve_special_not_file_path_range(value, ..)
 }
@@ -140,6 +139,7 @@ pub fn resolve_special_not_file_path(value: &mut Cow<'_, str>) -> bool {
 /// Resolve an encoded special not file path using only the segments in the range of bytes.
 /// # Panics
 /// May or may not panic if the range does not begin with a `/` and/or does not end after the end of a segment.
+#[inline]
 pub fn resolve_special_not_file_path_range<B: RangeBounds<usize>>(value: &mut Cow<'_, str>, range: B) -> bool {
     resolve_non_special_path_range(value, range)
 }
@@ -147,8 +147,8 @@ pub fn resolve_special_not_file_path_range<B: RangeBounds<usize>>(value: &mut Co
 
 
 /// Convert an [`OpaquePath`] into a [`SpecialNotFilePath`].
-pub fn opaque_path_to_special_not_file_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into().with_insert_str(0, "/");
+pub fn opaque_path_to_special_not_file_path<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
+    value = value.with_insert_str(0, "/");
 
     forward_slashes(&mut value);
 

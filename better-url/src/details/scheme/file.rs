@@ -12,10 +12,18 @@ impl FileSchemeDetails {
     /// Parse a file [`Scheme`] literal.
     /// # Errors
     /// If `value` is not a valid file scheme literal, returns the error [`InvalidFileScheme`].
+    #[inline]
     pub const fn parse(value: &str) -> Result<Self, InvalidFileScheme> {
-        match Self::parse_input(value) {
-            Ok((false, x)) => Ok(x),
-            _ => Err(InvalidFileScheme),
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse a file [`Scheme`] literal.
+    /// # Errors
+    /// If `value` is not a valid file scheme literal, returns the error [`InvalidFileScheme`].
+    pub const fn parse_bytes(value: &[u8]) -> Result<Self, InvalidFileScheme> {
+        match SpecialSchemeDetails::parse_bytes(value) {
+            Ok(SpecialSchemeDetails::File(x)) => Ok(x),
+            _                                 => Err(InvalidFileScheme),
         }
     }
 
@@ -35,8 +43,16 @@ impl FileSchemeDetails {
     /// FileSchemeDetails::parse_input("non-special").unwrap_err();
     /// FileSchemeDetails::parse_input("NON-SPECIAL").unwrap_err();
     /// ```
+    #[inline]
     pub const fn parse_input(value: &str) -> Result<(bool, Self), InvalidFileScheme> {
-        match SpecialSchemeDetails::parse_input(value) {
+        Self::parse_input_bytes(value.as_bytes())
+    }
+
+    /// Parse a file [`Scheme`] input.
+    /// # Errors
+    /// If `value` is not a valid file scheme input, returns the error [`InvalidFileScheme`].
+    pub const fn parse_input_bytes(value: &[u8]) -> Result<(bool, Self), InvalidFileScheme> {
+        match SpecialSchemeDetails::parse_input_bytes(value) {
             Ok((c, SpecialSchemeDetails::File(d))) => Ok((c, d)),
             _                                      => Err(InvalidFileScheme),
         }

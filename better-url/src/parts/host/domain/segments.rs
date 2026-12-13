@@ -32,7 +32,7 @@ impl<'a> DomainSegments<'a> {
     /// If [`uts46_domain_segments_to_unicode`] returns an error, that error is returned.
     #[expect(clippy::type_complexity, reason = "It's fine.")]
     pub fn to_unicode(&self) -> Result<(Cow<'_, str>, Option<String>, BidiDetail), (Cow<'_, str>, Option<String>)> {
-        uts46_domain_segments_to_unicode(self.as_str())
+        uts46_domain_segments_to_unicode(self.as_str().into())
     }
 
 

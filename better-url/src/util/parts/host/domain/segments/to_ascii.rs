@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// Please note that this may return values that are later rejected by [`make_domain_segments`].
 /// # Errors
 /// If [`uts46_domain_segments_to_ascii`] returns an error, that error is returned.
-pub fn domain_segments_to_ascii<'a, T: Into<Cow<'a, str>>>(value: T, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegments> {
+pub fn domain_segments_to_ascii<'a>(value: Cow<'a, str>, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegments> {
     let (_, value, class) = uts46_classify_map_normalize(value);
 
     // If the output contained no [`INVALID_DOMAIN_SEGMENTS_INPUT`], no Unicode, and no ASCII numbers, then it's a valid [`DomainSegments`] literal.
@@ -27,16 +27,14 @@ pub fn domain_segments_to_ascii<'a, T: Into<Cow<'a, str>>>(value: T, be_strict: 
 /// - If [`uts46_domain_segment_to_unicode`] returns an error, returns the error [`InvalidDomainSegments`].
 ///
 /// - If [`BidiDetail::join`] returns [`BidiDetail::ForceAscii`], returns the error [`InvalidDomainSegments`].
-pub fn uts46_domain_segments_to_ascii<'a, T: Into<Cow<'a, str>>>(value: T, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegments> {
-    let value = value.into();
-
+pub fn uts46_domain_segments_to_ascii<'a>(value: Cow<'a, str>, be_strict: bool) -> Result<(Cow<'a, str>, Option<String>), InvalidDomainSegments> {
     if (be_strict && value.contains("xn--")) || !value.is_ascii() {
         let mut ret = String::with_capacity(value.len());
         let mut segments = SplitDots(Some(&value)).peekable();
         let mut sum_bidi_detail = BidiDetail::Ltr;
 
         while let Some(raw_segment) = segments.next() {
-            let (raw_segment, unicode_segment, bidi_detail) = uts46_domain_segment_to_unicode(raw_segment).map_err(|_| InvalidDomainSegments)?;
+            let (raw_segment, unicode_segment, bidi_detail) = uts46_domain_segment_to_unicode(raw_segment.into()).map_err(|_| InvalidDomainSegments)?;
 
             sum_bidi_detail = sum_bidi_detail.join(bidi_detail);
 

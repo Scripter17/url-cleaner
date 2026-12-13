@@ -125,6 +125,29 @@ impl BetterUrl {
 
 
 
+impl From<RefBetterUrl<'_>> for BetterUrl {
+    fn from(value: RefBetterUrl<'_>) -> Self {
+        Self {
+            serialization: unsafe {UrlString::new_unchecked(value.as_str().into())},
+            details: value.details(),
+        }
+    }
+}
+
+impl From<&RefBetterUrl<'_>> for BetterUrl {
+    fn from(value: &RefBetterUrl<'_>) -> Self {
+        (*value).into()
+    }
+}
+
+impl PartialEq< RefBetterUrl<'_>> for BetterUrl {fn eq(&self, other:  &RefBetterUrl<'_>) -> bool {self.as_str() == other.as_str()}}
+impl PartialEq<&RefBetterUrl<'_>> for BetterUrl {fn eq(&self, other: &&RefBetterUrl<'_>) -> bool {self.as_str() == other.as_str()}}
+
+impl PartialOrd< RefBetterUrl<'_>> for BetterUrl {fn partial_cmp(&self, other:  &RefBetterUrl<'_>) -> Option<Ordering> {self.as_str().partial_cmp(other.as_str())}}
+impl PartialOrd<&RefBetterUrl<'_>> for BetterUrl {fn partial_cmp(&self, other: &&RefBetterUrl<'_>) -> Option<Ordering> {self.as_str().partial_cmp(other.as_str())}}
+
+
+
 impl TryFrom<Cow<'_, [u8]>> for BetterUrl {
     type Error = InvalidUrl;
 

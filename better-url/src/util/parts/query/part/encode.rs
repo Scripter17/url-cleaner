@@ -6,12 +6,13 @@ use crate::prelude::*;
 const THING: PercentEncodeSet = QUERY_PART.remove(b' ');
 
 /// [`application/x-www-form-urlencoded`](https://url.spec.whatwg.org/#application/x-www-form-urlencoded) encoding.
-pub fn encode_query_part<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn encode_query_part<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     encode_query_part_bytes(cow_str_to_bytes(value))
 }
 
 /// [`application/x-www-form-urlencoded`](https://url.spec.whatwg.org/#application/x-www-form-urlencoded) encoding.
-pub fn encode_query_part_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
+pub fn encode_query_part_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     let (a, value) = percent_encode_bytes(value, &THING);
     let (b, value) = space_to_plus(value);
 
@@ -19,9 +20,7 @@ pub fn encode_query_part_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, C
 }
 
 /// Replace spaces with `+`.
-pub fn space_to_plus<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
-
+pub fn space_to_plus<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     match value.memchr(b' ') {
         Some(mut i) => unsafe {
             let x = value.to_mut().as_mut_vec();

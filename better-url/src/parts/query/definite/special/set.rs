@@ -68,7 +68,7 @@ impl SpecialQuery<'_> {
                         None => false
                     },
                     Err(0) => {
-                        let (_, name) = encode_query_part_bytes(name.as_ref());
+                        let (_, name) = encode_query_part_bytes(name.as_ref().into());
 
                         match index {
                             0.. => self.0.extend     (   ["&", &name]),

@@ -7,24 +7,25 @@ use crate::prelude::*;
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(make_opaque_path("/abc   def   "), (true, "%2Fabc   def  %20".into()));
+/// assert_eq!(make_opaque_path("/abc   def   ".into()), (true, "%2Fabc   def  %20".into()));
 /// ```
-pub fn make_opaque_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn make_opaque_path<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     make_opaque_path_bytes(cow_str_to_bytes(value))
 }
 
 /// Do just the percent encoding for an [`OpaquePath`].
 ///
 /// For the full process, see [`make_opaque_path`].
-pub fn percent_encode_opaque_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn percent_encode_opaque_path<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     percent_encode(value, &OPAQUE_PATH)
 }
 
 
 
 /// Make an [`OpaquePath`] from bytes.
-pub fn make_opaque_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
+pub fn make_opaque_path_bytes<'a>(mut value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     let mut changed = false;
 
     if value.starts_with(b"/") {
@@ -47,15 +48,16 @@ pub fn make_opaque_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Co
 /// Do just the percent encoding for an [`OpaquePath`].
 ///
 /// For the full process, see [`make_opaque_path_bytes`].
-pub fn percent_encode_opaque_path_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> (bool, Cow<'a, str>) {
+#[inline]
+pub fn percent_encode_opaque_path_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     percent_encode_bytes(value, &OPAQUE_PATH)
 }
 
 
 
 /// Turn a [`SegmentedPath`] into an [`OpaquePath`].
-pub fn segmented_path_to_opaque_path<'a, T: Into<Cow<'a, str>>>(value: T) -> (bool, Cow<'a, str>) {
-    let mut value = value.into();
+#[inline]
+pub fn segmented_path_to_opaque_path<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     value.replace_range(..=0, "%2F");
     (true, value)
 }

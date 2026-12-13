@@ -77,6 +77,24 @@ impl Default for PercentEncodeSet {
     }
 }
 
+impl std::fmt::Display for PercentEncodeSet {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let max = match formatter.alternate() {
+            true  => 0xFF,
+            false => 0x7F,
+        };
+
+        for b in 0x00..=max {
+            match self.contains(b) {
+                true  => formatter.write_str("1")?,
+                false => formatter.write_str("0")?,
+            }
+        }
+
+        Ok(())
+    }
+}
+
 impl From<PercentEncodeSet> for ByteSet {
     fn from(value: PercentEncodeSet) -> Self {
         value.0
@@ -102,16 +120,16 @@ pub const C0: PercentEncodeSet = PercentEncodeSet::new().add_many(b"\x00\x01\x02
 pub const COMPONENT: PercentEncodeSet = USERINFO.add_many(b"$&+,");
 
 /// [The userinfo percent-encode set](https://url.spec.whatwg.org/#userinfo-percent-encode-set).
-pub const USERINFO                          : PercentEncodeSet = PATH.add_many(b"/:;=@[\\]|");
+pub const USERINFO                          : PercentEncodeSet = SEGMENTED_PATH.add_many(b"/:;=@[\\]|");
 /// The opaque host percent-encode set. Equal to [`C0`].
 pub const OPAQUE_HOST                       : PercentEncodeSet = C0;
 
 /// [`C0`].
 pub const OPAQUE_PATH                       : PercentEncodeSet = C0;
 /// [The path percent-encode set](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set).
-pub const PATH                              : PercentEncodeSet = NON_SPECIAL_QUERY.add_many(b"?^`{}");
-/// [`PATH`] + `/` and `%`.
-pub const PATH_SEGMENT                      : PercentEncodeSet = PATH.add_many(b"/%");
+pub const SEGMENTED_PATH                    : PercentEncodeSet = NON_SPECIAL_QUERY.add_many(b"?^`{}");
+/// [`SEGMENTED_PATH`] + `/` and `%`.
+pub const PATH_SEGMENT                      : PercentEncodeSet = SEGMENTED_PATH.add_many(b"/%");
 
 /// [The application/x-www-form-urlencoded percent-encode set](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set).
 pub const QUERY_PART                        : PercentEncodeSet = COMPONENT.add_many(b"!'()~");

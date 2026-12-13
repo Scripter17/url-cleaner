@@ -131,6 +131,7 @@ pub enum RunError {
     /** [`LoadSecretsError`].        */ #[error(transparent)] LoadSecretsError       (#[from] LoadSecretsError       ),
 
     /** [`rustls_pki_types::pem::Error`]. */ #[error(transparent)] LoadTlsError(#[from] rustls_pki_types::pem::Error),
+    /** [`rustls::Error`].                */ #[error(transparent)] RustlsError (#[from] rustls::Error               ),
     /** [`axum::serve()`].                */ #[error(transparent)] ServeError  (        std::io::Error              ),
 }
 
@@ -230,7 +231,7 @@ impl Args {
                 let certs = rustls_pki_types::CertificateDer::pem_file_iter(cert)?.collect::<Result<Vec<_>, _>>()?;
                 let key   = rustls_pki_types::PrivateKeyDer ::from_pem_file(key )?;
 
-                let acceptor = tokio_rustls::server::TlsAcceptor::from(Arc::new(rustls::server::ServerConfig::builder().with_no_client_auth().with_single_cert(certs, key).expect("???")));
+                let acceptor = tokio_rustls::server::TlsAcceptor::from(Arc::new(rustls::server::ServerConfig::builder_with_provider(rustls::crypto::aws_lc_rs::default_provider().into()).with_safe_default_protocol_versions()?.with_no_client_auth().with_single_cert(certs, key).expect("???")));
 
                 axum::serve(TlsListener {listener, acceptor}, app).await.map_err(RunError::ServeError)?;
             },

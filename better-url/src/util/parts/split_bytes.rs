@@ -3,6 +3,7 @@
 use crate::prelude::*;
 
 /// Split an authority, a `(userinfo@)?host(:port)?`, into the component parts.
+#[inline]
 pub fn split_auth_bytes(value: &[u8]) -> (Option<&[u8]>, &[u8], Option<&[u8]>) {
     unsafe {
         let (userinfo, rest) = match value.memrchr(b'@') {
@@ -71,12 +72,12 @@ pub fn pop_query_bytes(value: &[u8]) -> (&[u8], Option<&[u8]>) {
 /// assert_eq!(pop_special_path_bytes(b"example.com/1/2"  ), (b"example.com".as_slice(), b"/1/2"  .as_slice()));
 /// assert_eq!(pop_special_path_bytes(b"example.com\\1/2" ), (b"example.com".as_slice(), b"\\1/2" .as_slice()));
 /// assert_eq!(pop_special_path_bytes(b"example.com\\1\\2"), (b"example.com".as_slice(), b"\\1\\2".as_slice()));
-/// assert_eq!(pop_special_path_bytes(b"example.com"      ), (b"example.com".as_slice(), b"/"     .as_slice()));
+/// assert_eq!(pop_special_path_bytes(b"example.com"      ), (b"example.com".as_slice(), b""      .as_slice()));
 /// ```
 pub fn pop_special_path_bytes(value: &[u8]) -> (&[u8], &[u8]) {
     match memchr::memchr2(b'/', b'\\', value) {
-        Some(i) => unsafe {(value.get_unchecked(..i), value.get_unchecked(i..))},
-        None    =>         (value                   , b"/"                    ) ,
+        Some(i) => unsafe {(value.get_unchecked(..i), value.get_unchecked(i          ..))},
+        None    => unsafe {(value                   , value.get_unchecked(value.len()..))},
     }
 }
 
@@ -92,7 +93,7 @@ pub fn pop_special_path_bytes(value: &[u8]) -> (&[u8], &[u8]) {
 /// ```
 pub fn pop_non_special_path_bytes(value: &[u8]) -> (&[u8], &[u8]) {
     match value.memchr(b'/') {
-        Some(i) => unsafe {(value.get_unchecked(..i), value.get_unchecked(i..))},
-        None    =>         (value                   , b""                     ) ,
+        Some(i) => unsafe {(value.get_unchecked(..i), value.get_unchecked(i          ..))},
+        None    => unsafe {(value                   , value.get_unchecked(value.len()..))},
     }
 }

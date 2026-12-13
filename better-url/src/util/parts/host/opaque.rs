@@ -5,16 +5,15 @@ use crate::prelude::*;
 /// Encode an opaque host.
 /// # Errors
 /// If `value` is not a valid opaque host, returns the error [`InvalidOpaqueHost`].
-pub fn make_opaque_host<'a, T: Into<Cow<'a, str>>>(value: T) -> Result<(bool, Cow<'a, str>, OpaqueHostDetails), InvalidOpaqueHost> {
+#[inline]
+pub fn make_opaque_host<'a>(value: Cow<'a, str>) -> Result<(bool, Cow<'a, str>, OpaqueHostDetails), InvalidOpaqueHost> {
     make_opaque_host_bytes(cow_str_to_bytes(value))
 }
 
 /// Encode an opaque host from bytes.
 /// # Errors
 /// If `value` is not a valid opaque host, returns the error [`InvalidOpaqueHost`].
-pub fn make_opaque_host_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T) -> Result<(bool, Cow<'a, str>, OpaqueHostDetails), InvalidOpaqueHost> {
-    let value = value.into();
-
+pub fn make_opaque_host_bytes<'a>(value: Cow<'a, [u8]>) -> Result<(bool, Cow<'a, str>, OpaqueHostDetails), InvalidOpaqueHost> {
     if value.is_empty() {
         Err(InvalidOpaqueHost)?;
     }

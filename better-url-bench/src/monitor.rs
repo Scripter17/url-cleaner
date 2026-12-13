@@ -88,103 +88,118 @@ impl State {
     /// Print the data as a table.
     fn print_table(&mut self, temp: bool) {
         if self.markdown {
-            self.print_markdown_table(temp)
+            self.print_markdown_table()
         } else {
-            self.print_raw_table(temp)
+            self.print_raw_table()
+        }
+
+        if temp {
+            println!("Entries: {}"   , self.count          );
+            println!("Elapsed: {:.3}", self.start.elapsed());
+            self.out_lines += 2;
         }
     }
 
-    /// Print the table as a TSV.
-    fn print_raw_table(&mut self, temp: bool) {
+    /// Make the table.
+    fn make_table(&mut self) -> Vec<Vec<String>> {
+        let mut ret = Vec::new();
+
+        let mut row = vec![self.title.clone()]; for column in &self.columns { row.push(column.clone());                     } ret.push(row);
+        let mut row = vec!["Sum" .into()     ]; for &sum   in &self.sums    { row.push(format!("{sum:.3}"               )); } ret.push(row);
+        let mut row = vec!["Min" .into()     ]; for &min   in &self.mins    { row.push(format!("{min:.3}"               )); } ret.push(row);
+        let mut row = vec!["Max" .into()     ]; for &max   in &self.maxs    { row.push(format!("{max:.3}"               )); } ret.push(row);
+        let mut row = vec!["Mean".into()     ]; for &sum   in &self.sums    { row.push(format!("{:.3}", sum / self.count)); } ret.push(row);
+
+        if self.factor && let Some(&base) = self.sums.first() {
+            let mut row = vec!["Factor".into()];
+
+            for &sum in &self.sums {
+                row.push(format!("{:.3}", sum / base));
+            }
+
+            ret.push(row);
+        }
+
+        ret
+    }
+
+    /// Print the table as TSV.
+    fn print_raw_table(&mut self) {
         for _ in 0..self.out_lines {
             print!("\x1b[1A\x1b[K");
         }
 
         self.out_lines = 0;
 
-        print!("{}", self.title);
+        let table = self.make_table();
 
-        for column in &self.columns {
-            print!("\t{column}");
-        }
-
-        if temp {
-            print!("\t{}", self.count);
-            print!("\t{:.2}", self.start.elapsed());
-        }
-
-        println!();
-        self.out_lines += 1;
-
-        print!("Sum" ); for &sum in &self.sums { print!("\t{:.2}", sum             ); } println!(); self.out_lines += 1;
-        print!("Min" ); for &min in &self.mins { print!("\t{:.2}", min             ); } println!(); self.out_lines += 1;
-        print!("Max" ); for &max in &self.maxs { print!("\t{:.2}", max             ); } println!(); self.out_lines += 1;
-        print!("Mean"); for &sum in &self.sums { print!("\t{:.2}", sum / self.count); } println!(); self.out_lines += 1;
-
-        if self.factor && let Some(&base) = self.sums.first() {
-            print!("Factor");
-
-            for &sum in &self.sums {
-                print!("\t{:.3}", sum / base);
+        for row in table {
+            for (i, cell) in row.into_iter().enumerate() {
+                match i {
+                    0 => print!("{cell}"),
+                    _ => print!("\t{cell}"),
+                }
             }
 
             println!();
-
             self.out_lines += 1;
         }
     }
 
     /// Print the table as markdown.
-    fn print_markdown_table(&mut self, temp: bool) {
+    fn print_markdown_table(&mut self) {
         for _ in 0..self.out_lines {
             print!("\x1b[1A\x1b[K");
         }
 
         self.out_lines = 0;
 
-        let c1_pad = self.title.len().max(8);
-        let pads = self.columns.iter().map(|x| x.len().max(8)).collect::<Vec<_>>();
+        let table = self.make_table();
 
-        print!("|{:<c1_pad$}|", self.title);
+        let mut widths = Vec::<usize>::new();
 
-        for (column, pad) in self.columns.iter().zip(&pads) {
-            print!("{:>pad$}|", column);
-        }
-
-        if temp {
-            print!("\t{}", self.count);
-            print!("\t{:.2}", self.start.elapsed());
-        }
-
-        println!();
-        self.out_lines += 1;
-
-
-
-        let align_pad_1 = c1_pad - 1;
-        print!("|:{:-<align_pad_1$}|", "");
-
-        for &pad in &pads {
-            let align_pad = pad - 1;
-            print!("{:-<align_pad$}:|", "");
-        }
-
-        println!();
-        self.out_lines += 1;
-
-
-        print!("|{:<c1_pad$}|", "Sum" ); for (&sum, &pad) in self.sums.iter().zip(&pads) { print!("{:>pad$.2}|", sum             ); } println!(); self.out_lines += 1;
-        print!("|{:<c1_pad$}|", "Min" ); for (&min, &pad) in self.mins.iter().zip(&pads) { print!("{:>pad$.2}|", min             ); } println!(); self.out_lines += 1;
-        print!("|{:<c1_pad$}|", "Max" ); for (&max, &pad) in self.maxs.iter().zip(&pads) { print!("{:>pad$.2}|", max             ); } println!(); self.out_lines += 1;
-        print!("|{:<c1_pad$}|", "Mean"); for (&sum, &pad) in self.sums.iter().zip(&pads) { print!("{:>pad$.2}|", sum / self.count); } println!(); self.out_lines += 1;
-
-        if self.factor && let Some(&base) = self.sums.first() {
-            print!("|{:<c1_pad$}|", "Factor");
-
-            for (&sum, &pad) in self.sums.iter().zip(&pads) {
-                print!("{:>pad$.3}|", sum / base);
+        for row in table.iter() {
+            for (i, cell) in row.iter().enumerate() {
+                if let Some(width) = widths.get_mut(i) {
+                    *width = (*width).max(cell.chars().count() + 1);
+                } else {
+                    widths.push(cell.chars().count() + 1);
+                }
             }
+        }
 
+        let (header, rows) = table.split_first().unwrap();
+
+        print!("|");
+        for (i, (cell, &width)) in header.iter().zip(&widths).enumerate() {
+            match i {
+                0 => print!("{cell:<width$}|"),
+                _ => print!("{cell:>width$}|"),
+            }
+        }
+        println!();
+
+        self.out_lines += 1;
+
+        print!("|");
+        for (i, &width) in widths.iter().enumerate() {
+            match i {
+                0 => print!("{:-<width$}|", ":"),
+                _ => print!("{:->width$}|", ":"),
+            }
+        }
+        println!();
+
+        self.out_lines += 1;
+
+        for row in rows {
+            print!("|");
+            for (i, (cell, &width)) in row.iter().zip(&widths).enumerate() {
+                match i {
+                    0 => print!("{cell:<width$}|"),
+                    _ => print!("{cell:>width$}|"),
+                }
+            }
             println!();
 
             self.out_lines += 1;

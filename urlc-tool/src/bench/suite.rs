@@ -95,7 +95,7 @@ impl Args {
                 bins.extend([Bin::Site, Bin::SiteClient]);
             }
 
-            crate::build::Args {bins}.r#do();
+            crate::build::Args {bins, no_default_features: false, features: None}.r#do();
         }
 
         let mut tasks = Vec::new();

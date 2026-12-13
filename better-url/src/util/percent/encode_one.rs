@@ -9,12 +9,12 @@ use crate::prelude::*;
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(unsafe {percent_encode_one("abc", b'a')}, (true , "%61bc".into()));
-/// assert_eq!(unsafe {percent_encode_one("abc", b'b')}, (true , "a%62c".into()));
-/// assert_eq!(unsafe {percent_encode_one("abc", b'c')}, (true , "ab%63".into()));
-/// assert_eq!(unsafe {percent_encode_one("abc", b'd')}, (false, "abc"  .into()));
+/// assert_eq!(unsafe {percent_encode_one("abc".into(), b'a')}, (true , "%61bc".into()));
+/// assert_eq!(unsafe {percent_encode_one("abc".into(), b'b')}, (true , "a%62c".into()));
+/// assert_eq!(unsafe {percent_encode_one("abc".into(), b'c')}, (true , "ab%63".into()));
+/// assert_eq!(unsafe {percent_encode_one("abc".into(), b'd')}, (false, "abc"  .into()));
 /// ```
-pub unsafe fn percent_encode_one<'a, T: Into<Cow<'a, str>>>(value: T, byte: u8) -> (bool, Cow<'a, str>) {
+pub unsafe fn percent_encode_one<'a>(value: Cow<'a, str>, byte: u8) -> (bool, Cow<'a, str>) {
     let (changed, value) = percent_encode_one_bytes(cow_str_to_bytes(value), byte);
 
     (changed, unsafe {cow_bytes_to_str_unchecked(value)})
@@ -25,14 +25,12 @@ pub unsafe fn percent_encode_one<'a, T: Into<Cow<'a, str>>>(value: T, byte: u8) 
 /// ```
 /// use better_url::util::*;
 ///
-/// assert_eq!(percent_encode_one_bytes(b"abc", b'a'), (true , b"%61bc".into()));
-/// assert_eq!(percent_encode_one_bytes(b"abc", b'b'), (true , b"a%62c".into()));
-/// assert_eq!(percent_encode_one_bytes(b"abc", b'c'), (true , b"ab%63".into()));
-/// assert_eq!(percent_encode_one_bytes(b"abc", b'd'), (false, b"abc"  .into()));
+/// assert_eq!(percent_encode_one_bytes(b"abc".into(), b'a'), (true , b"%61bc".into()));
+/// assert_eq!(percent_encode_one_bytes(b"abc".into(), b'b'), (true , b"a%62c".into()));
+/// assert_eq!(percent_encode_one_bytes(b"abc".into(), b'c'), (true , b"ab%63".into()));
+/// assert_eq!(percent_encode_one_bytes(b"abc".into(), b'd'), (false, b"abc"  .into()));
 /// ```
-pub fn percent_encode_one_bytes<'a, T: Into<Cow<'a, [u8]>>>(value: T, byte: u8) -> (bool, Cow<'a, [u8]>) {
-    let value = value.into();
-
+pub fn percent_encode_one_bytes<'a>(value: Cow<'a, [u8]>, byte: u8) -> (bool, Cow<'a, [u8]>) {
     match value.memchr(byte) {
         None => (false, value),
         Some(i) => {
