@@ -20,6 +20,10 @@ pub use params_diff::*;
 pub use docs::*;
 
 /// The main unit describing how to clean URLs.
+///
+/// Usually loaded from a JSON file to make updates easier.
+///
+/// When the `bundled-cleaner` feature is enabled, the Bundled Cleaner is provided by URL Cleaner Engine for reasonably good and reasonably general cleaning.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize, Suitability)]
 #[serde(deny_unknown_fields)]
 pub struct Cleaner<'a> {

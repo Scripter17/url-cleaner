@@ -2,11 +2,11 @@
 
 use crate::prelude::*;
 
-mod scheme_start;
+mod scheme;
+mod no_scheme;
 
-mod authority;
-mod abs_path;
-mod rel_path;
+mod abs_pqf;
+mod rel_pqf;
 
 impl BetterUrl {
     /// Join in-place.
@@ -17,61 +17,10 @@ impl BetterUrl {
 
         canonize_parser_input(&mut value);
 
-        self.join_scheme_start(&value)
-    }
-
-    /// Replace the path.
-    fn join_path_thing<'a, T: Into<SegmentedPath<'a>>>(&mut self, value: T) {
-        let pa = self.path_start();
-
-        unsafe {
-            self.serialization.modify(|x| x.truncate(pa));
-        }
-        self.details.query_mark    = None;
-        self.details.fragment_mark = None;
-
-        let path = value.into();
-
-        if !self.has_host() {
-            match (path.as_str().starts_with("//"), self.details.path_start == self.details.scheme_mark + 1) {
-                (true, true) => {
-                    unsafe {
-                        self.serialization.modify(|x| x.push_str("/."));
-                    }
-                    self.details.path_start = self.len() as u32;
-                },
-                (false, false) => {
-                    unsafe {
-                        self.serialization.modify(|x| x.truncate(x.len() - 2));
-                    }
-                    self.details.path_start = self.len() as u32;
-                },
-                _ => {}
-            }
-        }
-
-        unsafe {
-            self.serialization.modify(|x| x.push_str(path.as_str()));
-        }
-    }
-
-    /// Push the query.
-    fn join_push_query<'a, T: Into<MaybeQuery<'a>>>(&mut self, value: T) {
-        if let Some(q) = value.into().as_str() {
-            self.details.query_mark = NonZero::new(self.len() as u32);
-            unsafe {
-                self.serialization.modify(|x| x.extend(["?", q]));
-            }
-        }
-    }
-
-    /// Push the fragment.
-    fn join_push_fragment<'a, T: Into<MaybeFragment<'a>>>(&mut self, value: T) {
-        if let Some(f) = value.into().as_str() {
-            self.details.fragment_mark = NonZero::new(self.len() as u32);
-            unsafe {
-                self.serialization.modify(|x| x.extend(["#", f]));
-            }
+        if matches!(value.as_bytes(), [b'a'..=b'z' | b'A'..=b'Z', ..]) && let Some(i) = value.memchr(b':') && let Ok(scheme) = Scheme::new(unsafe {value.get_unchecked(..i)}) {
+            self.join_scheme(scheme, unsafe {value.get_unchecked(i+1..)})
+        } else {
+            self.join_no_scheme(&value)
         }
     }
 }

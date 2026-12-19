@@ -62,4 +62,6 @@ pub mod prelude {
     pub(crate) use serde::{Deserialize, de::{Deserializer, Error as _}};
     #[cfg(feature = "serde")]
     pub(crate) use serde::{Serialize, ser::Serializer, de::Visitor};
+    pub(crate) use fearless_simd::{Level, dispatch, prelude::*};
+    pub(crate) use fearless_simd_macros::simd;
 }

@@ -5,8 +5,9 @@ use crate::prelude::*;
 
 impl BetterUrl {
     /// [`SchemeType::SpecialNotFile`].
-    pub(super) fn new_special_not_file_str(scheme: Scheme<'_>, mut rest: &str) -> Result<Self, InvalidUrl> {
-        rest = strip_leading_forward_and_back_slashes(rest);
+    #[inline(never)]
+    pub(super) fn new_special_not_file_str(scheme: Scheme<'_>, rest: &str) -> Result<Self, InvalidUrl> {
+        let rest = strip_leading_forward_and_back_slashes(rest);
 
         let (rest, fragment) = pop_fragment    (rest);
         let (rest, query   ) = pop_query       (rest);
@@ -22,6 +23,7 @@ impl BetterUrl {
         };
 
         let host = SpecialNotFileHost::new(host)?;
+
         let port = match port {
             None | Some("") => MaybePort(None),
             Some(port) => {
@@ -57,18 +59,20 @@ impl BetterUrl {
 
         let mut serialization = String::with_capacity(len);
 
-        serialization.extend([scheme.as_str(), "://"]);
+        unsafe {
+            serialization.extend_unchecked([scheme.as_str(), "://"]);
 
-        if let Some(userinfo) = userinfo {serialization.extend([userinfo.as_str(), "@"]);}
+            if let Some(userinfo) = userinfo {serialization.extend_unchecked([userinfo.as_str(), "@"]);}
 
-        serialization.push_str(host.as_str());
+            serialization.push_str_unchecked(host.as_str());
 
-        if let Some(port) = port.as_str() {serialization.extend([":", port]);}
+            if let Some(port) = port.as_str() {serialization.extend_unchecked([":", port]);}
 
-        serialization.push_str(path.as_str());
+            serialization.push_str_unchecked(path.as_str());
 
-        if let Some(query   ) = query   .as_str() {serialization.extend(["?", query   ])}
-        if let Some(fragment) = fragment.as_str() {serialization.extend(["#", fragment])}
+            if let Some(query   ) = query   .as_str() {serialization.extend_unchecked(["?", query   ])}
+            if let Some(fragment) = fragment.as_str() {serialization.extend_unchecked(["#", fragment])}
+        }
 
         debug_assert_eq!(serialization.len(), len);
 

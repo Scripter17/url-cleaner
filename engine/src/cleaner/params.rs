@@ -2,7 +2,7 @@
 
 use crate::prelude::*;
 
-/// Data for a [`Cleaner`] to use.
+/// Organized and named for a [`Cleaner`] to use and maintainers to easily tweak as needed.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Params<'a> {

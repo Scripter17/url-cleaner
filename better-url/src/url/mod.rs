@@ -65,13 +65,28 @@ impl BetterUrl {
     /// Make a new [`Self`] without doing any validity checks.
     /// # Safety
     /// `serialization` and `details` must be a valid output of [`Self::new`] and [`Self::into_parts`].
+    #[allow(clippy::missing_panics_doc, reason = "It's a debug assert")]
     pub unsafe fn from_parts(serialization: UrlString, details: DenseUrlDetails) -> Self {
+        debug_assert_eq!(details, RefBetterUrl::new(serialization.as_str()).expect("The input to BetterUrl::from_parts to be a URL literal").details(), "The details given to BetterUrl::from_parts to describe the literal");
+
         Self {serialization, details}
     }
 
     /// Turn into the inner [`UrlString`] and [`DenseUrlDetails`].
     pub fn into_parts(self) -> (UrlString, DenseUrlDetails) {
         (self.serialization, self.details)
+    }
+
+    /// Borrow the inner [`UrlString`] and [`DenseUrlDetails`].
+    pub fn as_parts(&self) -> (&UrlString, &DenseUrlDetails) {
+        (&self.serialization, &self.details)
+    }
+
+    /// Mutably borrow the inner [`UrlString`] and [`DenseUrlDetails`].
+    /// # Safety
+    /// The [`UrlString`] must end as a URL literal and the [`DenseUrlDetails`] must end as its description.
+    pub unsafe fn as_parts_mut(&mut self) -> (&mut UrlString, &mut DenseUrlDetails) {
+        (&mut self.serialization, &mut self.details)
     }
 
     /// The [`DenseUrlDetails`].
@@ -148,6 +163,15 @@ impl PartialOrd<&RefBetterUrl<'_>> for BetterUrl {fn partial_cmp(&self, other: &
 
 
 
+impl TryFrom<Cow<'_, str>> for BetterUrl {
+    type Error = InvalidUrl;
+
+    #[inline]
+    fn try_from(value: Cow<'_, str>) -> Result<Self, Self::Error> {
+        Self::new_str(value)
+    }
+}
+
 impl TryFrom<Cow<'_, [u8]>> for BetterUrl {
     type Error = InvalidUrl;
 
@@ -166,7 +190,6 @@ impl FromStr for BetterUrl {
     }
 }
 
-impl                 TryFrom<Cow<'_, str>> for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: Cow<'_, str>) -> Result<Self, Self::Error> {Self::new_str(value)}}
 impl                 TryFrom<&str        > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: &str        ) -> Result<Self, Self::Error> {Cow::Borrowed     (   value           ).try_into()}}
 impl                 TryFrom< String     > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: String      ) -> Result<Self, Self::Error> {Cow::<str>::Owned (   value           ).try_into()}}
 impl                 TryFrom<&String     > for BetterUrl {type Error = InvalidUrl; #[inline] fn try_from(value: &String     ) -> Result<Self, Self::Error> {Cow::Borrowed     (&**value           ).try_into()}}

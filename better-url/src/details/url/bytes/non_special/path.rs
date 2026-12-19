@@ -16,9 +16,14 @@ impl UrlDetails {
             _ => path
         };
 
-        if !is_non_special_path_literal       (path    ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_non_special_query_literal(query   ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_fragment_literal         (fragment) {Err(InvalidUrlLiteral)?;}
+        if !is_non_special_path_literal(path) {Err(InvalidUrlLiteral)?;}
+
+        dispatch!(Level::new(), simd => {
+            if !simd_is_maybe_non_special_query_literal(simd, query   ) {Err(InvalidUrlLiteral)?;}
+            if !simd_is_maybe_fragment_literal         (simd, fragment) {Err(InvalidUrlLiteral)?;}
+
+            Ok(())
+        })?;
 
         Ok(Self {
             scheme_mark   : scheme_mark as u32,

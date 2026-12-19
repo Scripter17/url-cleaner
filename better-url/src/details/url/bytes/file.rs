@@ -14,9 +14,14 @@ impl UrlDetails {
         let (rest, query   ) = pop_query_bytes       (rest);
         let (host, path    ) = pop_special_path_bytes(rest);
 
-        if !is_file_path_literal          (path    ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_special_query_literal(query   ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_fragment_literal     (fragment) {Err(InvalidUrlLiteral)?;}
+        if !is_file_path_literal(path) {Err(InvalidUrlLiteral)?;}
+
+        dispatch!(Level::new(), simd => {
+            if !simd_is_maybe_special_query_literal(simd, query   ) {Err(InvalidUrlLiteral)?;}
+            if !simd_is_maybe_fragment_literal     (simd, fragment) {Err(InvalidUrlLiteral)?;}
+
+            Ok(())
+        })?;
 
         let host_details = FileHostDetails::parse_bytes(host).map_err(|_| InvalidUrlLiteral)?;
 

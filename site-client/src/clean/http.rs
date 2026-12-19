@@ -38,7 +38,7 @@ pub async fn r#do(instance: BetterUrl) {
     let mut res = match instance.scheme_str() {
         "http"  => Client::builder(TokioExecutor::new()).build(HttpConnector ::new()).request(Request::builder().uri(instance.as_str()).method("POST").body(body).unwrap()).await.unwrap(),
         "https" => {
-            let connector = hyper_rustls::HttpsConnectorBuilder::new().with_native_roots().expect("No native root CA certificates found.").https_only().enable_http1().build();
+            let connector = hyper_rustls::HttpsConnectorBuilder::new().with_provider_and_native_roots(rustls::crypto::aws_lc_rs::default_provider()).expect("No native root CA certificates found.").https_only().enable_http1().build();
 
             Client::builder(TokioExecutor::new()).build(connector).request(Request::builder().uri(instance.as_str()).method("POST").body(body).unwrap()).await.unwrap()
         },

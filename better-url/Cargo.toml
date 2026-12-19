@@ -12,7 +12,7 @@ rust-version = "1.98"
 
 [dependencies]
 serde          = { version = "1.0.230", optional = true, features = ["derive"] }
-psl            = { version = "2.1.276", optional = true, default-features = false }
+psl            = { version = "2.1.281", optional = true, default-features = false }
 icu_normalizer = { version = "2.4.0"  , default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2.4.0"  , default-features = false, features = ["compiled_data"] }
 libc           = { version = "0.2.191", default-features = false }

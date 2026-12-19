@@ -11,9 +11,13 @@ impl UrlDetails {
         let (rest, fragment) = pop_fragment(rest);
         let (path, query   ) = pop_query   (rest);
 
-        if !is_opaque_path_literal            (path    .as_bytes()        ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_non_special_query_literal(query   .map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_fragment_literal         (fragment.map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
+        dispatch!(Level::new(), simd => {
+            if !simd_is_opaque_path_literal            (simd, path    .as_bytes()        ) {Err(InvalidUrlLiteral)?;}
+            if !simd_is_maybe_non_special_query_literal(simd, query   .map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
+            if !simd_is_maybe_fragment_literal         (simd, fragment.map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
+
+            Ok(())
+        })?;
 
         Ok(Self {
             scheme_mark   : scheme_mark as u32,

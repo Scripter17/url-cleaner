@@ -1,14 +1,15 @@
 //! Fragment stuff.
 
-use fearless_simd::{dispatch, prelude::*, Level};
-use fearless_simd_macros::simd;
-
 use crate::prelude::*;
 
 /// If `value` is a [`MaybeFragment`] literal.
-#[inline]
 pub fn is_maybe_fragment_literal(value: Option<&[u8]>) -> bool {
-    value.is_none_or(is_fragment_literal)
+    dispatch!(Level::new(), simd => simd_is_maybe_fragment_literal(simd, value))
+}
+
+/// [`is_maybe_fragment_literal`] with an explicit [`Simd`].
+pub fn simd_is_maybe_fragment_literal<S: Simd>(simd: S, value: Option<&[u8]>) -> bool {
+    value.is_none_or(|value| simd_is_fragment_literal(simd, value))
 }
 
 /// If `value` is a [`Fragment`] literal.
@@ -19,44 +20,40 @@ pub fn is_fragment_literal(value: &[u8]) -> bool {
 /// [`is_fragment_literal`] with an explicit [`Simd`].
 #[simd]
 pub fn simd_is_fragment_literal<S: Simd>(simd: S, value: &[u8]) -> bool {
-    if value.len() < S::u8s::LEN {
-        return !value.iter().any(|&b| FRAGMENT.contains(b));
+    #[simd]
+    fn helper<S: Simd>(simd: S, chunk: &[u8]) -> S::mask8s {
+        let chunk = S::u8s::from_slice(simd, chunk);
+
+        let mut acc = S::mask8s::splat(simd, false);
+
+        acc |= chunk.simd_eq(b'`');
+        acc |= chunk.simd_eq(b'"');
+
+        acc |= chunk.simd_lt(b'!');
+        acc |= chunk.simd_gt(b'~');
+
+        acc |= (chunk | 0b00000010).simd_eq(0b00111110); // b'<' and b'>'
+
+        acc
     }
 
-    let g01 = S::u8s::splat(simd, 0b01100000);
-    let g02 = S::u8s::splat(simd, 0b00100010);
+    if value.len() >= S::u8s::LEN {
+        let mut acc = S::mask8s::splat(simd, false);
 
-    let min = S::u8s::splat(simd, 0b00100001);
-    let max = S::u8s::splat(simd, 0b01111110);
+        let mut chunks = value.chunks_exact(S::u8s::LEN);
 
-    let g1o = S::u8s::splat(simd, 0b00000010);
-    let g11 = S::u8s::splat(simd, 0b00111110);
-
-    let mut acc = S::mask8s::splat(simd, false);
-
-    let mut i = 0;
-    let mut r = value.len() / S::u8s::LEN + 1;
-
-    while r != 0 {
-        let chunk = S::u8s::from_slice(simd, unsafe {value.get_unchecked(i .. i + S::u8s::LEN)});
-
-        acc |= chunk.simd_eq(g01);
-        acc |= chunk.simd_eq(g02);
-
-        acc |= chunk.simd_lt(min);
-        acc |= chunk.simd_gt(max);
-
-        acc |= (chunk | g1o).simd_eq(g11);
-
-        i += S::u8s::LEN;
-        r -= 1;
-
-        if r == 1 {
-            i = value.len() - S::u8s::LEN;
+        for chunk in &mut chunks {
+            acc |= helper(simd, chunk);
         }
-    }
 
-    acc.all_false()
+        if !chunks.remainder().is_empty() {
+            acc |= helper(simd, unsafe {value.get_unchecked(value.len() - S::u8s::LEN ..)});
+        }
+
+        acc.all_false()
+    } else {
+        !value.iter().any(|&b| FRAGMENT.contains(b))
+    }
 }
 
 #[cfg(test)]

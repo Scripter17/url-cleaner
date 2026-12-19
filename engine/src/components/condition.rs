@@ -5,7 +5,7 @@ use crate::prelude::*;
 /// When to do an [`Action`].
 ///
 /// Defaults to [`Self::Never`].
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, Suitability)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Suitability)]
 #[serde(deny_unknown_fields)]
 pub enum Condition {
     // Debug/constants

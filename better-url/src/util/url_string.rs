@@ -39,6 +39,13 @@ impl UrlString {
         }
     }
 
+    /// Make a new [`UrlString`] from a [`String::with_capacity`].
+    pub fn with_capacity(capacity: u32) -> Self {
+        unsafe {
+            Self::new_unchecked(String::with_capacity(capacity as usize))
+        }
+    }
+
     /// Make a temporary [`String`] to modify.
     ///
     /// `f` is allowed to reallocate and even grow beyond [`u32::MAX`], as long at the end the capacity isn't above [`u32::MAX`].

@@ -14,9 +14,13 @@ impl UrlDetails {
         let (rest, query   ) = pop_query           (rest);
         let (auth, path    ) = pop_non_special_path(rest); // \ is invalid in a special URL literal and authority.
 
-        if !is_freshly_split_special_not_file_path_literal(path    .as_bytes()        ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_special_query_literal                (query   .map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_fragment_literal                     (fragment.map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
+        dispatch!(Level::new(), simd => {
+            if !simd_is_freshly_split_special_not_file_path_literal(simd, path    .as_bytes()        ) {Err(InvalidUrlLiteral)?;}
+            if !simd_is_maybe_special_query_literal                (simd, query   .map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
+            if !simd_is_maybe_fragment_literal                     (simd, fragment.map(str::as_bytes)) {Err(InvalidUrlLiteral)?;}
+
+            Ok(())
+        })?;
 
         let (userinfo, host, port) = split_auth(auth);
 

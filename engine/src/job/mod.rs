@@ -16,7 +16,7 @@ pub use task_context::*;
 pub use task_state::*;
 pub use thread_hider::*;
 
-/// Configuration for a job.
+/// The main entrypoint for applying [`Cleaner`]s to [`Task`]s.
 #[derive(Debug)]
 pub struct Job<'a> {
     /// The [`JobContext`].
@@ -42,7 +42,7 @@ pub struct Job<'a> {
 }
 
 impl<'a> Job<'a> {
-    /// Do a task.
+    /// Do a [`Task`].
     /// # Errors
     /// If [`TryInto::try_into`] returns an error, that error is turned into a [`MakeTaskError`] and returned.
     ///

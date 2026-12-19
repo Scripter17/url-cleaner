@@ -44,7 +44,7 @@ pub fn percent_encode_bytes<'a>(value: Cow<'a, [u8]>, set: &PercentEncodeSet) ->
                         }
                     }
 
-                    ret.as_mut_vec().set_len(value.len() + to_encode * 2);
+                    ret.as_mut_vec().set_len(w);
                 }
 
                 (true, ret.into())

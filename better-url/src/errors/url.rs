@@ -30,13 +30,13 @@ pub struct InvalidUrlLiteral;
 /// [`BetterUrl::join`].
 #[derive(Debug, Error)]
 pub enum InvalidJoin {
-    /** [`TooLong`].          */ #[error(transparent)] TooLong         (#[from] TooLong          ),
-    /** [`InvalidUrl`].       */ #[error(transparent)] InvalidUrl      (#[from] InvalidUrl       ),
-    /** [`InvalidScheme`].    */ #[error(transparent)] InvalidScheme   (#[from] InvalidScheme    ),
-    /** [`CannotBeABase`].    */ #[error(transparent)] CannotBeABase   (#[from] CannotBeABase    ),
-    /// Returned when attempting to join a non-relative URL with something other than just a fragment or a whole URL.
-    #[error("Attempted to join a non-relative URL with something other than a fragment or a whole URL.")]
-    MissingSchemeNonRelativeUrl,
+    /** [`TooLong`].       */ #[error(transparent)] TooLong      (#[from] TooLong          ),
+    /** [`InvalidUrl`].    */ #[error(transparent)] InvalidUrl   (#[from] InvalidUrl       ),
+    /** [`InvalidScheme`]. */ #[error(transparent)] InvalidScheme(#[from] InvalidScheme    ),
+    /** [`CannotBeABase`]. */ #[error(transparent)] CannotBeABase(#[from] CannotBeABase    ),
+    /// Returned when attempting to join an opaque URL with more than just a fragment.
+    #[error("Attempted to join an opaque URL with more than just a fragment.")]
+    OpaqueUrlsCanOnlyJoinWithFragments,
 }
 
 /// Returned when attempting to join more than the fragment on a cannot-be-a-base URL.

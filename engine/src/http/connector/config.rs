@@ -43,7 +43,7 @@ impl ConnectorConfig {
         }
 
         let https_builder = HttpsConnectorBuilder::new()
-            .with_native_roots()?
+            .with_provider_and_native_roots(rustls::crypto::aws_lc_rs::default_provider())?
             .https_or_http()
             .enable_http1();
 

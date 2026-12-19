@@ -2,7 +2,7 @@
 
 use crate::prelude::*;
 
-/// How to modify a [`TaskState`].
+/// A modification to apply to a [`TaskState`].
 ///
 /// Defaults to [`Self::None`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Suitability)]

@@ -12,6 +12,13 @@ pub struct Scheme<'a> {
 }
 
 impl<'a> Scheme<'a> {
+    /** `file`.  */ pub const FILE : Scheme<'static> = Scheme {scheme: Cow::Borrowed("file" ), details: SchemeDetails::FILE };
+    /** `http`.  */ pub const HTTP : Scheme<'static> = Scheme {scheme: Cow::Borrowed("http" ), details: SchemeDetails::HTTP };
+    /** `https`. */ pub const HTTPS: Scheme<'static> = Scheme {scheme: Cow::Borrowed("https"), details: SchemeDetails::HTTPS};
+    /** `ws`.    */ pub const WS   : Scheme<'static> = Scheme {scheme: Cow::Borrowed("ws"   ), details: SchemeDetails::WS   };
+    /** `wss`.   */ pub const WSS  : Scheme<'static> = Scheme {scheme: Cow::Borrowed("wss"  ), details: SchemeDetails::WSS  };
+    /** `ftp`.   */ pub const FTP  : Scheme<'static> = Scheme {scheme: Cow::Borrowed("ftp"  ), details: SchemeDetails::FTP  };
+
     /// Make a new [`Self`] without doing any validity checks.
     /// # Safety
     /// `value` must be a valid [`Self`] literal and `details` must be its details.

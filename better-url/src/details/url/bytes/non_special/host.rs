@@ -12,9 +12,14 @@ impl UrlDetails {
         let (rest, query   ) = pop_query_bytes           (rest);
         let (auth, path    ) = pop_non_special_path_bytes(rest);
 
-        if !is_non_special_path_literal       (path    ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_non_special_query_literal(query   ) {Err(InvalidUrlLiteral)?;}
-        if !is_maybe_fragment_literal         (fragment) {Err(InvalidUrlLiteral)?;}
+        if !is_non_special_path_literal(path) {Err(InvalidUrlLiteral)?;}
+
+        dispatch!(Level::new(), simd => {
+            if !simd_is_maybe_non_special_query_literal(simd, query   ) {Err(InvalidUrlLiteral)?;}
+            if !simd_is_maybe_fragment_literal         (simd, fragment) {Err(InvalidUrlLiteral)?;}
+
+            Ok(())
+        })?;
 
         let (userinfo, host, port) = split_auth_bytes(auth);
 

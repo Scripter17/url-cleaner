@@ -50,10 +50,12 @@ impl BetterUrl {
 
         let mut serialization = String::with_capacity(len);
 
-        serialization.extend([scheme.as_str(), "://", host.as_str(), path.as_str()]);
+        unsafe {
+            serialization.extend_unchecked([scheme.as_str(), "://", host.as_str(), path.as_str()]);
 
-        if let Some(query   ) = query   .as_str() {serialization.extend(["?", query   ])}
-        if let Some(fragment) = fragment.as_str() {serialization.extend(["#", fragment])}
+            if let Some(query   ) = query   .as_str() {serialization.extend_unchecked(["?", query   ])}
+            if let Some(fragment) = fragment.as_str() {serialization.extend_unchecked(["#", fragment])}
+        }
 
         debug_assert_eq!(serialization.len(), len);
 

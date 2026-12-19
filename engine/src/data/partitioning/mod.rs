@@ -7,15 +7,10 @@ use crate::prelude::*;
 mod source;
 pub use source::*;
 
-/// Named and joined disjoint sets to allow finding which subset a value is in with only one hash and lookup.
-///
-/// Internally just a specialized [`Map`] with a fancy [`Serialize`] and [`Deserialize`].
-///
-/// While [`Arc`] is used for memory efficiency, nothing assumes there's only one [`Arc`] of a certain value.
-///
-/// `1` and `3` can point to different [`Arc`]s that are both `"odd"`.
+/// Named disjoint subsets of a set of [`String`]s, for example to group redirect domain names by how they should be handled.
 ///
 /// For the math end of this idea, see [this Wikipedia article](https://en.wikipedia.org/wiki/Partition_of_a_set).
+/// # Examples
 /// ```
 /// use url_cleaner_engine::prelude::*;
 ///

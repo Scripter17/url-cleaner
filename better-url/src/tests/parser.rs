@@ -122,15 +122,27 @@ impl SuccessTest {
         let url = match self.base {
             Some(base) => {
                 let mut url = BetterUrl::new(base).expect("Base to be valid");
-                url.join(&self.input).expect("Input to be a valid join.");
+
+                assert_eq!(RefBetterUrl::new(url.as_str()).expect("Normalizing base to give literals").details(), url.details(), "Normalizing then parsing base to preserve details");
+
+                let new_str   = url.join_new      (&self.input           ).expect("Input to be valid for BetterUrl::join_new"      );
+                let new_bytes = url.join_bytes_new( self.input.as_bytes()).expect("Input to be valid for BetterUrl::join_bytes_new");
+
+                assert_eq!(new_str.as_parts(), new_bytes.as_parts(), "BetterUrl::join_new and BetterUrl::join_new_bytes to agree");
+
+                let mut url2 = url.clone();
+                url2.join_bytes(self.input.as_bytes()).expect("Input to be valid for BetterUrl::join_bytes");
+
+                url.join(&self.input).expect("Input to be valid for BetterUrl::join");
+
+                assert_eq!(url.as_parts(), url2.as_parts(), "BetterUrl::join and BetterUrl::join_bytes to agree");
+
                 url
             },
-            None => BetterUrl::new(self.input).expect("Input to be a valid URL.")
+            None => BetterUrl::new(self.input).expect("Input to be a valid URL")
         };
 
-        println!("{url}");
-
-        assert_eq!(RefBetterUrl::new(url.as_str()).unwrap().details(), url.details());
+        assert_eq!(RefBetterUrl::new(url.as_str()).expect("Normalizing base + input to give literals").details(), url.details(), "Normalizing then parsing base + input to preserve details");
 
         assert_eq!(url.canon_get_href    (), self.href    , "href"    );
         assert_eq!(url.canon_get_protocol(), self.protocol, "protocol");
