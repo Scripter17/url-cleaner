@@ -116,8 +116,8 @@ impl<'a> TryFrom<Host<'a>> for NonSpecialHost<'a> {
 
     fn try_from(value: Host<'a>) -> Result<Self, Self::Error> {
         Ok(match value {
-            Host::Domain(x) => x.try_into()?,
-            Host::Ipv4  (x) => x.try_into()?,
+            Host::Domain(x) => Err(x)? ,
+            Host::Ipv4  (x) => Err(x)? ,
             Host::Ipv6  (x) => x.into(),
             Host::Opaque(x) => x.into(),
             Host::Empty (x) => x.into(),
@@ -130,8 +130,8 @@ impl<'a> TryFrom<FileHost<'a>> for NonSpecialHost<'a> {
 
     fn try_from(value: FileHost<'a>) -> Result<Self, Self::Error> {
         Ok(match value {
-            FileHost::Domain(x) => x.try_into()?,
-            FileHost::Ipv4  (x) => x.try_into()?,
+            FileHost::Domain(x) => Err(x)? ,
+            FileHost::Ipv4  (x) => Err(x)? ,
             FileHost::Ipv6  (x) => x.into(),
             FileHost::Empty (x) => x.into(),
         })
@@ -143,8 +143,8 @@ impl<'a> TryFrom<SpecialNotFileHost<'a>> for NonSpecialHost<'a> {
 
     fn try_from(value: SpecialNotFileHost<'a>) -> Result<Self, Self::Error> {
         Ok(match value {
-            SpecialNotFileHost::Domain(x) => x.try_into()?,
-            SpecialNotFileHost::Ipv4  (x) => x.try_into()?,
+            SpecialNotFileHost::Domain(x) => Err(x)? ,
+            SpecialNotFileHost::Ipv4  (x) => Err(x)? ,
             SpecialNotFileHost::Ipv6  (x) => x.into(),
         })
     }

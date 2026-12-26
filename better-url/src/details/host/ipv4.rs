@@ -17,6 +17,13 @@ impl Ipv4HostDetails {
     /// Parse an [`Ipv4Host`] literal.
     /// # Errors
     /// If `value` is not an [`Ipv4Host`] literal, returns the error [`InvalidIpv4Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv4HostDetails::parse("127.0.0.1").unwrap    ();
+    /// Ipv4HostDetails::parse("127.1"    ).unwrap_err();
+    /// ```
     pub fn parse(value: &str) -> Result<Self, InvalidIpv4Host> {
         let mut normalization_checker = NormalizationChecker::new(value);
 
@@ -34,6 +41,13 @@ impl Ipv4HostDetails {
     /// Parse an [`Ipv4Host`] literal.
     /// # Errors
     /// If `value` is not an [`Ipv4Host`] literal, returns the error [`InvalidIpv4Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv4HostDetails::parse_bytes(b"127.0.0.1").unwrap    ();
+    /// Ipv4HostDetails::parse_bytes(b"127.1"    ).unwrap_err();
+    /// ```
     pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidIpv4Host> {
         if !value.is_ascii() {
             Err(InvalidIpv4Host)?;
@@ -45,15 +59,29 @@ impl Ipv4HostDetails {
     /// Parse an [`Ipv4Host`] input.
     /// # Errors
     /// If [`Ipv4Addr::from_str`] returns an error, returns the error [`InvalidIpv4Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv4HostDetails::parse_input("127.0.0.1").unwrap();
+    /// Ipv4HostDetails::parse_input("127.1"    ).unwrap();
+    /// ```
     pub fn parse_input(value: &str) -> Result<Self, InvalidIpv4Host> {
         Ok(Self {
-            parsed: value.parse().map_err(|_| InvalidIpv4Host)?
+            parsed: parse_ipv4_addr(value).ok_or(InvalidIpv4Host)?
         })
     }
 
     /// Parse an [`Ipv4Host`] input.
     /// # Errors
     /// If `value` is not an [`Ipv4Host`] literal, returns the error [`InvalidIpv4Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv4HostDetails::parse_input_bytes(b"127.0.0.1").unwrap();
+    /// Ipv4HostDetails::parse_input_bytes(b"127.1"    ).unwrap();
+    /// ```
     pub fn parse_input_bytes(value: &[u8]) -> Result<Self, InvalidIpv4Host> {
         if !value.is_ascii() {
             Err(InvalidIpv4Host)?;

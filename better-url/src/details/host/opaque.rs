@@ -30,6 +30,28 @@ impl OpaqueHostDetails {
 
         Ok(Self)
     }
+
+    /// Parse an [`OpaqueHost`] input.
+    /// # Errors
+    /// If the host is an invalid opaque host, returns the error [`InvalidOpaqueHost`].
+    pub fn parse_input(value: &str) -> Result<Self, InvalidOpaqueHost> {
+        Self::parse_input_bytes(value.as_bytes())
+    }
+
+    /// Parse an [`OpaqueHost`] input.
+    /// # Errors
+    /// If the host is an invalid opaque host, returns the error [`InvalidOpaqueHost`].
+    pub fn parse_input_bytes(value: &[u8]) -> Result<Self, InvalidOpaqueHost> {
+        if value.is_empty() {
+            Err(InvalidOpaqueHost)?;
+        }
+
+        if value.iter().any(|&b| FORBIDDEN_HOST_INPUT.contains(b)) {
+            Err(InvalidOpaqueHost)?;
+        }
+
+        Ok(Self)
+    }
 }
 
 

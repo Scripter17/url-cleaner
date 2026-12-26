@@ -67,7 +67,7 @@ impl BetterUrl {
     /// `serialization` and `details` must be a valid output of [`Self::new`] and [`Self::into_parts`].
     #[allow(clippy::missing_panics_doc, reason = "It's a debug assert")]
     pub unsafe fn from_parts(serialization: UrlString, details: DenseUrlDetails) -> Self {
-        debug_assert_eq!(details, RefBetterUrl::new(serialization.as_str()).expect("The input to BetterUrl::from_parts to be a URL literal").details(), "The details given to BetterUrl::from_parts to describe the literal");
+        debug_assert_eq!(details, serialization.parse().expect(&serialization), "The details given to BetterUrl::from_parts to describe the literal");
 
         Self {serialization, details}
     }

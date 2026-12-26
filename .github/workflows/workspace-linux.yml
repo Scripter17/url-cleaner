@@ -40,14 +40,14 @@ jobs:
         set -euo pipefail
         diff <(cargo run --bin urlc-tool -- cleaner doc) bundled_cleaner.md
 
-  burl-compare-ada:
+  check:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    - name: 'Compare Better URL with Ada'
+    - name: 'Compare parse and join code for Better URL and Ada'
       run: |
         set -euo pipefail
-        ! (cat better-url-bench/data/* | cargo run --bin better-url-bench -- check | grep -P '\tOO')
+        cat better-url/src/tests/data/*urltestdata.json | grep -oP '(?<="(input|base)": )(".+")'| cargo run --bin better-url-bench -- check
 
   test_linux:
     runs-on: ubuntu-latest

@@ -21,7 +21,20 @@ impl BetterUrl {
         };
 
         let host     = NonSpecialHost      ::new(host    )?;
-        let port     = MaybePort           ::new(port    )?;
+
+        let port = match port {
+            None | Some("") => MaybePort(None),
+            Some(port) => {
+                let mut port = MaybePort::new(port)?;
+
+                if port.as_num() == scheme.default_port_num() {
+                    port = MaybePort(None);
+                }
+
+                port
+            },
+        };
+
         let path     = NonSpecialPath      ::new(path    ) ;
         let query    = MaybeNonSpecialQuery::new(query   ) ;
         let fragment = MaybeFragment       ::new(fragment) ;

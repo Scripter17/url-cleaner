@@ -92,6 +92,16 @@ pub(crate) fn file_path_join_rel_bytes<'a>(old: &[u8], join: &'a [u8]) -> Option
         None
     } else if matches!(join, [x, b':' | b'|', b'/' | b'\\', ..] | [x, b':' | b'|'] if x.is_ascii_alphabetic()) {
         Some(join.into())
+    } else if matches!(old, [b'/', x, b':'] if x.is_ascii_alphabetic()) {
+        let mut ret = Vec::with_capacity(old.len() + 1 + join.len());
+
+        ret.extend_from_slice(old);
+
+        ret.push(b'/');
+
+        ret.extend_from_slice(join);
+
+        Some(ret.into())
     } else if let Some(i @ 1..) = old.memrchr(b'/') {
         let mut ret = Vec::with_capacity(i + 1 + join.len());
 

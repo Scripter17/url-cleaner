@@ -15,9 +15,7 @@ https://www.gnu.org/licenses/agpl-3.0.html
 
 See [`better-url-bench`](../better-url-bench/README.md) for performance details.
 
-TL;DR: It's near universally faster than Servo's URL crate (`url` as of 2.5.9`) and usually a respectable fraction the speed of Ada's URL crate (`ada-url` as of 4.1.1).
-
-Well, technically as I write this Ada's URL crate is still using Ada 4.0.0 (which Better URL is slightly faster than), but the current development branch uses Ada 4.1.1 and that should be released soon-ish.
+TL;DR: It's near universally dramatically faster than Servo's URL crate (`url`) as of 2.5.9 and usually a respectable fraction the speed of Ada's URL crate (`ada-url`) as of a perelease version of 4.1.1.
 
 
 

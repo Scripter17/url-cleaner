@@ -4,7 +4,7 @@ use crate::prelude::*;
 
 impl<'a> RefBetterUrl<'a> {
     /// The [`Range::start`] of the query.
-    pub fn query_start(&self) -> Option<usize> {
+    pub(crate) fn query_start(&self) -> Option<usize> {
         Some(self.details.query_mark?.get() as usize + 1)
     }
 

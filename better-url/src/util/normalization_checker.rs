@@ -51,7 +51,7 @@ impl<'a> NormalizationChecker<'a> {
 
 impl<'a> std::fmt::Write for NormalizationChecker<'a> {
     fn write_str(&mut self, s: &str) -> Result<(), std::fmt::Error> {
-        if self.value.get(self.i .. self.i + s.len()) == Some(s) {
+        if self.value.as_bytes().get(self.i .. self.i + s.len()) == Some(s.as_bytes()) {
             self.i += s.len();
             Ok(())
         } else {
@@ -59,4 +59,3 @@ impl<'a> std::fmt::Write for NormalizationChecker<'a> {
         }
     }
 }
-

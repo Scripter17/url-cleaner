@@ -93,10 +93,11 @@ impl<'a> TryFrom<Host<'a>> for Ipv6Host<'a> {
     type Error = Host<'a>;
 
     fn try_from(value: Host<'a>) -> Result<Self, Self::Error> {
-        Ok(match value {
-            Host::Ipv6(x) => x,
-            x             => Err(x)?,
-        })
+        if let Host::Ipv6(x) = value {
+            Ok(x)
+        } else {
+            Err(value)
+        }
     }
 }
 

@@ -13,6 +13,7 @@ use clap::Parser;
 
 pub mod parse;
 pub mod set;
+pub mod get;
 pub mod idna;
 #[cfg(feature = "psl")]
 pub mod psl;
@@ -44,6 +45,7 @@ mod prelude {
 pub enum Args {
     #[command(subcommand)] Parse(parse::Args),
     #[command(subcommand)] Set  (set  ::Args),
+    #[command(subcommand)] Get  (get  ::Args),
     #[command(subcommand)] Idna (idna ::Args),
     #[cfg(feature = "psl")]
     Psl    (psl    ::Args),
@@ -59,6 +61,7 @@ impl Args {
         match self {
             Self::Parse  (args) => args.r#do(),
             Self::Set    (args) => args.r#do(),
+            Self::Get    (args) => args.r#do(),
             Self::Idna   (args) => args.r#do(),
             #[cfg(feature = "psl")]
             Self::Psl    (args) => args.r#do(),

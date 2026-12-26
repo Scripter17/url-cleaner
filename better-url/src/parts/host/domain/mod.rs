@@ -364,10 +364,11 @@ impl<'a> TryFrom<Host<'a>> for DomainHost<'a> {
     type Error = Host<'a>;
 
     fn try_from(value: Host<'a>) -> Result<Self, Self::Error> {
-        Ok(match value {
-            Host::Domain(x) => x,
-            x               => Err(x)?,
-        })
+        if let Host::Domain(x) = value {
+            Ok(x)
+        } else {
+            Err(value)
+        }
     }
 }
 

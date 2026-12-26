@@ -10,13 +10,20 @@ use crate::prelude::*;
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Ipv6HostDetails {
     /// The parsed [`Ipv6Addr`].
-    pub parsed: Ipv6Addr
+    pub parsed: Ipv6Addr,
 }
 
 impl Ipv6HostDetails {
     /// Parse an [`Ipv6Host`] literal.
     /// # Errors
     /// If `value` is not an [`Ipv6Host`] literal, returns the error [`InvalidIpv6Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv6HostDetails::parse("[::1]" ).unwrap    ();
+    /// Ipv6HostDetails::parse("[0::1]").unwrap_err();
+    /// ```
     pub fn parse(value: &str) -> Result<Self, InvalidIpv6Host> {
         let mut normalization_checker = NormalizationChecker::new(value);
 
@@ -34,6 +41,13 @@ impl Ipv6HostDetails {
     /// Parse an [`Ipv6Host`] literal.
     /// # Errors
     /// If `value` is not an [`Ipv6Host`] literal, returns the error [`InvalidIpv6Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv6HostDetails::parse_bytes(b"[::1]" ).unwrap    ();
+    /// Ipv6HostDetails::parse_bytes(b"[0::1]").unwrap_err();
+    /// ```
     pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidIpv6Host> {
         if !value.is_ascii() {
             Err(InvalidIpv6Host)?;
@@ -45,6 +59,13 @@ impl Ipv6HostDetails {
     /// Parse an [`Ipv6Host`] input.
     /// # Errors
     /// If [`Ipv6Addr::from_str`] returns an error, returns the error [`InvalidIpv6Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv6HostDetails::parse_input("[::1]" ).unwrap();
+    /// Ipv6HostDetails::parse_input("[0::1]").unwrap();
+    /// ```
     pub fn parse_input(value: &str) -> Result<Self, InvalidIpv6Host> {
         Ok(Self {
             parsed: value
@@ -57,6 +78,13 @@ impl Ipv6HostDetails {
     /// Parse an [`Ipv6Host`] input.
     /// # Errors
     /// If `value` is not an [`Ipv6Host`] literal, returns the error [`InvalidIpv6Host`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// Ipv6HostDetails::parse_input_bytes(b"[::1]" ).unwrap();
+    /// Ipv6HostDetails::parse_input_bytes(b"[0::1]").unwrap();
+    /// ```
     pub fn parse_input_bytes(value: &[u8]) -> Result<Self, InvalidIpv6Host> {
         if !value.is_ascii() {
             Err(InvalidIpv6Host)?;

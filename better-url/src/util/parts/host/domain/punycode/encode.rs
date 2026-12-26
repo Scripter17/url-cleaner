@@ -112,6 +112,10 @@ pub fn encode_punycode_into_bytes<'a>(value: &str, out: &'a mut Vec<u8>) -> &'a 
                     false => delta /= 2,
                 }
 
+                unsafe {
+                    std::hint::assert_unchecked(insert_points != 0);
+                }
+
                 delta += delta / insert_points;
 
                 bias = 36;

@@ -9,7 +9,7 @@ use crate::prelude::*;
 ///
 /// Therefore, empty opaque hosts are rejected.
 ///
-/// See [servo/rust-url#1112](https://github.com/servo/rust-url/issues/1112) and [whatwg/url#908](https://github.com/whatwg/url/issues/908) for discussion.
+/// See [whatwg/url#908](https://github.com/whatwg/url/issues/908) for discussion.
 #[derive(Debug, Clone)]
 pub struct OpaqueHost<'a> {
     /// The host.
@@ -83,10 +83,11 @@ impl<'a> TryFrom<Host<'a>> for OpaqueHost<'a> {
     type Error = Host<'a>;
 
     fn try_from(value: Host<'a>) -> Result<Self, Self::Error> {
-        Ok(match value {
-            Host::Opaque(x) => x,
-            x               => Err(x)?,
-        })
+        if let Host::Opaque(x) = value {
+            Ok(x)
+        } else {
+            Err(value)
+        }
     }
 }
 

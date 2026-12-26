@@ -147,7 +147,7 @@ impl<'a> TryFrom<Host<'a>> for FileHost<'a> {
             Host::Domain(x) => x.into(),
             Host::Ipv4  (x) => x.into(),
             Host::Ipv6  (x) => x.into(),
-            Host::Opaque(x) => x.try_into()?,
+            Host::Opaque(x) => Err(x)? ,
             Host::Empty (x) => x.into(),
         })
     }
@@ -169,7 +169,7 @@ impl<'a> TryFrom<NonSpecialHost<'a>> for FileHost<'a> {
     fn try_from(value: NonSpecialHost<'a>) -> Result<Self, Self::Error> {
         Ok(match value {
             NonSpecialHost::Ipv6  (x) => x.into(),
-            NonSpecialHost::Opaque(x) => x.try_into()?,
+            NonSpecialHost::Opaque(x) => Err(x)? ,
             NonSpecialHost::Empty (x) => x.into(),
         })
     }

@@ -3,7 +3,7 @@
 use crate::prelude::*;
 
 /// Details for the [`EmptyHost`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct EmptyHostDetails;
@@ -20,6 +20,24 @@ impl EmptyHostDetails {
     /// # Errors
     /// If `value` isn't empty, returns the error [`InvalidEmptyHost`].
     pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidEmptyHost> {
+        if !value.is_empty() {
+            Err(InvalidEmptyHost)?;
+        }
+
+        Ok(Self)
+    }
+
+    /// Parse the [`EmptyHost`] input.
+    /// # Errors
+    /// If `value` isn't empty, returns the error [`InvalidEmptyHost`].
+    pub fn parse_input(value: &str) -> Result<Self, InvalidEmptyHost> {
+        Self::parse_bytes(value.as_bytes())
+    }
+
+    /// Parse the [`EmptyHost`] input.
+    /// # Errors
+    /// If `value` isn't empty, returns the error [`InvalidEmptyHost`].
+    pub fn parse_input_bytes(value: &[u8]) -> Result<Self, InvalidEmptyHost> {
         if !value.is_empty() {
             Err(InvalidEmptyHost)?;
         }

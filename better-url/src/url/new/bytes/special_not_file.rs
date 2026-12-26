@@ -1,4 +1,3 @@
-
 //! Special-not-file URLs.
 
 use crate::prelude::*;

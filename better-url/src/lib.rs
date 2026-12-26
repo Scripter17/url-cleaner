@@ -6,11 +6,52 @@
 //!
 //! <https://github.com/Scripter17/url-cleaner>
 //!
+//! # Better than `url`?
+//!
+//! Take, for example, Servo's `Host` type, which as I write this is defined as:
+//!
+//! ```
+//! pub enum Host<S = String> {
+//!     Domain(S),
+//!     Ipv4(std::net::Ipv4Addr),
+//!     Ipv6(std::net::Ipv6Addr),
+//! }
+//! ```
+//!
+//! This seems to correspond to the 3 types of hosts an `http`, `https`, `ws`, `wss`, or `ftp` URL can have,
+//! but `Url::host` exists for `file` and non-special URLs too, for which the empty host and opaque hosts are returned in the `Domain` variant.
+//!
+//! Not only is there no validation when you construct a `Host::Domain`, you can't even trust Servo itself to not lie to you.
+//!
+//! If you want to ensure you actually have a domain host, you have to know it came directly from `Url::host`, check that the URL's scheme is special, and that the "domain" isn't the empty string.
+//!
+//! Better URL eliminates this nonsense by forcing you to deal with the reality of URLs:
+//!
+//! - [`Host`] is any of the 5 types of host.
+//!
+//! - [`FileHost`] is any of the 4 types of host a `file` URL can have.
+//!
+//! - [`SpecialNotFileHost`] is any of the 3 types of host a non-`file` special URL can have.
+//!
+//! - [`NonSpecialHost`] is any of the 3 types of host a non-special URL can have.
+//!
+//! - [`DomainHost`] is a domain host.
+//!
+//! - [`Ipv4Host`] is an IPv4 host.
+//!
+//! - [`Ipv6Host`] is an IPv6 host.
+//!
+//! - [`OpaqueHost`] is an opaque host.
+//!
+//! - [`EmptyHost`] is the empty host.
+//!
+//! When [`BetterUrl::host`] returns a [`DomainHost`], you know it's actually a domain host.
+//!
 //! ## Performance
 //!
 //! See [`better-url-bench`](https://github.com/Scripter17/url-cleaner/tree/main/better-url-bench) for performance details.
 //!
-//! TL;DR: It's near universally faster than Servo's URL crate (`url` as of 2.5.9) and usually a respectable fraction the speed of Ada's URL crate (`ada-url` as of 4.1.1).
+//! TL;DR: It's near universally dramatically faster than Servo's URL crate (`url`) as of 2.5.9 and usually a respectable fraction the speed of Ada's URL crate (`ada-url`) as of a perelease version of 4.1.1.
 //!
 //! ## Parsing from bytes
 //!
@@ -37,6 +78,9 @@ pub mod util;
 
 pub use url::*;
 pub use ref_url::*;
+
+#[expect(unused_imports, reason = "Used in docs.")]
+use parts::*;
 
 #[cfg(test)]
 mod tests;

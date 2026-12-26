@@ -11,7 +11,7 @@ pub fn is_non_special_path_literal(value: &[u8]) -> bool {
     }
 
     if class & 4 != 0 {
-        for segment in value.split(|&b| b == b'/' || b == b'\\') {
+        for segment in SplitSlashesBytes(Some(value)) {
             if let Some(x) = munch_single_dot(segment) {
                 if x.is_empty() {
                     return false;

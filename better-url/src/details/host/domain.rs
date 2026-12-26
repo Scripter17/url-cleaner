@@ -2,13 +2,7 @@
 
 use crate::prelude::*;
 
-/// The details of a domain host.
-/// # Examples
-/// ```
-/// use better_url::prelude::*;
-///
-/// assert!(std::mem::size_of::<DomainHostDetails>() <= std::mem::size_of::<Ipv6HostDetails>());
-/// ```
+/// Details for a [`DomainHost`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -35,6 +29,13 @@ impl DomainHostDetails {
     /// If `value`'s class under [`DOMAIN_BYTE_CLASS_DATA`] has the lowest, third lowest, and/or fifth lowest bits set, returns the error [`InvalidDomainHost`].
     ///
     /// If `value`'s class under [`DOMAIN_BYTE_CLASS_DATA`] has the second lowest bit set and `value` [`ends_in_a_number`], returns the error [`InvalidDomainHost`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// DomainHostDetails::parse("example.com").unwrap    ();
+    /// DomainHostDetails::parse("⭐.com"     ).unwrap_err();
+    /// ```
     pub fn parse(value: &str) -> Result<Self, InvalidDomainHost> {
         Self::parse_bytes(value.as_bytes())
     }
@@ -46,6 +47,13 @@ impl DomainHostDetails {
     /// If `value`'s class under [`DOMAIN_BYTE_CLASS_DATA`] has the lowest, third lowest, and/or fifth lowest bits set, returns the error [`InvalidDomainHost`].
     ///
     /// If `value`'s class under [`DOMAIN_BYTE_CLASS_DATA`] has the second lowest bit set and `value` [`ends_in_a_number`], returns the error [`InvalidDomainHost`].
+    /// # Examples
+    /// ```
+    /// use better_url::prelude::*;
+    ///
+    /// DomainHostDetails::parse_bytes("example.com".as_bytes()).unwrap    ();
+    /// DomainHostDetails::parse_bytes("⭐.com"     .as_bytes()).unwrap_err();
+    /// ```
     pub fn parse_bytes(value: &[u8]) -> Result<Self, InvalidDomainHost> {
         if value.is_empty() {
             Err(InvalidDomainHost)?;

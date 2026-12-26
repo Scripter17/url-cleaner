@@ -4,6 +4,7 @@ use clap::Parser;
 
 mod literals;
 mod url;
+mod join;
 mod scheme;
 mod userinfo;
 mod host;
@@ -18,6 +19,7 @@ mod fragment;
 pub enum Args {
     Literals(literals::Args),
     Url(url::Args),
+    Join(join::Args),
     Scheme(scheme::Args),
     Userinfo(userinfo::Args),
     Host(host::Args),
@@ -32,6 +34,7 @@ impl Args {
         match self {
             Self::Literals(args) => args.r#do(),
             Self::Url     (args) => args.r#do(),
+            Self::Join    (args) => args.r#do(),
             Self::Scheme  (args) => args.r#do(),
             Self::Userinfo(args) => args.r#do(),
             Self::Host    (args) => args.r#do(),
