@@ -10,9 +10,16 @@ impl UrlDetails {
 
         let rest = rest.strip_prefix("//").ok_or(InvalidUrlLiteral)?;
 
-        let (rest, fragment) = pop_fragment        (rest);
-        let (rest, query   ) = pop_query           (rest);
-        let (auth, path    ) = pop_non_special_path(rest); // \ is invalid in a special URL literal and authority.
+        // Path must be present and start with / to be a literal.
+        // Authorities containing ? or # are invalid.
+
+        let i = rest.memchr(b'/').ok_or(InvalidUrlLiteral)?;
+
+        let auth = unsafe {rest.get_unchecked(..i)};
+        let rest = unsafe {rest.get_unchecked(i..)};
+
+        let (rest, fragment) = pop_fragment(rest);
+        let (path, query   ) = pop_query   (rest);
 
         dispatch!(Level::new(), simd => {
             if !simd_is_freshly_split_special_not_file_path_literal(simd, path    .as_bytes()        ) {Err(InvalidUrlLiteral)?;}

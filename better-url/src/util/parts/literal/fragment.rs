@@ -26,13 +26,11 @@ pub fn simd_is_fragment_literal<S: Simd>(simd: S, value: &[u8]) -> bool {
 
         let mut acc = S::mask8s::splat(simd, false);
 
-        acc |= chunk.simd_eq(b'`');
-        acc |= chunk.simd_eq(b'"');
+        acc |= chunk.simd_eq(0b01100000); // b'`'
+        acc |= chunk.simd_gt(0b01111110); // b'~'
 
-        acc |= chunk.simd_lt(b'!');
-        acc |= chunk.simd_gt(b'~');
-
-        acc |= (chunk | 0b00000010).simd_eq(0b00111110); // b'<' and b'>'
+        acc |= (chunk & 0b11111101).simd_lt(0b00100001); // b'"' and < b'!'
+        acc |= (chunk & 0b11111101).simd_eq(0b00111100); // b'>' -> b'<'
 
         acc
     }

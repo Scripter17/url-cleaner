@@ -47,30 +47,36 @@ pub fn simd_is_freshly_split_special_not_file_path_literal<S: Simd>(simd: S, val
         let mut acc1 = S::mask8s::splat(simd, false);
         let mut acc2 = S::mask8s::splat(simd, false);
 
-        let mut i = 0;
-        let mut r = value.len() / S::u8s::LEN + 1;
+        let mut chunks = value.chunks_exact(S::u8s::LEN);
 
-        while r != 0 {
-            let chunk = S::u8s::from_slice(simd, unsafe {value.get_unchecked(i .. i + S::u8s::LEN)});
+        for chunk in &mut chunks {
+            let chunk = S::u8s::from_slice(simd, chunk);
 
-            acc1 |= chunk.simd_eq(0b00100010); // b'"'
             acc1 |= chunk.simd_eq(0b01100000); // b'`'
             acc1 |= chunk.simd_eq(0b01111011); // b'{'
             acc2 |= chunk.simd_eq(0b00101110); // b'.'
             acc2 |= chunk.simd_eq(0b00100101); // b'%'
 
-            acc1 |= chunk.simd_lt(b'!');
-            acc1 |= (chunk | 2).simd_gt(b'~');
+            acc1 |= (chunk & 0b11111101).simd_lt(0b00100001); // b'"' and < b'!'
+            acc1 |= (chunk | 0b00000010).simd_gt(0b01111110); // b'}' and > b'~'
 
-            acc1 |= (chunk | 2).simd_eq(0b00111110); // b'<' and b'>'
-            acc1 |= (chunk | 2).simd_eq(0b01011110); // b'\' and b'^'
+            acc1 |= (chunk | 0b00000010).simd_eq(0b00111110); // b'<' -> b'>'
+            acc1 |= (chunk | 0b00000010).simd_eq(0b01011110); // b'\' -> b'^'
+        }
 
-            i += S::u8s::LEN;
-            r -= 1;
+        if !chunks.remainder().is_empty() {
+            let chunk = S::u8s::from_slice(simd, unsafe {value.get_unchecked(value.len() - S::u8s::LEN ..)});
 
-            if r == 1 {
-                i = value.len() - S::u8s::LEN;
-            }
+            acc1 |= chunk.simd_eq(0b01100000); // b'`'
+            acc1 |= chunk.simd_eq(0b01111011); // b'{'
+            acc2 |= chunk.simd_eq(0b00101110); // b'.'
+            acc2 |= chunk.simd_eq(0b00100101); // b'%'
+
+            acc1 |= (chunk & 0b11111101).simd_lt(0b00100001); // b'"' and < b'!'
+            acc1 |= (chunk | 0b00000010).simd_gt(0b01111110); // b'}' and > b'~'
+
+            acc1 |= (chunk | 0b00000010).simd_eq(0b00111110); // b'<' -> b'>'
+            acc1 |= (chunk | 0b00000010).simd_eq(0b01011110); // b'\' -> b'^'
         }
 
         if !acc1.all_false() {
@@ -78,20 +84,32 @@ pub fn simd_is_freshly_split_special_not_file_path_literal<S: Simd>(simd: S, val
         }
 
         if !acc2.all_false() {
-            for segment in SplitSlashesBytes(Some(value)) {
-                if let Some(x) = munch_single_dot(segment) {
-                    if x.is_empty() {
-                        return false;
-                    }
+            #[inline(never)]
+            fn outline(value: &[u8]) -> bool {
+                for segment in SplitSlashesBytes(Some(value)) {
+                    if let Some(x) = munch_single_dot(segment) {
+                        if x.is_empty() {
+                            return false;
+                        }
 
-                    if let Some(b"") = munch_single_dot(x) {
-                        return false;
+                        if munch_single_dot(x) == Some(b"") {
+                            return false;
+                        }
                     }
                 }
+
+                true
             }
+
+            return outline(unsafe {value.get_unchecked(1..)});
         }
 
         return true;
+    }
+
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if std::any::TypeId::of::<S>() == std::any::TypeId::of::<fearless_simd::Avx512>() && 32 <= value.len() {
+        return simd_is_freshly_split_special_not_file_path_literal(unsafe {fearless_simd::Avx2::assume_supported()}, value);
     }
 
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
@@ -108,13 +126,13 @@ pub fn simd_is_freshly_split_special_not_file_path_literal<S: Simd>(simd: S, val
         }
 
         if class & 4 != 0 {
-            for segment in SplitSlashesBytes(Some(value)) {
+            for segment in SplitSlashesBytes(Some(unsafe {value.get_unchecked(1..)})) {
                 if let Some(x) = munch_single_dot(segment) {
                     if x.is_empty() {
                         return false;
                     }
 
-                    if let Some(b"") = munch_single_dot(x) {
+                    if munch_single_dot(x) == Some(b"") {
                         return false;
                     }
                 }
@@ -125,4 +143,30 @@ pub fn simd_is_freshly_split_special_not_file_path_literal<S: Simd>(simd: S, val
     }
 
     outline(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_freshly_split_special_not_file_path_literal() {
+        for b in 0..=255 {
+            // "Freshly split" assumes no query or fragment.
+            if b == b'#' || b == b'?' {
+                continue;
+            }
+
+            let mut x = [b; 256];
+
+            x[0] = b'/';
+
+            // b'\\' isn't in [`SEGMENTED_PATH`] but does invalidate a literal.
+            if b == b'\\' {
+                assert!(!is_freshly_split_special_not_file_path_literal(&x));
+            } else {
+                assert_eq!(is_freshly_split_special_not_file_path_literal(&x), !SEGMENTED_PATH.contains(b), "{b} {b:08b} {:?}", b as char);
+            }
+        }
+    }
 }

@@ -26,13 +26,11 @@ pub fn simd_is_special_query_literal<S: Simd>(simd: S, value: &[u8]) -> bool {
 
         let mut acc = S::mask8s::splat(simd, false);
 
-        acc |= chunk.simd_eq(b'\'');
+        acc |= (chunk & 0b11111101).simd_lt(0b00100001); // b'"' and < b'!'
+        acc |=  chunk              .simd_gt(0b01111110); // b'~'
 
-        acc |= chunk.simd_lt(b'!');
-        acc |= chunk.simd_gt(b'~');
-
-        acc |= (chunk | 0b00000001).simd_eq(0b00100011); // b'"' and b'#'
-        acc |= (chunk | 0b00000010).simd_eq(0b00111110); // b'<' and b'>'
+        acc |= (chunk | 0b00000100).simd_eq(0b00100111); // b'#' -> b'\''
+        acc |= (chunk | 0b00000010).simd_eq(0b00111110); // b'<' -> b'>'
 
         acc
     }
@@ -51,6 +49,11 @@ pub fn simd_is_special_query_literal<S: Simd>(simd: S, value: &[u8]) -> bool {
         }
 
         return acc.all_false();
+    }
+
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if std::any::TypeId::of::<S>() == std::any::TypeId::of::<fearless_simd::Avx512>() && 32 <= value.len() {
+        return simd_is_special_query_literal(unsafe {fearless_simd::Avx2::assume_supported()}, value);
     }
 
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]

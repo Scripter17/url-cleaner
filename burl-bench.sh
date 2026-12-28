@@ -4,6 +4,14 @@ set -euo pipefail
 
 
 
+if ps -ef | grep -P '\d (kcompactd0|fstrim)$'; then
+  echo "Kcompactd0/fstrim running; Come back later."
+
+  exit 1
+fi
+
+
+
 echo "Compiling Better URL Bench without PSL"
 
 RUSTFLAGS=-Awarnings cargo build -r --config profile.release.strip=false --config profile.release.debug=2 -p better-url-bench
