@@ -6,27 +6,25 @@ use crate::prelude::*;
 ///
 /// The columns are:
 ///
-///  1. The line number starting at 1.
+///  1. SpecialQuery::new.
 ///
-///  2. SpecialQuery::new.
+///  2. NonSpecialQuery::new.
 ///
-///  3. NonSpecialQuery::new.
+///  3. SpecialQuerySegment::new.
 ///
-///  4. SpecialQuerySegment::new.
+///  4. NonSpecialQuerySegment::new.
 ///
-///  5. NonSpecialQuerySegment::new.
+///  5. SpecialQueryName::new.
 ///
-///  6. SpecialQueryName::new.
+///  6. NonSpecialQueryName::new.
 ///
-///  7. NonSpecialQueryName::new.
+///  7. SpecialQueryValue::new.
 ///
-///  8. SpecialQueryValue::new.
+///  8. NonSpecialQueryValue::new.
 ///
-///  9. NonSpecialQueryValue::new.
+///  9. encode_query_part.
 ///
-/// 10. encode_query_part.
-///
-/// 11. decode_query_part.
+/// 10. decode_query_part.
 #[derive(Debug, Parser)]
 pub struct Args {
     /// The [`BasicBenchThing`].
@@ -37,10 +35,8 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(self) {
-        for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
-            print!("{i}");
-
-            print!("\t{:.3}", self.bbt.bench(|| SpecialQuery          ::new(&*value)));
+        for value in std::io::stdin().lock().lines().map(Result::unwrap) {
+            print!(  "{:.3}", self.bbt.bench(|| SpecialQuery          ::new(&*value)));
             print!("\t{:.3}", self.bbt.bench(|| NonSpecialQuery       ::new(&*value)));
 
             print!("\t{:.3}", self.bbt.bench(|| SpecialQuerySegment   ::new(&*value)));

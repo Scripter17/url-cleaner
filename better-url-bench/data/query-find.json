@@ -1,0 +1,16 @@
+{
+	"parts": [
+		"short",
+		"veeeeeeeeeeerrrrrrrrryyyyyyyyyyyylllllloooooonnnnnggggggg",
+		"this%20has%20encoding",
+		"this+has+encoding",
+		"this%20has+encoding"
+	],
+	"searches": [
+		"short",
+		"veeeeeeeeeeerrrrrrrrryyyyyyyyyyyylllllloooooonnnnnggggggg",
+		"this has encoding",
+		"not a match"
+	],
+	"segment_count": 3
+}

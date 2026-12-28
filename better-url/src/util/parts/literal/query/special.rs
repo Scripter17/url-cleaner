@@ -50,10 +50,15 @@ pub fn simd_is_special_query_literal<S: Simd>(simd: S, value: &[u8]) -> bool {
             acc |= helper(simd, unsafe {value.get_unchecked(value.len() - S::u8s::LEN ..)});
         }
 
-        acc.all_false()
-    } else {
-        !value.iter().any(|&b| SPECIAL_QUERY.contains(b))
+        return acc.all_false();
     }
+
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if std::any::TypeId::of::<S>() == std::any::TypeId::of::<fearless_simd::Avx2>() && 16 <= value.len() {
+        return simd_is_special_query_literal(unsafe {fearless_simd::Sse4_2::assume_supported()}, value);
+    }
+
+    !value.iter().any(|&b| SPECIAL_QUERY.contains(b))
 }
 
 #[cfg(test)]

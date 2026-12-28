@@ -6,27 +6,25 @@ use crate::prelude::*;
 ///
 /// The columns are:
 ///
-///  1. The line number starting at 1.
+///  1. FileHost::new.
 ///
-///  2. FileHost::new.
+///  2. SpecialNotFileHost::new.
 ///
-///  3. SpecialNotFileHost::new.
+///  3. NonSpecialHost::new.
 ///
-///  4. NonSpecialHost::new.
+///  4. DomainHost::new.
 ///
-///  5. DomainHost::new.
+///  5. Ipv4Host::new.
 ///
-///  6. Ipv4Host::new.
+///  6. Ipv6Host::new.
 ///
-///  7. Ipv6Host::new.
+///  7. OpaqueHost::new.
 ///
-///  8. OpaqueHost::new.
+///  8. EmptyHost::new.
 ///
-///  9. EmptyHost::new.
+///  9. url::Host::parse.
 ///
-/// 10. url::Host::parse.
-///
-/// 11. url::Host::parse_opaque.
+/// 10. url::Host::parse_opaque.
 #[derive(Debug, Parser)]
 pub struct Args {
     /// The [`BasicBenchThing`].
@@ -37,10 +35,8 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(self) {
-        for (i, value) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
-            print!("{i}");
-
-            print!("\t{:.3}", self.bbt.bench(|| FileHost          ::new(&*value)));
+        for value in std::io::stdin().lock().lines().map(Result::unwrap) {
+            print!(  "{:.3}", self.bbt.bench(|| FileHost          ::new(&*value)));
             print!("\t{:.3}", self.bbt.bench(|| SpecialNotFileHost::new(&*value)));
             print!("\t{:.3}", self.bbt.bench(|| NonSpecialHost    ::new(&*value)));
             print!("\t{:.3}", self.bbt.bench(|| DomainHost        ::new(&*value)));

@@ -91,14 +91,22 @@ pub fn simd_make_special_query_bytes<'a, S: Simd>(simd: S, value: Cow<'a, [u8]>)
 
 
 /// Make a [`SpecialQuerySegment`].
+#[inline]
 pub fn make_special_query_segment<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
-    let (changed, value) = percent_encode(value, &SPECIAL_QUERY_SEGMENT);
-
-    let vs = value.memchr(b'=').and_then(|x| NonZero::new(x + 1));
-
-    (changed, value, vs)
+    make_special_query_segment_bytes(cow_str_to_bytes(value))
 }
 
+/// Make a [`SpecialQueryName`].
+#[inline]
+pub fn make_special_query_name<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
+    make_special_query_name_bytes(cow_str_to_bytes(value))
+}
+
+/// Make a [`SpecialQueryValue`].
+#[inline]
+pub fn make_special_query_value<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
+    make_special_query_value_bytes(cow_str_to_bytes(value))
+}
 
 /// Make a [`SpecialQuerySegment`].
 pub fn make_special_query_segment_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
@@ -107,6 +115,16 @@ pub fn make_special_query_segment_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<
     let vs = value.memchr(b'=').and_then(|x| NonZero::new(x + 1));
 
     (changed, value, vs)
+}
+
+/// Make a [`SpecialQueryName`].
+pub fn make_special_query_name_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
+    percent_encode_bytes(value, &SPECIAL_QUERY_NAME)
+}
+
+/// Make a [`SpecialQueryValue`].
+pub fn make_special_query_value_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
+    percent_encode_bytes(value, &SPECIAL_QUERY_VALUE)
 }
 
 

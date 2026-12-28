@@ -15,48 +15,19 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(mut self) {
-        let mut burl_total  = MyDuration::default();
-        let mut servo_total = MyDuration::default();
-        let mut ada_total   = MyDuration::default();
+        self.servo |= self.all;
+        self.ada   |= self.all;
 
-        if self.all {
-            self.servo = true;
-            self.ada   = true;
-        }
-
-        for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
-            print!("{i}");
-
-            let burl = self.bbt.bench_with_input(better_url::util::domain_host_to_unicode, (*line).into());
-            burl_total += burl;
-
-            print!("\t{burl:.3}");
-
-
+        for line in std::io::stdin().lines().map(Result::unwrap) {
+            print!("{:.3}", self.bbt.bench_with_input(better_url::util::domain_host_to_unicode, (*line).into()));
 
             if self.servo {
-                let servo = self.bbt.bench_with_input(idna::domain_to_unicode, &line);
-                servo_total += servo;
-
-                let factor       = servo       / burl      ;
-                let factor_total = servo_total / burl_total;
-
-                print!("\t{servo:.3}\t{factor:.3}\t{factor_total:.3}");
+                print!("\t{:.3}", self.bbt.bench_with_input(idna::domain_to_unicode, &line));
             }
-
-
 
             if self.ada {
-                let ada = self.bbt.bench_with_input(ada_url::Idna::unicode, &line);
-                ada_total += ada;
-
-                let factor       = ada       / burl      ;
-                let factor_total = ada_total / burl_total;
-
-                print!("\t{ada:.3}\t{factor:.3}\t{factor_total:.3}");
+                print!("\t{:.3}", self.bbt.bench_with_input(ada_url::Idna::unicode, &line));
             }
-
-
 
             println!();
         }

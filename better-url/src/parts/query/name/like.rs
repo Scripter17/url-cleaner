@@ -10,25 +10,6 @@ pub enum QueryLikeName<'a> {
 }
 
 impl<'a> QueryLikeName<'a> {
-    /// Either [`Self::new_query`] or [`Self::new_fragment`].
-    pub fn new<T: Into<SpecialQueryName<'a>> + Into<NonSpecialQueryName<'a>> + Into<FragmentQueryName<'a>>>(value: T, r#type: QueryLikeType) -> Self {
-        match r#type {
-            QueryLikeType::Query   (r#type) => Self::new_query   (value, r#type),
-            QueryLikeType::Fragment         => Self::new_fragment(value        ),
-        }
-    }
-
-    /// [`QueryName::new`].
-    pub fn new_query<T: Into<SpecialQueryName<'a>> + Into<NonSpecialQueryName<'a>>>(value: T, r#type: QueryType) -> Self {
-        QueryName::new(value, r#type).into()
-    }
-
-    /** [`SpecialQueryName::new`].    */ pub fn new_special    <T: Into<SpecialQueryName   <'a>>>(value: T) -> Self {value.into().into()}
-    /** [`NonSpecialQueryName::new`]. */ pub fn new_non_special<T: Into<NonSpecialQueryName<'a>>>(value: T) -> Self {value.into().into()}
-    /** [`FragmentQueryName::new`].   */ pub fn new_fragment   <T: Into<FragmentQueryName  <'a>>>(value: T) -> Self {value.into().into()}
-
-
-
     /// Either [`Self::new_query_unchecked`] or [`Self::new_fragment_unchecked`].
     /// # Safety
     /// Either [`Self::new_query_unchecked`] or [`Self::new_fragment_unchecked`].
@@ -39,27 +20,50 @@ impl<'a> QueryLikeName<'a> {
         }
     }
 
-    /// [`QueryName::new_unchecked`].
-    /// # Safety
-    /// [`QueryName::new_unchecked`].
-    pub unsafe fn new_query_unchecked<T: Into<Cow<'a, str>>>(value: T, r#type: QueryType) -> Self {
-        unsafe {QueryName::new_unchecked(value, r#type)}.into()
+    /// Either [`Self::new_query`] or [`Self::new_fragment`].
+    pub fn new<T: Into<SpecialQueryName<'a>> + Into<NonSpecialQueryName<'a>> + Into<FragmentQueryName<'a>>>(value: T, r#type: QueryLikeType) -> Self {
+        match r#type {
+            QueryLikeType::Query   (r#type) => Self::new_query   (value, r#type),
+            QueryLikeType::Fragment         => Self::new_fragment(value        ),
+        }
     }
 
-    /// [`SpecialQueryName::new_unchecked`].
-    /// # Safety
-    /// [`SpecialQueryName::new_unchecked`].
-    pub unsafe fn new_special_unchecked<T: Into<Cow<'a, str>>>(value: T) -> Self {unsafe {SpecialQueryName::new_unchecked(value)}.into()}
+    /// Either [`Self::new_special_form`] or [`Self::new_non_special_form`].
+    pub fn new_form<T: Into<Cow<'a, str>>>(value: T, r#type: QueryLikeType) -> Self {
+        match r#type {
+            QueryLikeType::Query(r#type) => Self::new_query_form   (value, r#type),
+            QueryLikeType::Fragment      => Self::new_fragment_form(value        ),
+        }
+    }
 
-    /// [`NonSpecialQueryName::new_unchecked`].
-    /// # Safety
-    /// [`NonSpecialQueryName::new_unchecked`].
-    pub unsafe fn new_non_special_unchecked<T: Into<Cow<'a, str>>>(value: T) -> Self {unsafe {NonSpecialQueryName::new_unchecked(value)}.into()}
+    /// Either [`Self::new_special_form_bytes`] or [`Self::new_non_special_form_bytes`].
+    pub fn new_form_bytes<T: Into<Cow<'a, [u8]>>>(value: T, r#type: QueryLikeType) -> Self {
+        match r#type {
+            QueryLikeType::Query(r#type) => Self::new_query_form_bytes   (value, r#type),
+            QueryLikeType::Fragment      => Self::new_fragment_form_bytes(value        ),
+        }
+    }
 
-    /// [`FragmentQueryName::new_unchecked`].
-    /// # Safety
-    /// [`FragmentQueryName::new_unchecked`].
-    pub unsafe fn new_fragment_unchecked<T: Into<Cow<'a, str>>>(value: T) -> Self {unsafe {FragmentQueryName::new_unchecked(value)}.into()}
+    /** [`QueryName::new`].            */ pub fn new_query           <T: Into<SpecialQueryName<'a>> + Into<NonSpecialQueryName<'a>>>(value: T, r#type: QueryType) -> Self {QueryName::new           (value, r#type).into()}
+    /** [`QueryName::new_form`].       */ pub fn new_query_form      <T: Into<Cow<'a, str>>                                        >(value: T, r#type: QueryType) -> Self {QueryName::new_form      (value, r#type).into()}
+    /** [`QueryName::new_form_bytes`]. */ pub fn new_query_form_bytes<T: Into<Cow<'a, [u8]>>                                       >(value: T, r#type: QueryType) -> Self {QueryName::new_form_bytes(value, r#type).into()}
+
+    /** [`SpecialQueryName::new`].    */ pub fn new_special    <T: Into<SpecialQueryName   <'a>>>(value: T) -> Self {value.into().into()}
+    /** [`NonSpecialQueryName::new`]. */ pub fn new_non_special<T: Into<NonSpecialQueryName<'a>>>(value: T) -> Self {value.into().into()}
+    /** [`FragmentQueryName::new`].   */ pub fn new_fragment   <T: Into<FragmentQueryName  <'a>>>(value: T) -> Self {value.into().into()}
+
+    /** [`SpecialQueryName::new_form`].    */ pub fn new_special_form    <T: Into<Cow<'a, str>>>(value: T) -> Self {SpecialQueryName   ::new_form(value).into()}
+    /** [`NonSpecialQueryName::new_form`]. */ pub fn new_non_special_form<T: Into<Cow<'a, str>>>(value: T) -> Self {NonSpecialQueryName::new_form(value).into()}
+    /** [`FragmentQueryName::new_form`].   */ pub fn new_fragment_form   <T: Into<Cow<'a, str>>>(value: T) -> Self {FragmentQueryName  ::new_form(value).into()}
+
+    /** [`SpecialQueryName::new_form`].    */ pub fn new_special_form_bytes    <T: Into<Cow<'a, [u8]>>>(value: T) -> Self {SpecialQueryName   ::new_form_bytes(value).into()}
+    /** [`NonSpecialQueryName::new_form`]. */ pub fn new_non_special_form_bytes<T: Into<Cow<'a, [u8]>>>(value: T) -> Self {NonSpecialQueryName::new_form_bytes(value).into()}
+    /** [`FragmentQueryName::new_form`].   */ pub fn new_fragment_form_bytes   <T: Into<Cow<'a, [u8]>>>(value: T) -> Self {FragmentQueryName  ::new_form_bytes(value).into()}
+
+    /** [`QueryName::new_unchecked`].           */ /** # Safety */ /** [`QueryName::new_unchecked`].           */ pub unsafe fn new_query_unchecked      <T: Into<Cow<'a, str>>>(value: T, r#type: QueryType) -> Self {unsafe {QueryName          ::new_unchecked(value, r#type)}.into()}
+    /** [`SpecialQueryName::new_unchecked`].    */ /** # Safety */ /** [`SpecialQueryName::new_unchecked`].    */ pub unsafe fn new_special_unchecked    <T: Into<Cow<'a, str>>>(value: T                   ) -> Self {unsafe {SpecialQueryName   ::new_unchecked(value        )}.into()}
+    /** [`NonSpecialQueryName::new_unchecked`]. */ /** # Safety */ /** [`NonSpecialQueryName::new_unchecked`]. */ pub unsafe fn new_non_special_unchecked<T: Into<Cow<'a, str>>>(value: T                   ) -> Self {unsafe {NonSpecialQueryName::new_unchecked(value        )}.into()}
+    /** [`FragmentQueryName::new_unchecked`].   */ /** # Safety */ /** [`FragmentQueryName::new_unchecked`].   */ pub unsafe fn new_fragment_unchecked   <T: Into<Cow<'a, str>>>(value: T                   ) -> Self {unsafe {FragmentQueryName  ::new_unchecked(value        )}.into()}
 
 
 
@@ -124,7 +128,6 @@ impl<'a> QueryLikeName<'a> {
             Self::Fragment(x) => x.into_inner(),
         }
     }
-
 }
 
 impl<'a> From<QueryName          <'a>> for QueryLikeName<'a> {fn from(value: QueryName          <'a>) -> Self {Self::Query   (value       )}}

@@ -3,10 +3,6 @@
 use crate::prelude::*;
 
 /// A name of a [`NonSpecialQuerySegment`].
-///
-/// [`Self::new`] uses [`encode_query_part`] because using just the special query percent encode set would result in `+` and `%` not being percent encoded, which would make [`Self::decode`] not the inverse of [`Self::new`].
-///
-/// However, the only invariant is that this is a substring of a [`NonSpecialQuery`] that contains no `&` literals.
 #[derive(Debug, Clone)]
 pub struct NonSpecialQueryValue<'a>(Cow<'a, str>);
 
@@ -16,6 +12,24 @@ impl<'a> NonSpecialQueryValue<'a> {
     /// `value` must be a valid [`Self`] literal.
     pub unsafe fn new_unchecked<T: Into<Cow<'a, str>>>(value: T) -> Self {
         Self(value.into())
+    }
+
+    /// [`encode_query_part`].
+    pub fn new_form<T: Into<Cow<'a, str>>>(value: T) -> Self {
+        let (_, value) = encode_query_part(value.into());
+
+        unsafe {
+            Self::new_unchecked(value)
+        }
+    }
+
+    /// [`encode_query_part_bytes`].
+    pub fn new_form_bytes<T: Into<Cow<'a, [u8]>>>(value: T) -> Self {
+        let (_, value) = encode_query_part_bytes(value.into());
+
+        unsafe {
+            Self::new_unchecked(value)
+        }
     }
 
     /// Borrow as a [`str`].
@@ -66,7 +80,7 @@ impl<'a> NonSpecialQueryValue<'a> {
 
 impl<'a> From<Cow<'a, [u8]>> for NonSpecialQueryValue<'a> {
     fn from(value: Cow<'a, [u8]>) -> Self {
-        let (_, value) = encode_query_part_bytes(value);
+        let (_, value) = make_non_special_query_value_bytes(value);
 
         unsafe {
             Self::new_unchecked(value)

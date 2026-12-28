@@ -120,31 +120,31 @@ pub const C0: PercentEncodeSet = PercentEncodeSet::new().add_many(b"\x00\x01\x02
 pub const COMPONENT: PercentEncodeSet = USERINFO.add_many(b"$&+,");
 
 /// [The userinfo percent-encode set](https://url.spec.whatwg.org/#userinfo-percent-encode-set).
-pub const USERINFO                          : PercentEncodeSet = SEGMENTED_PATH.add_many(b"/:;=@[\\]|");
-/// The opaque host percent-encode set. Equal to [`C0`].
-pub const OPAQUE_HOST                       : PercentEncodeSet = C0;
+pub const USERINFO: PercentEncodeSet = SEGMENTED_PATH.add_many(b"/:;=@[\\]|");
 
-/// [`C0`].
-pub const OPAQUE_PATH                       : PercentEncodeSet = C0;
+/** The opaque host percent-encode set. Equal to [`C0`]. */ pub const OPAQUE_HOST: PercentEncodeSet = C0;
+/** The opaque path percent-encode set. Equal to [`C0`]. */ pub const OPAQUE_PATH: PercentEncodeSet = C0;
+
 /// [The path percent-encode set](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set).
-pub const SEGMENTED_PATH                    : PercentEncodeSet = NON_SPECIAL_QUERY.add_many(b"?^`{}");
-/// [`SEGMENTED_PATH`] + `/` and `%`.
-pub const PATH_SEGMENT                      : PercentEncodeSet = SEGMENTED_PATH.add_many(b"/%");
+pub const SEGMENTED_PATH: PercentEncodeSet = NON_SPECIAL_QUERY.add_many(b"?^`{}");
+/// [`SEGMENTED_PATH`] + `/`.
+pub const PATH_SEGMENT: PercentEncodeSet = SEGMENTED_PATH.add(b'/');
 
 /// [The application/x-www-form-urlencoded percent-encode set](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set).
-pub const QUERY_PART                        : PercentEncodeSet = COMPONENT.add_many(b"!'()~");
+pub const QUERY_PART: PercentEncodeSet = COMPONENT.add_many(b"!'()~");
 
-/// [The query percent-encode set](https://url.spec.whatwg.org/#query-percent-encode-set).
-pub const NON_SPECIAL_QUERY                 : PercentEncodeSet = C0.add_many(b" \"#<>");
-/// [`NON_SPECIAL_QUERY`] + `&`.
-pub const NON_SPECIAL_QUERY_SEGMENT         : PercentEncodeSet = NON_SPECIAL_QUERY.add(b'&');
+/** [The special query percent-encode set](https://url.spec.whatwg.org/#special-query-percent-encode-set).               */ pub const SPECIAL_QUERY    : PercentEncodeSet = NON_SPECIAL_QUERY.add_many(b"'"     );
+/** [The query percent-encode set](https://url.spec.whatwg.org/#query-percent-encode-set).                               */ pub const NON_SPECIAL_QUERY: PercentEncodeSet = C0               .add_many(b" \"#<>");
+/** [The fragment percent-encode set](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set) */ pub const FRAGMENT         : PercentEncodeSet = C0               .add_many(b" \"<>`");
 
-/// [The special query percent-encode set](https://url.spec.whatwg.org/#special-query-percent-encode-set).
-pub const SPECIAL_QUERY                     : PercentEncodeSet = NON_SPECIAL_QUERY.add_many(b"'");
-/// [`SPECIAL_QUERY`] + `&`.
-pub const SPECIAL_QUERY_SEGMENT             : PercentEncodeSet = SPECIAL_QUERY.add(b'&');
+/** [`SPECIAL_QUERY`]     + `&`. */ pub const SPECIAL_QUERY_SEGMENT    : PercentEncodeSet = SPECIAL_QUERY    .add(b'&');
+/** [`NON_SPECIAL_QUERY`] + `&`. */ pub const NON_SPECIAL_QUERY_SEGMENT: PercentEncodeSet = NON_SPECIAL_QUERY.add(b'&');
+/** [`FRAGMENT`]          + `&`. */ pub const FRAGMENT_QUERY_SEGMENT   : PercentEncodeSet = FRAGMENT         .add(b'&');
 
-/// [The fragment percent-encode set](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set)
-pub const FRAGMENT                          : PercentEncodeSet = C0.add_many(b" \"<>`");
-/// [`FRAGMENT`] + `&`.
-pub const FRAGMENT_QUERY_SEGMENT            : PercentEncodeSet = FRAGMENT.add(b'&');
+/** [`SPECIAL_QUERY_VALUE`]     + `=`.   */ pub const SPECIAL_QUERY_NAME     : PercentEncodeSet = SPECIAL_QUERY_VALUE    .add(b'=');
+/** [`NON_SPECIAL_QUERY_VALUE`] + `=`.   */ pub const NON_SPECIAL_QUERY_NAME : PercentEncodeSet = NON_SPECIAL_QUERY_VALUE.add(b'=');
+/** [`FRAGMENT_QUERY_VALUE`]    + `=`.   */ pub const FRAGMENT_QUERY_NAME    : PercentEncodeSet = FRAGMENT_QUERY_VALUE   .add(b'=');
+
+/** [`SPECIAL_QUERY_SEGMENT`].     */ pub const SPECIAL_QUERY_VALUE    : PercentEncodeSet = SPECIAL_QUERY_SEGMENT    ;
+/** [`NON_SPECIAL_QUERY_SEGMENT`]. */ pub const NON_SPECIAL_QUERY_VALUE: PercentEncodeSet = NON_SPECIAL_QUERY_SEGMENT;
+/** [`FRAGMENT_QUERY_SEGMENT`].    */ pub const FRAGMENT_QUERY_VALUE   : PercentEncodeSet = FRAGMENT_QUERY_SEGMENT   ;

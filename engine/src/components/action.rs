@@ -419,6 +419,36 @@ pub enum HandleParamsMode {
 /// Helper function to get the default [`Action::Repeat::limit`].
 const fn get_10_u64() -> u64 {10}
 
+/// If `segment` begins with a query part encoded form of `name` followed by either an `=` or nothing.
+fn query_segment_name_is(segment: &str, name: &str) -> bool {
+    match (segment.as_bytes(), name.as_bytes()) {
+        (&[x, ..], &[y, ..]) if x != b'%' && x != b'=' && x != y => false,
+        _ => {
+            let segment_name = match segment.memchr(b'=') {
+                Some(i) => unsafe {segment.get_unchecked(..i)},
+                None    => segment,
+            };
+
+            lossy_decode_query_part(segment_name.into()).1 == name
+        }
+    }
+}
+
+/// If `segment` does not begin with a query part encoded form of `name` followed by either an `=` or nothing.
+fn query_segment_name_is_not(segment: &str, name: &str) -> bool {
+    match (segment.as_bytes(), name.as_bytes()) {
+        (&[x, ..], &[y, ..]) if x != b'%' && x != b'=' && x != y => true,
+        _ => {
+            let segment_name = match segment.memchr(b'=') {
+                Some(i) => unsafe {segment.get_unchecked(..i)},
+                None    => segment,
+            };
+
+            lossy_decode_query_part(segment_name.into()).1 != name
+        }
+    }
+}
+
 /// Generate the "modify {part}" [`Action`]s.
 macro_rules! modify_part {
     ($ts:expr, $args:expr, $mod:expr, $ty:ident, $get:ident, $set:ident$(, $arg:expr)*) => {{
@@ -654,8 +684,8 @@ impl Action {
             Self::SetQueryParam            {param, value} => ts.url.set_query_param(&param.name, param.index as isize, Some(value.get_long(ts, args)?))?,
             Self::RemoveQuery                             => ts.url.remove_query      (),
             Self::RemoveEmptyQuery                        => ts.url.remove_empty_query(),
-            Self::RemoveQueryParam         (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.query().filtered(|s| s.into_name().lossy_decode() != name) {ts.url.set_query(value.into_owned())?; true} else {false}},
-            Self::AllowQueryParam          (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.query().filtered(|s| s.into_name().lossy_decode() == name) {ts.url.set_query(value.into_owned())?; true} else {false}},
+            Self::RemoveQueryParam         (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.query().filtered_strs(|s| query_segment_name_is_not(s, &name)) {ts.url.set_query(value.into_owned())?; true} else {false}},
+            Self::AllowQueryParam          (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.query().filtered_strs(|s| query_segment_name_is    (s, &name)) {ts.url.set_query(value.into_owned())?; true} else {false}},
             Self::RemoveQueryParams        (names  )      => ts.url.filter_query(|s| !names.contains(&*s.into_name().lossy_decode())),
             Self::AllowQueryParams         (names  )      => ts.url.filter_query(|s|  names.contains(&*s.into_name().lossy_decode())),
             Self::AllowQueryParamsMatching (matcher)      => {
@@ -682,8 +712,8 @@ impl Action {
             Self::SetFragmentParam            {param, value} => ts.url.set_fragment_query_param(&param.name, param.index as isize, Some(MaybeFragmentQueryValue::new(value.get_long(ts, args)?)))?,
             Self::RemoveFragment                             => ts.url.remove_fragment      (),
             Self::RemoveEmptyFragment                        => ts.url.remove_empty_fragment(),
-            Self::RemoveFragmentParam         (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.fragment_query().filtered(|s| s.into_name().lossy_decode() != name) {ts.url.set_fragment(value.into_owned())?; true} else {false}},
-            Self::AllowFragmentParam          (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.fragment_query().filtered(|s| s.into_name().lossy_decode() == name) {ts.url.set_fragment(value.into_owned())?; true} else {false}},
+            Self::RemoveFragmentParam         (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.fragment_query().filtered_strs(|s| query_segment_name_is_not(s, &name)) {ts.url.set_fragment(value.into_owned())?; true} else {false}},
+            Self::AllowFragmentParam          (name   )      => {let name = name.get_some_temp(ts, args)??; if let (true, value) = ts.url.fragment_query().filtered_strs(|s| query_segment_name_is    (s, &name)) {ts.url.set_fragment(value.into_owned())?; true} else {false}},
             Self::RemoveFragmentParams        (names  )      => ts.url.filter_fragment_query(|s| !names.contains(&*s.into_name().lossy_decode())),
             Self::AllowFragmentParams         (names  )      => ts.url.filter_fragment_query(|s|  names.contains(&*s.into_name().lossy_decode())),
             Self::AllowFragmentParamsMatching (matcher)      => {

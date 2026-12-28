@@ -2922,8 +2922,9 @@
 				"part": "DomainNormal",
 				"map": {
 					"abc.net.au": {"RemoveQueryParam": "future"},
-					"abc7.com": {"RemoveQueryParam": "userab"},
-					"abc7ny.com": {"RemoveQueryParams": ["ex_cid", "taid"]},
+					"abc7.com"    : {"RemoveQueryParams": ["ex_cid", "taid", "userab"]},
+					"abc7news.com": {"RemoveQueryParams": ["ex_cid", "taid", "userab"]},
+					"abc7ny.com"  : {"RemoveQueryParams": ["ex_cid", "taid", "userab"]},
 					"actionnetwork.org": {"RemoveQueryParam": "source"},
 					"aliexpress.com": {"If": {
 						"if": {"PathStartsWith": "/item/"},

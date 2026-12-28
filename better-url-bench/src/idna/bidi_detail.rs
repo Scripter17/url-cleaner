@@ -13,10 +13,8 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(self) {
-        for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
-            print!("{i}");
-
-            print!("\t{:.3}", self.bbt.bench(|| BidiDetail::parse(&line)));
+        for line in std::io::stdin().lines().map(Result::unwrap) {
+            print!("{:.3}", self.bbt.bench(|| BidiDetail::parse(&line)));
 
             println!();
         }

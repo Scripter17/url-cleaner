@@ -10,19 +10,6 @@ pub enum QueryName<'a> {
 }
 
 impl<'a> QueryName<'a> {
-    /// Either [`Self::new_special`] or [`Self::new_non_special`].
-    pub fn new<T: Into<SpecialQueryName<'a>> + Into<NonSpecialQueryName<'a>>>(value: T, r#type: QueryType) -> Self {
-        match r#type {
-            QueryType::Special    => Self::new_special    (value),
-            QueryType::NonSpecial => Self::new_non_special(value),
-        }
-    }
-
-    /** [`SpecialQueryName::new`].    */ pub fn new_special    <T: Into<SpecialQueryName   <'a>>>(value: T) -> Self {value.into().into()}
-    /** [`NonSpecialQueryName::new`]. */ pub fn new_non_special<T: Into<NonSpecialQueryName<'a>>>(value: T) -> Self {value.into().into()}
-
-
-
     /// Either [`Self::new_special_unchecked`] or [`Self::new_non_special_unchecked`].
     /// # Safety
     /// Either [`Self::new_special_unchecked`] or [`Self::new_non_special_unchecked`].
@@ -33,15 +20,41 @@ impl<'a> QueryName<'a> {
         }
     }
 
-    /// [`SpecialQueryName::new_unchecked`].
-    /// # Safety
-    /// [`SpecialQueryName::new_unchecked`].
-    pub unsafe fn new_special_unchecked<T: Into<Cow<'a, str>>>(value: T) -> Self {unsafe {SpecialQueryName::new_unchecked(value)}.into()}
+    /// Either [`Self::new_special`] or [`Self::new_non_special`].
+    pub fn new<T: Into<SpecialQueryName<'a>> + Into<NonSpecialQueryName<'a>>>(value: T, r#type: QueryType) -> Self {
+        match r#type {
+            QueryType::Special    => Self::new_special    (value),
+            QueryType::NonSpecial => Self::new_non_special(value),
+        }
+    }
 
-    /// [`NonSpecialQueryName::new_unchecked`].
-    /// # Safety
-    /// [`NonSpecialQueryName::new_unchecked`].
-    pub unsafe fn new_non_special_unchecked<T: Into<Cow<'a, str>>>(value: T) -> Self {unsafe {NonSpecialQueryName::new_unchecked(value)}.into()}
+    /// Either [`Self::new_special_form`] or [`Self::new_non_special_form`].
+    pub fn new_form<T: Into<Cow<'a, str>>>(value: T, r#type: QueryType) -> Self {
+        match r#type {
+            QueryType::Special    => Self::new_special_form    (value),
+            QueryType::NonSpecial => Self::new_non_special_form(value),
+        }
+    }
+
+    /// Either [`Self::new_special_form_bytes`] or [`Self::new_non_special_form_bytes`].
+    pub fn new_form_bytes<T: Into<Cow<'a, [u8]>>>(value: T, r#type: QueryType) -> Self {
+        match r#type {
+            QueryType::Special    => Self::new_special_form_bytes    (value),
+            QueryType::NonSpecial => Self::new_non_special_form_bytes(value),
+        }
+    }
+
+    /** [`SpecialQueryName::new`].    */ pub fn new_special    <T: Into<SpecialQueryName   <'a>>>(value: T) -> Self {value.into().into()}
+    /** [`NonSpecialQueryName::new`]. */ pub fn new_non_special<T: Into<NonSpecialQueryName<'a>>>(value: T) -> Self {value.into().into()}
+
+    /** [`SpecialQueryName::new_form`].    */ pub fn new_special_form    <T: Into<Cow<'a, str>>>(value: T) -> Self {SpecialQueryName   ::new_form(value).into()}
+    /** [`NonSpecialQueryName::new_form`]. */ pub fn new_non_special_form<T: Into<Cow<'a, str>>>(value: T) -> Self {NonSpecialQueryName::new_form(value).into()}
+
+    /** [`SpecialQueryName::new_form`].    */ pub fn new_special_form_bytes    <T: Into<Cow<'a, [u8]>>>(value: T) -> Self {SpecialQueryName   ::new_form_bytes(value).into()}
+    /** [`NonSpecialQueryName::new_form`]. */ pub fn new_non_special_form_bytes<T: Into<Cow<'a, [u8]>>>(value: T) -> Self {NonSpecialQueryName::new_form_bytes(value).into()}
+
+    /** [`SpecialQueryName::new_unchecked`].    */ /** # Safety */ /** [`SpecialQueryName::new_unchecked`].    */ pub unsafe fn new_special_unchecked    <T: Into<Cow<'a, str>>>(value: T) -> Self {unsafe {SpecialQueryName   ::new_unchecked(value)}.into()}
+    /** [`NonSpecialQueryName::new_unchecked`]. */ /** # Safety */ /** [`NonSpecialQueryName::new_unchecked`]. */ pub unsafe fn new_non_special_unchecked<T: Into<Cow<'a, str>>>(value: T) -> Self {unsafe {NonSpecialQueryName::new_unchecked(value)}.into()}
 
 
 
@@ -106,7 +119,6 @@ impl<'a> QueryName<'a> {
             Self::NonSpecial(x) => x.into_inner(),
         }
     }
-
 }
 
 impl<'a> From<SpecialQueryName   <'a>> for QueryName<'a> {fn from(value: SpecialQueryName   <'a>) -> Self {Self::Special   (value)}}

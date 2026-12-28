@@ -55,6 +55,14 @@ impl MaybePort {
     }
 }
 
+impl FromStr for MaybePort {
+    type Err = InvalidPort;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(Self(Some(s.parse()?)))
+    }
+}
+
 
 impl TryFrom<Option<&str>> for MaybePort {
     type Error = InvalidPort;

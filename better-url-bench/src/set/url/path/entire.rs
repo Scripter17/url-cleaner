@@ -3,42 +3,6 @@
 use crate::prelude::*;
 
 /// Benchmark setting a URL's path.
-///
-/// Parses each line of STDIN as a URL and processes it --num times for each datapoint.
-///
-/// Outputs a TSV whose columns are:
-///
-/// 1. The first column is the line number.
-///
-/// If BetterUrl::new returns an error, the rest of the columns are present but empty.
-///
-/// Otherwise:
-///
-/// 2. The second column is the time it takes BetterUrl::set_path to run using the precomputed Path.
-///
-/// 3. The third column is the time it takes BetterUrl::set_path to run using the raw --value.
-///
-/// 4. Column 3 divided by column 2.
-///
-/// 5. The current sum of column 3 divided by the current sum of column 2.
-///
-/// The remaining columns are groups of 6 representing an alternate library being compared to.
-///
-/// For each group, the columns are:
-///
-/// 1. The time it took to set the path using the precomputed Path.
-///
-/// 2. The group's column 1 divided by column 2.
-///
-/// 3. The current sum of the group's column 1 divided by the current sum of column 2.
-///
-/// 4. The time it took to set the path using the raw --value.
-///
-/// 5. The group's column 4 divided by column 3.
-///
-/// 6. The current sum of the group's column 4 divided by the current sum of column 3.
-///
-/// If a particular library's URL parser returns an error, its columns will be present but empty.
 #[derive(Debug, Parser)]
 pub struct Args {
     /** Compare to all libraries.     */ #[arg(long)] pub all  : bool,
@@ -54,97 +18,42 @@ pub struct Args {
 
 impl Args {
     /// Do the command.
-    pub fn r#do(self) {
-        let mut burl_total          = MyDuration::default();
-        let mut burl_untyped_total  = MyDuration::default();
-        let mut servo_total         = MyDuration::default();
-        let mut servo_untyped_total = MyDuration::default();
-        let mut ada_total           = MyDuration::default();
-        let mut ada_untyped_total   = MyDuration::default();
+    pub fn r#do(mut self) {
+        self.servo |= self.all;
+        self.ada   |= self.all;
 
-        let servo = self.servo || self.all;
-        let ada   = self.ada   || self.all;
-
-        for (i, line) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
-            print!("{i}");
-
+        for line in std::io::stdin().lock().lines().map(Result::unwrap) {
             match BetterUrl::new(&line) {
                 Ok(url) => {
                     let value = Path::new(&self.value, url.path_type());
 
-                    let burl = self.bbt.bench_with_input(|mut url| url.set_path(&value), url.clone());
-                    burl_total += burl;
+                    print!("{:.3}"  , self.bbt.bench_with_input(|mut url| url.set_path(&value     ), url.clone()));
+                    print!("\t{:.3}", self.bbt.bench_with_input(|mut url| url.set_path(&self.value), url        ));
 
-                    print!("\t{burl:.3}");
-
-
-
-                    let burl_untyped = self.bbt.bench_with_input(|mut url| url.set_path(&self.value), url);
-                    burl_untyped_total += burl_untyped;
-
-                    let factor       = burl_untyped       / burl      ;
-                    let total_factor = burl_untyped_total / burl_total;
-
-                    print!("\t{burl_untyped:.3}\t{factor:.3}\t{total_factor:.3}");
-
-
-
-                    if servo {
+                    if self.servo {
                         match url::Url::parse(&line) {
                             Ok(url) => {
-                                let servo = self.bbt.bench_with_input(|mut url| url.set_path(value.as_str()), url.clone());
-                                servo_total += servo;
-
-                                let factor       = servo       / burl      ;
-                                let total_factor = servo_total / burl_total;
-
-                                print!("\t{servo:.3}\t{factor:.3}\t{total_factor:.3}");
-
-
-
-                                let servo_untyped = self.bbt.bench_with_input(|mut url| url.set_path(&self.value), url);
-                                servo_untyped_total += servo_untyped;
-
-                                let factor       = servo_untyped       / burl_untyped      ;
-                                let total_factor = servo_untyped_total / burl_untyped_total;
-
-                                print!("\t{servo:.3}\t{factor:.3}\t{total_factor:.3}");
+                                print!("\t{:.3}", self.bbt.bench_with_input(|mut url| url.set_path(value.as_str()), url.clone()));
+                                print!("\t{:.3}", self.bbt.bench_with_input(|mut url| url.set_path(&self.value   ), url        ));
                             },
-                            Err(_) => print!("\t\t\t\t\t\t"),
+                            Err(_) => print!("\t\t"),
                         }
                     }
 
-
-
-                    if ada {
+                    if self.ada {
                         match ada_url::Url::parse(&line, None) {
                             Ok(url) => {
-                                let ada = self.bbt.bench_with_input(|mut url| url.set_pathname(Some(value.as_str())), url.clone());
-                                ada_total += ada;
-
-                                let factor       = ada       / burl      ;
-                                let total_factor = ada_total / burl_total;
-
-                                print!("\t{ada:.3}\t{factor:.3}\t{total_factor:.3}");
-
-
-
-                                let ada_untyped = self.bbt.bench_with_input(|mut url| url.set_pathname(Some(&self.value)), url);
-                                ada_untyped_total += ada_untyped;
-
-                                let factor       = ada_untyped       / burl_untyped      ;
-                                let total_factor = ada_untyped_total / burl_untyped_total;
-
-                                print!("\t{ada:.3}\t{factor:.3}\t{total_factor:.3}");
+                                print!("\t{:.3}", self.bbt.bench_with_input(|mut url| url.set_pathname(Some(value.as_str())), url.clone()));
+                                print!("\t{:.3}", self.bbt.bench_with_input(|mut url| url.set_pathname(Some(&self.value   )), url        ));
                             },
-                            Err(_) => print!("\t\t\t\t\t\t"),
+                            Err(_) => print!("\t\t"),
                         }
                     }
                 },
                 Err(_) => {
-                    print!("\t\t\t\t");
-                    if servo {print!("\t\t\t\t\t\t");}
-                    if ada   {print!("\t\t\t\t\t\t");}
+                    print!("\t");
+                    if self.servo {print!("\t\t");}
+                    if self.ada   {print!("\t\t");}
                 },
             }
 

@@ -30,27 +30,10 @@ pub fn make_fragment<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
     make_fragment_bytes(cow_str_to_bytes(value))
 }
 
-/// Make a [`FragmentQuerySegment`].
-#[inline]
-pub fn make_fragment_query_segment<'a>(value: Cow<'a, str>) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
-    make_fragment_query_segment_bytes(cow_str_to_bytes(value))
-}
-
-
-
 /// Make a [`Fragment`]/[`FragmentQuery`] from bytes.
 #[inline]
 pub fn make_fragment_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>) {
     percent_encode_bytes(value, &FRAGMENT)
-}
-
-/// Make a [`FragmentQuerySegment`] from bytes.
-pub fn make_fragment_query_segment_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>, Option<NonZero<usize>>) {
-    let (changed, value) = percent_encode_bytes(value, &FRAGMENT_QUERY_SEGMENT);
-
-    let vs = value.memchr(b'=').and_then(|x| NonZero::new(x + 1));
-
-    (changed, value, vs)
 }
 
 

@@ -8,21 +8,11 @@ use crate::prelude::*;
 ///
 /// The columns are:
 ///
-/// 1. The line number starting at 1.
+/// 1. better_url::util::get_domain_suffix.
 ///
-/// 2. better_url::util::get_domain_suffix.
+/// 2. psl::suffix.
 ///
-/// 3. psl::suffix.
-///
-/// 4. The current row's column 3 divided by the current row's column 2.
-///
-/// 5. The current sum of column 3 divided by the current sum of column 2.
-///
-/// 6. publicsuffix::List::suffix.
-///
-/// 7. The current row's column 6 divided by the current row's column 2.
-///
-/// 8. The current sum of column 6 divided by the current sum of column 2.
+/// 3. publicsuffix::List::suffix.
 #[derive(Debug, Parser)]
 pub struct Args {
     /// The [`BasicBenchThing`].
@@ -40,41 +30,12 @@ impl Args {
     pub fn r#do(self) {
         let dyn_list = publicsuffix::List::from_bytes(PSL_DATA.as_bytes()).unwrap();
 
-        let mut burl_total          = MyDuration::default();
-        let mut psl_total           = MyDuration::default();
-        let mut public_suffix_total = MyDuration::default();
+        for line in std::io::stdin().lines().map(Result::unwrap) {
+            print!("{:.3}", self.bbt.bench(|| better_url::util::get_domain_suffix(&line)));
 
-        for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
-            print!("{i}");
+            print!("\t{:.3}", self.bbt.bench(|| psl::suffix(line.as_bytes())));
 
-
-
-            let burl = self.bbt.bench(|| better_url::util::get_domain_suffix(&line));
-            burl_total += burl;
-
-            print!("\t{burl:.3}");
-
-
-
-            let psl = self.bbt.bench(|| psl::suffix(line.as_bytes()));
-            psl_total += psl;
-
-            let factor       = psl       / burl      ;
-            let factor_total = psl_total / burl_total;
-
-            print!("\t{psl:.3}\t{factor:.3}\t{factor_total:.3}");
-
-
-
-            let public_suffix = self.bbt.bench(|| dyn_list.suffix(line.as_bytes()));
-            public_suffix_total += public_suffix;
-
-            let factor       = public_suffix       / burl      ;
-            let factor_total = public_suffix_total / burl_total;
-
-            print!("\t{public_suffix:.3}\t{factor:.3}\t{factor_total:.3}");
-
-
+            print!("\t{:.3}", self.bbt.bench(|| dyn_list.suffix(line.as_bytes())));
 
             println!();
         }

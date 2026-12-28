@@ -3,28 +3,6 @@
 use crate::prelude::*;
 
 /// Benchmark setting a URL's path segment.
-///
-/// Parses each line of STDIN as a URL.
-///
-/// Please note that both creating the PathSegment and parsing the URLs are done entirely outside of timing.
-///
-/// - The first column is the line number.
-///
-/// If BetterUrl::new returns either an error or BetterUrl::segmented_path_type returns None, the rest of the columns are present but empty.
-///
-/// Otherwise:
-///
-/// - The second column is the time it takes BetterUrl::set_path_segment to run the specified number of times.
-///
-/// The remaining columns are groups of 3 representing an alternate library being compared to.
-///
-/// - A group's first column is the time it took to set the specified path segment the specified number of times.
-///
-/// - A group's second column is the group's time divided by Better URL's time.
-///
-/// - A group's third column is the current sum of the group's times divided by the current sum of Better URL's times.
-///
-/// If a particular library's URL parser returns an error, its 3 columns will be present but empty.
 #[derive(Debug, Parser)]
 pub struct Args {
     /** Compare to all libraries.     */ #[arg(long)] pub all  : bool,
@@ -44,26 +22,17 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(mut self) {
-        let mut burl_total  = MyDuration::default();
-        let mut servo_total = MyDuration::default();
-        let mut ada_total   = MyDuration::default();
+        self.servo |= self.all;
+        self.ada   |= self.all;
 
-        if self.all {
-            self.servo = true;
-            self.ada   = true;
-        }
-
-        for (i, line) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
-            print!("{i}");
-
+        for line in std::io::stdin().lock().lines().map(Result::unwrap) {
             match BetterUrl::new(&line) {
                 Ok(url) if let Some(r#type) = url.segmented_path_type() => {
                     let value = self.value.as_deref().map(|x| PathSegment::new(x, r#type));
 
-                    let burl = self.bbt.bench_with_input(|mut url| url.set_path_segment(self.index, value.as_ref()), url);
-                    burl_total += burl;
 
-                    print!("\t{burl:.3}");
+
+                    print!("{:.3}", self.bbt.bench_with_input(|mut url| url.set_path_segment(self.index, value.as_ref()), url));
 
 
 
@@ -77,14 +46,10 @@ impl Args {
                                         url.set_path(path.into_owned().as_str());
                                     }
                                 }, url);
-                                servo_total += servo;
 
-                                let factor       = servo       / burl      ;
-                                let total_factor = servo_total / burl_total;
-
-                                print!("\t{servo:.3}\t{factor:.3}\t{total_factor:.3}");
+                                print!("\t{servo:.3}");
                             },
-                            Err(_) => print!("\t\t\t"),
+                            Err(_) => print!("\t"),
                         }
                     }
 
@@ -100,21 +65,16 @@ impl Args {
                                         let _ = url.set_pathname(Some(path.into_owned().as_str()));
                                     }
                                 }, url);
-                                ada_total += ada;
 
-                                let factor       = ada       / burl      ;
-                                let total_factor = ada_total / burl_total;
-
-                                print!("\t{ada:.3}\t{factor:.3}\t{total_factor:.3}");
+                                print!("\t{ada:.3}");
                             },
-                            Err(_) => print!("\t\t\t"),
+                            Err(_) => print!("\t"),
                         }
                     }
                 },
                 _ => {
-                    print!("\t\t");
-                    if self.servo {print!("\t\t\t");}
-                    if self.ada   {print!("\t\t\t");}
+                    if self.servo {print!("\t");}
+                    if self.ada   {print!("\t");}
                 },
             }
 

@@ -15,50 +15,21 @@ pub struct Args {
 impl Args {
     /// Do the command.
     pub fn r#do(mut self) {
-        let mut burl_total  = MyDuration::default();
-        let mut servo_total = MyDuration::default();
-        let mut ada_total   = MyDuration::default();
-
-        if self.all {
-            self.servo = true;
-            self.ada   = true;
-        }
+        self.servo |= self.all;
+        self.ada   |= self.all;
 
         let servo_idna = idna::uts46::Uts46::new();
 
-        for (i, line) in (1..).zip(std::io::stdin().lines().map(Result::unwrap)) {
-            print!("{i}");
-
-            let burl = self.bbt.bench_with_input(|line| better_url::util::domain_host_to_ascii(line.into(), false), &line);
-            burl_total += burl;
-
-            print!("\t{burl:.3}");
-
-
+        for line in std::io::stdin().lines().map(Result::unwrap) {
+            print!("{:.3}", self.bbt.bench_with_input(|line| better_url::util::domain_host_to_ascii(line.into(), false), &line));
 
             if self.servo {
-                let servo = self.bbt.bench_with_input(|line| servo_idna.to_ascii(line.as_bytes(), idna::AsciiDenyList::URL, idna::uts46::Hyphens::Allow, idna::uts46::DnsLength::Ignore), &line);
-                servo_total += servo;
-
-                let factor       = servo       / burl      ;
-                let factor_total = servo_total / burl_total;
-
-                print!("\t{servo:.3}\t{factor:.3}\t{factor_total:.3}");
+                print!("\t{:.3}", self.bbt.bench_with_input(|line| servo_idna.to_ascii(line.as_bytes(), idna::AsciiDenyList::URL, idna::uts46::Hyphens::Allow, idna::uts46::DnsLength::Ignore), &line));
             }
-
-
 
             if self.ada {
-                let ada = self.bbt.bench_with_input(|line| ada_url::Idna::ascii(line), &line);
-                ada_total += ada;
-
-                let factor       = ada       / burl      ;
-                let factor_total = ada_total / burl_total;
-
-                print!("\t{ada:.3}\t{factor:.3}\t{factor_total:.3}");
+                print!("\t{:.3}", self.bbt.bench_with_input(|line| ada_url::Idna::ascii(line), &line));
             }
-
-
 
             println!();
         }

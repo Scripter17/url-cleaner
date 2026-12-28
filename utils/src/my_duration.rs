@@ -54,11 +54,17 @@ impl std::ops::AddAssign for MyDuration {fn add_assign(&mut self, rhs: Self) {se
 impl std::ops::SubAssign for MyDuration {fn sub_assign(&mut self, rhs: Self) {self.0 -= rhs.0}}
 impl std::ops::DivAssign for MyDuration {fn div_assign(&mut self, rhs: Self) {self.0 /= rhs.0}}
 
+impl std::ops::Mul<f32> for MyDuration {type Output = Self; fn mul(self, other: f32) -> Self::Output {Self(self.0 * other as f64)}}
+impl std::ops::Div<f32> for MyDuration {type Output = Self; fn div(self, other: f32) -> Self::Output {Self(self.0 / other as f64)}}
+
 impl std::ops::Mul<f64> for MyDuration {type Output = Self; fn mul(self, other: f64) -> Self::Output {Self(self.0 * other)}}
 impl std::ops::Div<f64> for MyDuration {type Output = Self; fn div(self, other: f64) -> Self::Output {Self(self.0 / other)}}
 
 impl std::ops::Mul<u32> for MyDuration {type Output = Self; fn mul(self, other: u32) -> Self::Output {self * other as f64}}
 impl std::ops::Div<u32> for MyDuration {type Output = Self; fn div(self, other: u32) -> Self::Output {self / other as f64}}
+
+impl std::ops::Mul<u64> for MyDuration {type Output = Self; fn mul(self, other: u64) -> Self::Output {self * other as f64}}
+impl std::ops::Div<u64> for MyDuration {type Output = Self; fn div(self, other: u64) -> Self::Output {self / other as f64}}
 
 impl std::iter::Sum<MyDuration> for MyDuration {
     fn sum<I: Iterator<Item = MyDuration>>(iter: I) -> Self {

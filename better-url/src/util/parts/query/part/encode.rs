@@ -21,20 +21,21 @@ pub fn encode_query_part_bytes<'a>(value: Cow<'a, [u8]>) -> (bool, Cow<'a, str>)
 
 /// Replace spaces with `+`.
 pub fn space_to_plus<'a>(mut value: Cow<'a, str>) -> (bool, Cow<'a, str>) {
-    match value.memchr(b' ') {
-        Some(mut i) => unsafe {
-            let x = value.to_mut().as_mut_vec();
+    // TODO: SIMD?
 
-            *x.get_unchecked_mut(i) = b'+';
+    let mut changed = false;
 
-            while let Some(j) = x.get_unchecked(i + 1..).memchr(b' ') {
-                i += j + 1;
+    if let Some(i) = value.memchr(b' ') {
+        changed = true;
 
-                *x.get_unchecked_mut(i) = b'+';
+        unsafe {
+            for b in value.to_mut().as_mut_vec().get_unchecked_mut(i..) {
+                if *b == b' ' {
+                    *b = b'+';
+                }
             }
-
-            (true, value)
-        },
-        None => (false, value)
+        }
     }
+
+    (changed, value)
 }

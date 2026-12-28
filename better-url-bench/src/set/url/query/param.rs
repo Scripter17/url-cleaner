@@ -3,28 +3,6 @@
 use crate::prelude::*;
 
 /// Benchmark setting a URL's query parameter.
-///
-/// Parses each line of STDIN as a URL.
-///
-/// Please note that both creating the MaybeQueryValue and parsing the URLs are done entirely outside of timing.
-///
-/// - The first column is the line number.
-///
-/// If BetterUrl::new returns either an error, the rest of the columns are present but empty.
-///
-/// Otherwise:
-///
-/// - The second column is the time it takes BetterUrl::set_query_param to run the specified number of times.
-///
-/// The remaining columns are groups of 3 representing an alternate library being compared to.
-///
-/// - A group's first column is the time it took to set the specified query parameter the specified number of times.
-///
-/// - A group's second column is the group's time divided by Better URL's time.
-///
-/// - A group's third column is the current sum of the group's times divided by the current sum of Better URL's times.
-///
-/// If a particular library's URL parser returns an error, its 3 columns will be present but empty.
 #[derive(Debug, Parser)]
 pub struct Args {
     /** Compare to all libraries.     */ #[arg(long)] pub all  : bool,
@@ -46,82 +24,65 @@ pub struct Args {
 
 impl Args {
     /// Do the command.
-    pub fn r#do(self) {
-        let mut burl_total  = MyDuration::default();
-        let mut servo_total = MyDuration::default();
-        let mut ada_total   = MyDuration::default();
-
-        let servo = self.servo || self.all;
-        let ada   = self.ada   || self.all;
+    pub fn r#do(mut self) {
+        self.servo |= self.all;
+        self.ada   |= self.all;
 
         let name  = &self.name;
         let index = self.index;
         let value = self.value.as_ref().map(Option::as_deref);
 
-        for (i, line) in (1..).zip(std::io::stdin().lock().lines().map(Result::unwrap)) {
-            print!("{i}");
-
+        for line in std::io::stdin().lock().lines().map(Result::unwrap) {
             match BetterUrl::new(&line) {
                 Ok(url) => {
                     let r#type = url.query_type();
-
                     let value = value.map(|x| MaybeQueryValue::new(x, r#type));
 
-                    let burl = self.bbt.bench_with_input(|mut url| url.set_query_param(name, index, value.as_ref()), url);
-                    burl_total += burl;
-
-                    print!("\t{burl:.3}");
 
 
+                    print!("\t{:.3}", self.bbt.bench_with_input(|mut url| url.set_query_param(name, index, value.as_ref()), url));
 
-                    if servo {
+
+
+                    if self.servo {
                         match url::Url::parse(&line) {
                             Ok(url) => {
-                                let servo = self.bbt.bench_with_input(|mut url| {
+                                print!("\t{:.3}", self.bbt.bench_with_input(|mut url| {
                                     let mut query = unsafe {MaybeQuery::new_unchecked(url.query(), r#type)};
 
                                     if let Ok(true) = query.set(name, index, value.as_ref()) {
                                         url.set_query(query.into_owned().as_str());
                                     }
-                                }, url);
-                                servo_total += servo;
-
-                                let factor       = servo       / burl      ;
-                                let total_factor = servo_total / burl_total;
-
-                                print!("\t{servo:.3}\t{factor:.3}\t{total_factor:.3}");
+                                }, url));
                             },
-                            Err(_) => print!("\t\t\t"),
+                            Err(_) => print!("\t"),
                         }
                     }
 
-                    if ada {
+
+
+                    if self.ada {
                         match ada_url::Url::parse(&*line, None) {
                             Ok(url) => {
-                                let ada = self.bbt.bench_with_input(|mut url| {
+                                print!("\t{:.3}", self.bbt.bench_with_input(|mut url| {
                                     let mut query = unsafe {MaybeQuery::new_unchecked(url.search().strip_prefix('?'), r#type)};
 
                                     if let Ok(true) = query.set(name, index, value.as_ref()) {
                                         url.set_search(query.into_owned().as_str());
                                     }
-                                }, url);
-                                ada_total += ada;
-
-                                let factor       = ada       / burl      ;
-                                let total_factor = ada_total / burl_total;
-
-                                print!("\t{ada:.3}\t{factor:.3}\t{total_factor:.3}");
+                                }, url));
                             },
-                            Err(_) => print!("\t\t\t"),
+                            Err(_) => print!("\t"),
                         }
                     }
                 },
                 Err(_) => {
-                    print!("\t");
-                    if servo {print!("\t\t\t");}
-                    if ada   {print!("\t\t\t");}
+                    if self.servo {print!("\t");}
+                    if self.ada   {print!("\t");}
                 },
             }
+
+
 
             println!();
         }

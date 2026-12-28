@@ -25,8 +25,10 @@ pub mod sets;
 /// Prelude module containing re-exports of stuff needed everywhere.
 mod prelude {
     pub use std::io::BufRead;
+    pub use std::path::PathBuf;
 
     pub use clap::Parser;
+    pub use serde::Deserialize;
 
     pub use better_url::prelude::*;
     pub use utils::*;

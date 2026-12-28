@@ -47,7 +47,7 @@ jobs:
     - name: 'Compare parse and join code for Better URL and Ada'
       run: |
         set -euo pipefail
-        cat better-url/src/tests/data/*urltestdata.json | grep -oP '(?<="(input|base)": )(".+")'| cargo run --bin better-url-bench -- check
+        cat better-url/src/tests/data/*urltestdata.json | grep -oP '(?<="(input|base)": )(".+")' | cargo run --bin better-url-bench -- check
 
   test_linux:
     runs-on: ubuntu-latest
